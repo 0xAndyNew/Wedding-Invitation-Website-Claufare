@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-sans-vn), "Segoe UI", sans-serif;
+  --font-serif: var(--font-serif-vn), "Times New Roman", serif;
+  --color-pearl: #ffffff;
+  --color-cloud: #f4f9ff;
+  --color-ice: #e0f2fe;
+  --color-babyblue: #bae6fd;
+  --color-azure: #7dd3fc;
+  --color-navy: #1e3a5f;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #eaf5ff;
+  color: #1e3a5f;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
