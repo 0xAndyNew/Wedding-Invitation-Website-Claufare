@@ -181,8 +181,8 @@ export function VideoTourHud() {
               <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
                 <span>
                   {tourMode === "playing"
-                    ? "🎬 Đang dẫn tour Video 3D (Lăn chuột để tự đi tới bất kỳ bàn tiệc nào • Kéo trái xoay 360°)"
-                    : "🖱️ Lăn chuột: Lướt êm tới đúng Bàn Tiệc con trỏ đang trỏ • Kéo trái: Xoay 360° • Kéo phải/WASD: Đi ngang"}
+                    ? "🎬 Đang dẫn tour Video 3D (Lăn chuột để tiến/lùi theo hướng nhìn • Kéo trái xoay 360°)"
+                    : "🖱️ Lăn chuột: Tiến/lùi theo hướng nhìn • Kéo trái: Xoay 360° • Kéo phải: Tiến/lùi & rẽ lái • WASD: Đi 4 hướng"}
                 </span>
                 <span ref={percentTextRef} className="font-semibold text-sky-800">
                   2%

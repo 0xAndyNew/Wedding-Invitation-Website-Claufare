@@ -13,11 +13,8 @@ import {
 const tmpTargetPos = new THREE.Vector3();
 const tmpSplineLook = new THREE.Vector3();
 const tmpDir = new THREE.Vector3();
-const tmpRight = new THREE.Vector3();
 const tmpFinalLook = new THREE.Vector3();
 const spherical = new THREE.Spherical();
-const wheelRaycaster = new THREE.Raycaster();
-const pointerNdc = new THREE.Vector2();
 
 const BOUNDS_X = 32.0;
 const BOUNDS_Z_MIN = -38.5;
@@ -70,6 +67,29 @@ function getFloorElevationAtZ(z: number): number {
 function clampHorizontalBounds(pos: [number, number, number]) {
   pos[0] = THREE.MathUtils.clamp(pos[0], -BOUNDS_X, BOUNDS_X);
   pos[2] = THREE.MathUtils.clamp(pos[2], BOUNDS_Z_MIN, BOUNDS_Z_MAX);
+}
+
+/** Extracts orthonormal horizontal forward/right unit vectors on the XZ ground plane from lookDir. */
+function getHorizontalAxes(lookDir: THREE.Vector3) {
+  const hLen = Math.hypot(lookDir.x, lookDir.z) || 1;
+  const fx = lookDir.x / hLen;
+  const fz = lookDir.z / hLen;
+  return { fx, fz, rx: -fz, rz: fx };
+}
+
+/** Moves the free-roam target on XZ, clamps venue bounds, and keeps HUD tour progress synced. */
+function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
+  liveTourState.freeTargetPos[0] += dxWorld;
+  liveTourState.freeTargetPos[2] += dzWorld;
+  clampHorizontalBounds(liveTourState.freeTargetPos);
+
+  const approxProgress = THREE.MathUtils.clamp(
+    (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
+    0,
+    1,
+  );
+  liveTourState.targetProgress = approxProgress;
+  liveTourState.progress = approxProgress;
 }
 
 export function CameraRig() {
@@ -158,12 +178,14 @@ export function CameraRig() {
 
         if (activeButton === 2 || e.shiftKey) {
           enterFreeRoamSeamlessly();
-          const fwd = currentLookDir.current;
-          tmpRight.set(-fwd.z, 0, fwd.x).normalize();
-
-          liveTourState.freeTargetPos[0] -= tmpRight.x * dx * 0.042 + fwd.x * dy * -0.05;
-          liveTourState.freeTargetPos[2] -= tmpRight.z * dx * 0.042 + fwd.z * dy * -0.05;
-          clampHorizontalBounds(liveTourState.freeTargetPos);
+          if (dy !== 0) {
+            const { fx, fz } = getHorizontalAxes(currentLookDir.current);
+            // Drag up (dy < 0) moves straight forward; drag down (dy > 0) moves straight back
+            const forwardStep = -dy * 0.055;
+            moveFreeTargetXZ(fx * forwardStep, fz * forwardStep);
+          }
+          // Steer view direction directly with horizontal drag (drag right turns right)
+          liveTourState.targetYawOffset -= dx * 0.0022;
         } else {
           liveTourState.targetYawOffset += dx * 0.0023;
           liveTourState.targetPitchOffset = THREE.MathUtils.clamp(
@@ -197,25 +219,8 @@ export function CameraRig() {
       const rawDelta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
       const stepDistance = THREE.MathUtils.clamp(-rawDelta * 0.022, -2.4, 2.4);
 
-      pointerNdc.set(liveTourState.pointerX, liveTourState.pointerY);
-      wheelRaycaster.setFromCamera(pointerNdc, camera);
-      const moveDir = wheelRaycaster.ray.direction;
-
-      const horizLen = Math.hypot(moveDir.x, moveDir.z) || 1;
-      const nx = moveDir.x / horizLen;
-      const nz = moveDir.z / horizLen;
-
-      liveTourState.freeTargetPos[0] += nx * stepDistance;
-      liveTourState.freeTargetPos[2] += nz * stepDistance;
-      clampHorizontalBounds(liveTourState.freeTargetPos);
-
-      const approxProgress = THREE.MathUtils.clamp(
-        (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
-        0,
-        1,
-      );
-      liveTourState.targetProgress = approxProgress;
-      liveTourState.progress = approxProgress;
+      const { fx, fz } = getHorizontalAxes(currentLookDir.current);
+      moveFreeTargetXZ(fx * stepDistance, fz * stepDistance);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -322,26 +327,14 @@ export function CameraRig() {
         liveTourState.manualFocusActive = false;
         if (store.tourMode === "playing") store.setTourPlaying(false);
 
-        const fwd = currentLookDir.current;
-        const hLen = Math.hypot(fwd.x, fwd.z) || 1;
-        const fx = fwd.x / hLen;
-        const fz = fwd.z / hLen;
-        const rx = -fz;
-        const rz = fx;
+        const { fx, fz, rx, rz } = getHorizontalAxes(currentLookDir.current);
         const len = Math.hypot(moveFwd, moveStrafe) || 1;
         const speed = (10.0 / len) * delta;
 
-        liveTourState.freeTargetPos[0] += (fx * moveFwd + rx * moveStrafe) * speed;
-        liveTourState.freeTargetPos[2] += (fz * moveFwd + rz * moveStrafe) * speed;
-        clampHorizontalBounds(liveTourState.freeTargetPos);
-
-        const approxP = THREE.MathUtils.clamp(
-          (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
-          0,
-          1,
+        moveFreeTargetXZ(
+          (fx * moveFwd + rx * moveStrafe) * speed,
+          (fz * moveFwd + rz * moveStrafe) * speed,
         );
-        liveTourState.targetProgress = approxP;
-        liveTourState.progress = approxP;
       }
     }
 
