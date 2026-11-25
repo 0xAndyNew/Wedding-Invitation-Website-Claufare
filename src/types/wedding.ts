@@ -1,4 +1,4 @@
-export type StationId = "entrance" | "banquet" | "aisle" | "stage";
+export type StationId = "garden" | "entrance" | "banquet" | "aisle" | "stage";
 
 export type HotspotKind =
   | "welcome_info"

@@ -11,39 +11,123 @@ import {
 } from "@/world/cameraSpline";
 
 const tmpTargetPos = new THREE.Vector3();
-const tmpBaseLook = new THREE.Vector3();
+const tmpSplineLook = new THREE.Vector3();
 const tmpDir = new THREE.Vector3();
-const tmpRotatedLook = new THREE.Vector3();
+const tmpRight = new THREE.Vector3();
+const tmpFinalLook = new THREE.Vector3();
 const spherical = new THREE.Spherical();
+const wheelRaycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+
+const BOUNDS_X = 32.0;
+const BOUNDS_Z_MIN = -38.5;
+const BOUNDS_Z_MAX = 88.0;
+
+/**
+ * Critically-damped 2nd-order spring (Unity SmoothDamp / Game Programming Gems 4).
+ * Guarantees C1 continuous velocity: ZERO sudden jerk on mouse wheel ticks or direction changes,
+ * and ZERO overshoot when gliding to a stop!
+ */
+function smoothDamp(
+  current: number,
+  target: number,
+  vel: { v: number },
+  smoothTime: number,
+  delta: number,
+): number {
+  const omega = 2 / Math.max(0.0001, smoothTime);
+  const x = omega * delta;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (vel.v + omega * change) * delta;
+  vel.v = (vel.v - omega * temp) * exp;
+  return target + (change + temp) * exp;
+}
+
+/** SmoothDamp for angular radians (handles ±PI wrap seamlessly for full 360° rotation!) */
+function smoothDampAngle(
+  current: number,
+  target: number,
+  vel: { v: number },
+  smoothTime: number,
+  delta: number,
+): number {
+  let diff = (target - current) % (Math.PI * 2);
+  if (diff > Math.PI) diff -= Math.PI * 2;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return smoothDamp(current, current + diff, vel, smoothTime, delta);
+}
+
+function getFloorElevationAtZ(z: number): number {
+  if (z < -35.0) {
+    return Math.min(1.36, ((-35.0 - z) / 3.2) * 1.36);
+  }
+  if (z <= 44.5) return 0;
+  if (z >= 53.5) return -1.76;
+  return -((z - 44.5) / 9.0) * 1.76;
+}
+
+function clampHorizontalBounds(pos: [number, number, number]) {
+  pos[0] = THREE.MathUtils.clamp(pos[0], -BOUNDS_X, BOUNDS_X);
+  pos[2] = THREE.MathUtils.clamp(pos[2], BOUNDS_Z_MIN, BOUNDS_Z_MAX);
+}
 
 export function CameraRig() {
   const { camera, gl } = useThree();
-  const smoothLookAt = useRef(new THREE.Vector3(0, 2.15, 21.8));
-  const lastUiSyncTime = useRef(0);
+  const currentLookDir = useRef(new THREE.Vector3(0, -0.04, -1));
+  const currentTheta = useRef(Math.PI);
+  const currentPhi = useRef(Math.PI * 0.51);
+
+  // Continuous spring velocities (never resets abruptly!)
+  const velPosX = useRef({ v: 0 });
+  const velPosY = useRef({ v: 0 });
+  const velPosZ = useRef({ v: 0 });
+  const velProgress = useRef({ v: 0 });
+  const velTheta = useRef({ v: 0 });
+  const velPhi = useRef({ v: 0 });
+
+  const pressedKeys = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const dom = gl.domElement;
-    let isPointerDown = false;
+    let activeButton: number | null = null;
+    let activePointerId: number | null = null;
     let prevX = 0;
     let prevY = 0;
     let totalDragDist = 0;
+    let prevPinchDist: number | null = null;
 
-    (window as unknown as { __rotate360By?: (yawDeg: number, pitchDeg?: number) => void }).__rotate360By = (
-      yawDeg: number,
-      pitchDeg = 0,
-    ) => {
-      liveTourState.targetYawOffset += THREE.MathUtils.degToRad(yawDeg);
-      liveTourState.targetPitchOffset = THREE.MathUtils.clamp(
-        liveTourState.targetPitchOffset + THREE.MathUtils.degToRad(pitchDeg),
-        -0.58,
-        0.65,
-      );
+    // Seamless transition from Spline / Focus into Free-Roam with ZERO angle or position jump!
+    const enterFreeRoamSeamlessly = () => {
+      if (!liveTourState.freeRoamActive) {
+        liveTourState.freeTargetPos = [
+          camera.position.x,
+          camera.position.y,
+          camera.position.z,
+        ];
+        // Lock current world look angles so moving NEVER whiplashes camera rotation!
+        liveTourState.freeBaseTheta = currentTheta.current;
+        liveTourState.freeBasePhi = currentPhi.current;
+        liveTourState.yawOffset = 0;
+        liveTourState.targetYawOffset = 0;
+        liveTourState.pitchOffset = 0;
+        liveTourState.targetPitchOffset = 0;
+        liveTourState.freeRoamActive = true;
+      }
+      liveTourState.manualFocusActive = false;
+      const store = useWeddingStore.getState();
+      if (store.tourMode === "playing") {
+        store.setTourPlaying(false);
+      }
     };
+
+    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
 
     const handlePointerDown = (e: PointerEvent) => {
       const store = useWeddingStore.getState();
       if (!store.hasEntered || store.activeModal) return;
-      isPointerDown = true;
+      activeButton = e.button;
+      activePointerId = e.pointerId;
       prevX = e.clientX;
       prevY = e.clientY;
       totalDragDist = 0;
@@ -57,82 +141,217 @@ export function CameraRig() {
         liveTourState.pointerY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
       }
 
-      if (!isPointerDown) return;
+      if (activeButton === null || (activePointerId !== null && e.pointerId !== activePointerId)) {
+        return;
+      }
       const store = useWeddingStore.getState();
       if (!store.hasEntered || store.activeModal) return;
 
-      // Clamp single-frame delta so sudden mouse flicks never spin the camera fast
-      const dx = THREE.MathUtils.clamp(e.clientX - prevX, -45, 45);
-      const dy = THREE.MathUtils.clamp(e.clientY - prevY, -35, 35);
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
       prevX = e.clientX;
       prevY = e.clientY;
       totalDragDist += Math.hypot(dx, dy);
 
-      if (totalDragDist > 4) {
+      if (totalDragDist > 3) {
         liveTourState.isDraggingLook = true;
-        liveTourState.lastDragTimeMs = performance.now();
-        // Gentle, slow cinematic 360° panoramic rotation (~3x slower & steadier!)
-        liveTourState.targetYawOffset += dx * 0.0021;
-        liveTourState.targetPitchOffset = THREE.MathUtils.clamp(
-          liveTourState.targetPitchOffset + dy * 0.0015,
-          -0.58,
-          0.65,
-        );
+
+        if (activeButton === 2 || e.shiftKey) {
+          enterFreeRoamSeamlessly();
+          const fwd = currentLookDir.current;
+          tmpRight.set(-fwd.z, 0, fwd.x).normalize();
+
+          liveTourState.freeTargetPos[0] -= tmpRight.x * dx * 0.042 + fwd.x * dy * -0.05;
+          liveTourState.freeTargetPos[2] -= tmpRight.z * dx * 0.042 + fwd.z * dy * -0.05;
+          clampHorizontalBounds(liveTourState.freeTargetPos);
+        } else {
+          liveTourState.targetYawOffset += dx * 0.0023;
+          liveTourState.targetPitchOffset = THREE.MathUtils.clamp(
+            liveTourState.targetPitchOffset + dy * 0.0018,
+            -0.55,
+            0.6,
+          );
+        }
       }
     };
 
     const handlePointerUp = () => {
-      isPointerDown = false;
+      activeButton = null;
+      activePointerId = null;
       dom.style.cursor = "grab";
-      window.setTimeout(() => {
-        liveTourState.isDraggingLook = false;
-      }, 60);
+      if (liveTourState.isDraggingLook) {
+        window.setTimeout(() => {
+          liveTourState.isDraggingLook = false;
+        }, 40);
+      }
     };
 
     const handleWheel = (e: WheelEvent) => {
       const store = useWeddingStore.getState();
       if (!store.hasEntered || store.activeModal) return;
       e.preventDefault();
-      liveTourState.manualFocusActive = false;
-      if (store.tourMode === "playing") {
-        store.setTourPlaying(false);
-      }
-      const next = Math.max(0, Math.min(1, liveTourState.targetProgress + e.deltaY * 0.00024));
-      liveTourState.targetProgress = next;
+
+      enterFreeRoamSeamlessly();
+
+      // Gentle, velocity-blended step per wheel notch (smoothDamp turns consecutive notches into pure glide!)
+      const rawDelta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
+      const stepDistance = THREE.MathUtils.clamp(-rawDelta * 0.022, -2.4, 2.4);
+
+      pointerNdc.set(liveTourState.pointerX, liveTourState.pointerY);
+      wheelRaycaster.setFromCamera(pointerNdc, camera);
+      const moveDir = wheelRaycaster.ray.direction;
+
+      const horizLen = Math.hypot(moveDir.x, moveDir.z) || 1;
+      const nx = moveDir.x / horizLen;
+      const nz = moveDir.z / horizLen;
+
+      liveTourState.freeTargetPos[0] += nx * stepDistance;
+      liveTourState.freeTargetPos[2] += nz * stepDistance;
+      clampHorizontalBounds(liveTourState.freeTargetPos);
+
+      const approxProgress = THREE.MathUtils.clamp(
+        (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
+        0,
+        1,
+      );
+      liveTourState.targetProgress = approxProgress;
+      liveTourState.progress = approxProgress;
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const store = useWeddingStore.getState();
       if (!store.hasEntered || store.activeModal) return;
-      if (e.key === "ArrowLeft") liveTourState.targetYawOffset += 0.09;
-      if (e.key === "ArrowRight") liveTourState.targetYawOffset -= 0.09;
-      if (e.key === "ArrowUp")
-        liveTourState.targetPitchOffset = Math.max(-0.58, liveTourState.targetPitchOffset - 0.07);
-      if (e.key === "ArrowDown")
-        liveTourState.targetPitchOffset = Math.min(0.65, liveTourState.targetPitchOffset + 0.07);
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      pressedKeys.current.add(e.code);
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.current.delete(e.code);
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        prevPinchDist = Math.hypot(dx, dy);
+        activeButton = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || prevPinchDist === null) return;
+      const store = useWeddingStore.getState();
+      if (!store.hasEntered || store.activeModal) return;
+      e.preventDefault();
+
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const deltaPinch = dist - prevPinchDist;
+      prevPinchDist = dist;
+
+      enterFreeRoamSeamlessly();
+      const fwd = currentLookDir.current;
+      const hLen = Math.hypot(fwd.x, fwd.z) || 1;
+      const step = THREE.MathUtils.clamp(deltaPinch * 0.06, -1.8, 1.8);
+      liveTourState.freeTargetPos[0] += (fwd.x / hLen) * step;
+      liveTourState.freeTargetPos[2] += (fwd.z / hLen) * step;
+      clampHorizontalBounds(liveTourState.freeTargetPos);
+    };
+
+    const handleTouchEnd = () => {
+      prevPinchDist = null;
     };
 
     dom.style.cursor = "grab";
+    dom.addEventListener("contextmenu", handleContextMenu);
     dom.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", handlePointerUp);
     dom.addEventListener("wheel", handleWheel, { passive: false });
+    dom.addEventListener("touchstart", handleTouchStart, { passive: true });
+    dom.addEventListener("touchmove", handleTouchMove, { passive: false });
+    dom.addEventListener("touchend", handleTouchEnd, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
 
     return () => {
+      dom.removeEventListener("contextmenu", handleContextMenu);
       dom.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
       dom.removeEventListener("wheel", handleWheel);
+      dom.removeEventListener("touchstart", handleTouchStart);
+      dom.removeEventListener("touchmove", handleTouchMove);
+      dom.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [gl]);
+  }, [camera, gl]);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
+    // Clamp outlier spikes while preserving exact frame pacing on 60Hz / 120Hz / 144Hz monitors
     const delta = Math.min(rawDelta, 0.05);
     const store = useWeddingStore.getState();
 
-    if (store.hasEntered && store.tourMode === "playing" && !liveTourState.manualFocusActive) {
+    // 1. Continuous WASD / Arrow walking
+    if (store.hasEntered && !store.activeModal && pressedKeys.current.size > 0) {
+      const keys = pressedKeys.current;
+      const moveFwd =
+        (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
+        (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+      const moveStrafe =
+        (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
+        (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+      if (moveFwd !== 0 || moveStrafe !== 0) {
+        if (!liveTourState.freeRoamActive) {
+          liveTourState.freeTargetPos = [
+            camera.position.x,
+            camera.position.y,
+            camera.position.z,
+          ];
+          liveTourState.freeBaseTheta = currentTheta.current;
+          liveTourState.freeBasePhi = currentPhi.current;
+          liveTourState.yawOffset = 0;
+          liveTourState.targetYawOffset = 0;
+          liveTourState.pitchOffset = 0;
+          liveTourState.targetPitchOffset = 0;
+          liveTourState.freeRoamActive = true;
+        }
+        liveTourState.manualFocusActive = false;
+        if (store.tourMode === "playing") store.setTourPlaying(false);
+
+        const fwd = currentLookDir.current;
+        const hLen = Math.hypot(fwd.x, fwd.z) || 1;
+        const fx = fwd.x / hLen;
+        const fz = fwd.z / hLen;
+        const rx = -fz;
+        const rz = fx;
+        const len = Math.hypot(moveFwd, moveStrafe) || 1;
+        const speed = (10.0 / len) * delta;
+
+        liveTourState.freeTargetPos[0] += (fx * moveFwd + rx * moveStrafe) * speed;
+        liveTourState.freeTargetPos[2] += (fz * moveFwd + rz * moveStrafe) * speed;
+        clampHorizontalBounds(liveTourState.freeTargetPos);
+
+        const approxP = THREE.MathUtils.clamp(
+          (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
+          0,
+          1,
+        );
+        liveTourState.targetProgress = approxP;
+        liveTourState.progress = approxP;
+      }
+    }
+
+    // 2. Advance Auto-Tour spline progress smoothly
+    if (
+      store.hasEntered &&
+      store.tourMode === "playing" &&
+      !liveTourState.manualFocusActive &&
+      !liveTourState.freeRoamActive
+    ) {
       const next = Math.min(1, liveTourState.targetProgress + delta / FULL_TOUR_DURATION_SECONDS);
       liveTourState.targetProgress = next;
       if (next >= 0.999) {
@@ -140,62 +359,94 @@ export function CameraRig() {
       }
     }
 
-    liveTourState.progress = THREE.MathUtils.damp(
+    liveTourState.progress = smoothDamp(
       liveTourState.progress,
       liveTourState.targetProgress,
-      2.8,
+      velProgress.current,
+      store.tourMode === "playing" ? 0.22 : 0.32,
       delta,
     );
 
-    // Weighted fluid-tripod damping for calm, steady 360° inspection
-    liveTourState.yawOffset = THREE.MathUtils.damp(
-      liveTourState.yawOffset,
-      liveTourState.targetYawOffset,
-      3.8,
-      delta,
-    );
-    liveTourState.pitchOffset = THREE.MathUtils.damp(
-      liveTourState.pitchOffset,
-      liveTourState.targetPitchOffset,
-      3.8,
-      delta,
-    );
+    // 3. Determine Target Position & Desired World Look Angles (ZERO camera.position subtraction whiplash!)
+    let desiredTheta: number;
+    let desiredPhi: number;
+    let posSmoothTime = 0.26;
 
     if (liveTourState.manualFocusActive) {
       tmpTargetPos.set(...liveTourState.focusCamPos);
-      tmpBaseLook.set(...liveTourState.focusLookAt);
+      tmpSplineLook.set(...liveTourState.focusLookAt);
+      // Subtract tmpTargetPos (NOT lagging camera.position!) so rotation doesn't whiplash while flying in
+      tmpDir.subVectors(tmpSplineLook, tmpTargetPos);
+      if (tmpDir.lengthSq() < 0.0001) tmpDir.set(0, 0, -1);
+      spherical.setFromVector3(tmpDir);
+      desiredTheta = spherical.theta + liveTourState.targetYawOffset;
+      desiredPhi = THREE.MathUtils.clamp(
+        spherical.phi + liveTourState.targetPitchOffset,
+        0.32,
+        Math.PI - 0.32,
+      );
+      posSmoothTime = 0.34;
+    } else if (liveTourState.freeRoamActive) {
+      const floorY = getFloorElevationAtZ(liveTourState.freeTargetPos[2]);
+      liveTourState.freeTargetPos[1] = floorY + 2.38;
+      tmpTargetPos.set(...liveTourState.freeTargetPos);
+
+      // PURE world angles — scrolling or walking NEVER perturbs look direction!
+      desiredTheta = liveTourState.freeBaseTheta + liveTourState.targetYawOffset;
+      desiredPhi = THREE.MathUtils.clamp(
+        liveTourState.freeBasePhi + liveTourState.targetPitchOffset,
+        0.32,
+        Math.PI - 0.32,
+      );
+      posSmoothTime = 0.26;
     } else {
-      const t = Math.max(0, Math.min(1, liveTourState.progress));
-      CAMERA_POSITION_CURVE.getPointAt(t, tmpTargetPos);
-      CAMERA_LOOKAT_CURVE.getPointAt(t, tmpBaseLook);
+      // C2-continuous cubic polynomial evaluation (`getPoint`, NOT piecewise `getPointAt`!)
+      const t = THREE.MathUtils.clamp(liveTourState.progress, 0, 1);
+      CAMERA_POSITION_CURVE.getPoint(t, tmpTargetPos);
+      CAMERA_LOOKAT_CURVE.getPoint(t, tmpSplineLook);
+
+      // Compute spline orientation from (tmpSplineLook - tmpTargetPos) at the SAME `t`!
+      tmpDir.subVectors(tmpSplineLook, tmpTargetPos);
+      if (tmpDir.lengthSq() < 0.0001) tmpDir.set(0, 0, -1);
+      spherical.setFromVector3(tmpDir);
+      desiredTheta = spherical.theta + liveTourState.targetYawOffset;
+      desiredPhi = THREE.MathUtils.clamp(
+        spherical.phi + liveTourState.targetPitchOffset,
+        0.32,
+        Math.PI - 0.32,
+      );
+      posSmoothTime = store.tourMode === "playing" ? 0.16 : 0.3;
     }
 
-    const posAlpha = 1 - Math.exp(-2.8 * delta);
-    camera.position.lerp(tmpTargetPos, posAlpha);
+    // 4. Critically-damped spring position & rotation update (butter-smooth 60-144Hz!)
+    camera.position.x = smoothDamp(camera.position.x, tmpTargetPos.x, velPosX.current, posSmoothTime, delta);
+    camera.position.y = smoothDamp(camera.position.y, tmpTargetPos.y, velPosY.current, posSmoothTime, delta);
+    camera.position.z = smoothDamp(camera.position.z, tmpTargetPos.z, velPosZ.current, posSmoothTime, delta);
 
-    tmpDir.subVectors(tmpBaseLook, camera.position);
-    if (tmpDir.lengthSq() < 0.001) {
-      tmpDir.set(0, 0, -5);
-    }
-    spherical.setFromVector3(tmpDir);
-    spherical.theta += liveTourState.yawOffset;
-    spherical.phi = THREE.MathUtils.clamp(
-      spherical.phi + liveTourState.pitchOffset,
-      0.32,
-      Math.PI - 0.32,
+    currentTheta.current = smoothDampAngle(
+      currentTheta.current,
+      desiredTheta,
+      velTheta.current,
+      0.13,
+      delta,
     );
+    currentPhi.current = smoothDamp(
+      currentPhi.current,
+      desiredPhi,
+      velPhi.current,
+      0.13,
+      delta,
+    );
+
+    spherical.set(10.0, currentPhi.current, currentTheta.current);
     tmpDir.setFromSpherical(spherical);
-    tmpRotatedLook.copy(camera.position).add(tmpDir);
+    currentLookDir.current.copy(tmpDir).normalize();
 
-    const lookAlpha = 1 - Math.exp(-4.2 * delta);
-    smoothLookAt.current.lerp(tmpRotatedLook, lookAlpha);
-    camera.lookAt(smoothLookAt.current);
+    tmpFinalLook.copy(camera.position).add(tmpDir);
+    camera.lookAt(tmpFinalLook);
 
-    const elapsed = state.clock.elapsedTime;
-    if (elapsed - lastUiSyncTime.current > 0.1) {
-      lastUiSyncTime.current = elapsed;
-      store.syncUiProgress(liveTourState.progress);
-    }
+    // Only triggers React state update when crossing into a new Station (4 times total in 115m!)
+    store.syncActiveStation(liveTourState.progress);
   });
 
   return null;

@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
 import * as THREE from "three";
 import { playClickChime } from "@/audio/weddingSound";
-import { useWeddingStore } from "@/state/useWeddingStore";
+import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 
 interface HotspotMarker3DProps {
   position: [number, number, number];
@@ -28,9 +28,6 @@ export function HotspotMarker3D({
   const gemRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  const setHoveredLabel = useWeddingStore((s) => s.setHoveredLabel);
-  const soundEnabled = useWeddingStore((s) => s.soundEnabled);
-
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     if (gemRef.current) {
@@ -45,33 +42,34 @@ export function HotspotMarker3D({
 
   return (
     <group position={position} scale={scale}>
-      {/* Invisible slightly larger hit sphere for effortless mobile & desktop clicking */}
+      {/* Lightweight low-poly invisible hit sphere with drag guard */}
       <mesh
         onClick={(e) => {
-          if (e.delta > 6) return;
+          if (e.delta > 6 || liveTourState.isDraggingLook) return;
           e.stopPropagation();
-          playClickChime(soundEnabled);
+          playClickChime(useWeddingStore.getState().soundEnabled);
           onActivate();
         }}
         onPointerOver={(e) => {
+          if (liveTourState.isDraggingLook) return;
           e.stopPropagation();
           setHovered(true);
-          setHoveredLabel(label);
+          useWeddingStore.getState().setHoveredLabel(label);
           document.body.style.cursor = "pointer";
         }}
         onPointerOut={() => {
           setHovered(false);
-          setHoveredLabel(null);
-          document.body.style.cursor = "auto";
+          useWeddingStore.getState().setHoveredLabel(null);
+          document.body.style.cursor = "grab";
         }}
       >
-        <sphereGeometry args={[0.42, 12, 12]} />
+        <sphereGeometry args={[0.42, 8, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
       {/* Pulsing Pastel Sky-Blue Halo Ring */}
       <mesh ref={ringRef} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[0.18, 0.26, 32]} />
+        <ringGeometry args={[0.18, 0.26, 24]} />
         <meshBasicMaterial
           color={hovered ? "#ffffff" : accentColor}
           transparent

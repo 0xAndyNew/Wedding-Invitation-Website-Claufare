@@ -11,12 +11,12 @@ export interface ActiveModalState {
 }
 
 /**
- * High-frequency mutable state read directly inside R3F `useFrame` at 60-120Hz
- * without triggering React component tree re-renders on every animation frame.
+ * High-frequency mutable camera & navigation state read at 60-144Hz inside R3F `useFrame`
+ * and polled via lightweight DOM refs by HUD (ZERO React re-renders during movement!).
  */
 export const liveTourState = {
-  progress: 0.03,
-  targetProgress: 0.03,
+  progress: 0.02,
+  targetProgress: 0.02,
   pointerX: 0,
   pointerY: 0,
   yawOffset: 0,
@@ -24,27 +24,46 @@ export const liveTourState = {
   pitchOffset: 0,
   targetPitchOffset: 0,
   isDraggingLook: false,
-  lastDragTimeMs: 0,
+
+  // Free-roam 3D walk/dolly state (pure world orientation — zero whiplash!)
+  freeRoamActive: false,
+  freeTargetPos: [0, 0.95, 61.5] as [number, number, number],
+  freeBaseTheta: Math.PI, // Looking toward -Z
+  freeBasePhi: Math.PI * 0.52,
+
+  // Smooth object focus state on click
   manualFocusActive: false,
-  focusCamPos: [0, 2.0, 25.0] as [number, number, number],
-  focusLookAt: [0, 1.6, 20.0] as [number, number, number],
+  focusCamPos: [0, 2.35, 42.0] as [number, number, number],
+  focusLookAt: [0, 2.2, 36.0] as [number, number, number],
 };
 
 export function resetCameraLookAngle() {
   liveTourState.targetYawOffset = 0;
   liveTourState.targetPitchOffset = 0;
+  if (liveTourState.freeRoamActive) {
+    liveTourState.freeBaseTheta = Math.PI;
+    liveTourState.freeBasePhi = Math.PI * 0.51;
+  }
+}
+
+export function stationFromProgress(p: number): StationId {
+  if (p < 0.16) return "garden";
+  if (p < 0.33) return "entrance";
+  if (p < 0.63) return "banquet";
+  if (p < 0.86) return "aisle";
+  return "stage";
 }
 
 interface WeddingStore {
   hasEntered: boolean;
   tourMode: "playing" | "paused" | "focusing";
-  uiProgress: number;
   activeStation: StationId;
   wireframeMode: boolean;
   soundEnabled: boolean;
   activeModal: ActiveModalState | null;
   hoveredLabel: string | null;
   sparkleBurstCount: number;
+  qualityTier: "high" | "balanced";
   wishes: GuestWish[];
 
   enterWedding: () => void;
@@ -52,7 +71,7 @@ interface WeddingStore {
   setTourPlaying: (playing: boolean) => void;
   scrubToProgress: (progress: number, pauseAuto?: boolean) => void;
   jumpToStation: (stationId: StationId) => void;
-  syncUiProgress: (progress: number) => void;
+  syncActiveStation: (progress: number) => void;
   openHotspotModal: (
     modal: ActiveModalState,
     cameraFocus?: { standPos: [number, number, number]; lookAt: [number, number, number] },
@@ -62,43 +81,41 @@ interface WeddingStore {
   toggleWireframeMode: () => void;
   toggleSound: () => void;
   triggerSparkleBurst: () => void;
+  setQualityTier: (tier: "high" | "balanced") => void;
   addGuestWish: (wish: GuestWish) => void;
-}
-
-function stationFromProgress(p: number): StationId {
-  if (p < 0.24) return "entrance";
-  if (p < 0.54) return "banquet";
-  if (p < 0.81) return "aisle";
-  return "stage";
 }
 
 export const useWeddingStore = create<WeddingStore>((set, get) => ({
   hasEntered: false,
   tourMode: "paused",
-  uiProgress: 0.03,
-  activeStation: "entrance",
+  activeStation: "garden",
   wireframeMode: false,
   soundEnabled: true,
   activeModal: null,
   hoveredLabel: null,
   sparkleBurstCount: 0,
+  qualityTier: "high",
   wishes: INITIAL_WISHES,
 
   enterWedding: () => {
     liveTourState.manualFocusActive = false;
+    liveTourState.freeRoamActive = false;
     set({ hasEntered: true, tourMode: "playing" });
   },
 
   togglePlayPause: () => {
-    const { tourMode, uiProgress } = get();
+    const { tourMode } = get();
     liveTourState.manualFocusActive = false;
+    liveTourState.freeRoamActive = false;
+    liveTourState.targetYawOffset = 0;
+    liveTourState.targetPitchOffset = 0;
     if (tourMode === "playing") {
       set({ tourMode: "paused" });
     } else {
-      if (uiProgress >= 0.985) {
+      if (liveTourState.progress >= 0.985) {
         liveTourState.progress = 0.02;
         liveTourState.targetProgress = 0.02;
-        set({ uiProgress: 0.02, activeStation: "entrance" });
+        set({ activeStation: "garden" });
       }
       set({ activeModal: null, tourMode: "playing" });
     }
@@ -106,6 +123,7 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
 
   setTourPlaying: (playing) => {
     liveTourState.manualFocusActive = false;
+    if (playing) liveTourState.freeRoamActive = false;
     set({ tourMode: playing ? "playing" : "paused" });
   },
 
@@ -113,9 +131,10 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
     const clamped = Math.max(0, Math.min(1, progress));
     liveTourState.targetProgress = clamped;
     liveTourState.manualFocusActive = false;
+    liveTourState.freeRoamActive = false;
+    const station = stationFromProgress(clamped);
     set((state) => ({
-      uiProgress: clamped,
-      activeStation: stationFromProgress(clamped),
+      activeStation: station,
       tourMode: pauseAuto ? "paused" : state.tourMode,
     }));
   },
@@ -123,29 +142,37 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   jumpToStation: (stationId) => {
     const found = STATIONS.find((s) => s.id === stationId);
     if (!found) return;
-    liveTourState.targetProgress = found.progress;
+    const targetMap: Record<StationId, number> = {
+      garden: 0.02,
+      entrance: 0.24,
+      banquet: 0.48,
+      aisle: 0.72,
+      stage: 0.98,
+    };
+    const nextP = targetMap[stationId] ?? found.progress;
+    liveTourState.targetProgress = nextP;
     liveTourState.targetYawOffset = 0;
     liveTourState.targetPitchOffset = 0;
     liveTourState.manualFocusActive = false;
+    liveTourState.freeRoamActive = false;
     set({
       activeStation: stationId,
-      uiProgress: found.progress,
       activeModal: null,
       tourMode: "paused",
     });
   },
 
-  syncUiProgress: (progress) => {
+  syncActiveStation: (progress) => {
     const station = stationFromProgress(progress);
-    const prev = get();
-    if (Math.abs(prev.uiProgress - progress) > 0.008 || prev.activeStation !== station) {
-      set({ uiProgress: progress, activeStation: station });
+    if (get().activeStation !== station) {
+      set({ activeStation: station });
     }
   },
 
   openHotspotModal: (modal, cameraFocus) => {
     if (cameraFocus) {
       liveTourState.manualFocusActive = true;
+      liveTourState.freeRoamActive = false;
       liveTourState.targetYawOffset = 0;
       liveTourState.targetPitchOffset = 0;
       liveTourState.focusCamPos = cameraFocus.standPos;
@@ -158,20 +185,44 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   },
 
   closeModal: (resumeTour = false) => {
-    liveTourState.manualFocusActive = false;
+    if (liveTourState.manualFocusActive) {
+      const dx = liveTourState.focusLookAt[0] - liveTourState.focusCamPos[0];
+      const dy = liveTourState.focusLookAt[1] - liveTourState.focusCamPos[1];
+      const dz = liveTourState.focusLookAt[2] - liveTourState.focusCamPos[2];
+      const r = Math.hypot(dx, dy, dz) || 1;
+      liveTourState.freeTargetPos = [...liveTourState.focusCamPos];
+      liveTourState.freeBaseTheta = Math.atan2(dx, dz);
+      liveTourState.freeBasePhi = Math.acos(Math.max(-1, Math.min(1, dy / r)));
+      liveTourState.yawOffset = 0;
+      liveTourState.targetYawOffset = 0;
+      liveTourState.pitchOffset = 0;
+      liveTourState.targetPitchOffset = 0;
+      liveTourState.freeRoamActive = !resumeTour;
+      liveTourState.manualFocusActive = false;
+    }
     set({
       activeModal: null,
       tourMode: resumeTour ? "playing" : "paused",
     });
   },
 
-  setHoveredLabel: (label) => set({ hoveredLabel: label }),
+  setHoveredLabel: (label) => {
+    if (get().hoveredLabel !== label) {
+      set({ hoveredLabel: label });
+    }
+  },
 
   toggleWireframeMode: () => set((s) => ({ wireframeMode: !s.wireframeMode })),
 
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 
   triggerSparkleBurst: () => set((s) => ({ sparkleBurstCount: s.sparkleBurstCount + 1 })),
+
+  setQualityTier: (tier) => {
+    if (get().qualityTier !== tier) {
+      set({ qualityTier: tier });
+    }
+  },
 
   addGuestWish: (wish) => set((s) => ({ wishes: [wish, ...s.wishes] })),
 }));

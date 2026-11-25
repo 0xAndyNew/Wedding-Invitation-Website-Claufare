@@ -20,26 +20,26 @@ export const WEDDING_INFO = {
   lunarDateDisplay: "Nhằm ngày 12 tháng 11 năm Bính Ngọ",
   weddingIsoDate: "2026-12-20T11:00:00+07:00",
   venueName: "Trung Tâm Hội Nghị & Tiệc Cưới Crystal Sky",
-  hallName: "Đại Sảnh Sapphire Pearl — Tầng 2",
+  hallName: "Đại Sảnh Grand Sapphire — Quy Mô 36 Bàn Tiệc",
   venueAddress: "88 Đại Lộ Ánh Sáng, Quận Nam Từ Liêm, Hà Nội",
   googleMapsUrl: "https://maps.google.com/?q=21.0168,105.7845",
   schedule: [
     { time: "10:15", title: "Đón khách & Chụp hình lưu niệm tại Cổng Vòm Hoa" },
-    { time: "11:00", title: "Nghi thức Lễ Thành Hôn & Cắt Bánh Cưới trên Lễ Đường" },
-    { time: "11:30", title: "Khai tiệc Mâm Cỗ Thượng Hạng & Giao lưu chúc phúc" },
+    { time: "11:00", title: "Nghi thức Lễ Thành Hôn, Rót Rượu & Cắt Bánh Cưới trên Đại Lễ Đường" },
+    { time: "11:30", title: "Khai tiệc Mâm Cỗ Thượng Hạng tại 36 Bàn Tiệc & Giao lưu chúc phúc" },
   ],
   cakeStory: {
     title: "Tháp Bánh Cưới Ngọc Trai & Hoa Cẩm Tú Cầu 5 Tầng",
     subtitle: "Biểu tượng cho 5 cột mốc viên mãn: Gặp gỡ • Thấu hiểu • Đồng hành • Gắn kết • Trăm năm",
     description:
-      "Tháp bánh cưới 5 tầng phủ kem trắng ngọc trai thủ công, điểm xuyết hoa đường cẩm tú cầu xanh dương phấn nhẹ và ruy-băng lụa mềm mại, đặt trang trọng bên phải lễ đường.",
+      "Tháp bánh cưới 5 tầng phủ kem trắng ngọc trai thủ công, điểm xuyết hoa đường cẩm tú cầu xanh dương phấn nhẹ và ruy-băng lụa mềm mại, đặt trang trọng bên cánh phải Đại Lễ Đường.",
     imageUrl: "/assets/06-wedding-cake-pastel-blue.jpg",
   },
   champagneStory: {
-    title: "Tháp Rượu Champagne Pha Lê 5 Tầng",
+    title: "Tháp Rượu Champagne Pha Lê 5 Tầng (55 Ly Coupe)",
     subtitle: "Nghi thức rót rượu suối nguồn hạnh phúc tràn đầy & gắn kết vĩnh cửu",
     description:
-      "Tháp 55 ly pha lê coupe xếp kim tự tháp 5 tầng trên khay gương ánh sáng xanh băng, điểm hoa cẩm tú cầu xanh dương phấn & hồng trắng. Khoảnh khắc Cô Dâu & Chú Rể cùng rót dòng rượu Champagne sủi tăm tượng trưng cho tình yêu tuôn chảy viên mãn.",
+      "Tháp 55 ly pha lê coupe xếp kim tự tháp 5 tầng trên khay gương ánh sáng xanh băng, điểm hoa cẩm tú cầu xanh dương phấn & hồng trắng bên cánh trái Đại Lễ Đường.",
     imageUrl: "/assets/04-feast-menu/08-celebration-champagne.jpg",
   },
   googleSheetsWebhookUrl: process.env.NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL ?? "",
@@ -47,39 +47,48 @@ export const WEDDING_INFO = {
 
 export const STATIONS: StationMeta[] = [
   {
-    id: "entrance",
+    id: "garden",
     stepNumber: 1,
-    label: "1. Cổng Chào & Hòm QR",
+    label: "1. Vườn & Đài Phun Nước",
+    shortLabel: "Đài Phun",
+    subtitle: "Quảng trường vườn hoa, Đài phun nước 3 tầng & Cầu thang Hoàng gia",
+    progress: 0.02,
+    previewImage: "/assets/01-arch-gate-pastel-blue.jpg",
+  },
+  {
+    id: "entrance",
+    stepNumber: 2,
+    label: "2. Cổng Chào & Hòm QR",
     shortLabel: "Cổng Chào",
     subtitle: "Cổng vòm hoa Cẩm tú cầu xanh trắng, Bảng Welcome & Hòm phong bì QR",
-    progress: 0.03,
+    progress: 0.16,
     previewImage: "/assets/01-arch-gate-pastel-blue.jpg",
   },
   {
     id: "banquet",
-    stepNumber: 2,
-    label: "2. Đại Sảnh & Mâm Cỗ",
-    shortLabel: "Mâm Cỗ",
-    subtitle: "Hai dãy bàn mâm cỗ sang trọng hai bên sảnh — Bàn nào cũng có thể Click xem thực đơn",
-    progress: 0.36,
+    stepNumber: 3,
+    label: "3. Đại Sảnh 36 Bàn",
+    shortLabel: "36 Bàn Cỗ",
+    subtitle: "Đại sảnh 36 bàn mâm cỗ rộng mênh mông — Lăn chuột tiến tới bất kỳ bàn nào để xem!",
+    progress: 0.42,
     previewImage: "/assets/04-feast-menu/00-feast-table-overview.jpg",
   },
   {
     id: "aisle",
-    stepNumber: 3,
-    label: "3. Hành Lang Lễ Đường",
+    stepNumber: 4,
+    label: "4. Hành Lang Lễ Đường",
     shortLabel: "Hành Lang",
-    subtitle: "Lối đi thảm gương phản chiếu hoa xanh phấn & Hành trình tình yêu",
-    progress: 0.67,
+    subtitle: "Đại lộ thảm gương rộng 6.8m dài 36m & Hành trình 4 cột mốc tình yêu",
+    progress: 0.71,
     previewImage: "/assets/05-mirror-aisle-and-stage.jpg",
   },
   {
     id: "stage",
-    stepNumber: 4,
-    label: "4. Lễ Đường & Bánh Cưới",
+    stepNumber: 5,
+    label: "5. Đại Lễ Đường",
     shortLabel: "Lễ Đường",
-    subtitle: "Sân khấu Cô Dâu Chú Rể, Tháp Bánh Cưới 5 tầng & Sổ lưu bút chúc phúc",
-    progress: 0.94,
+    subtitle: "Đại Lễ Đường Hoàng Gia rộng 48m: Tháp Rượu 55 ly, Bánh 5 tầng, Dương Cầm, Đàn Hạc & 2 Màn Panorama",
+    progress: 0.96,
     previewImage: "/assets/07-couple-portrait-sample.jpg",
   },
 ];
@@ -107,64 +116,57 @@ export const BANK_QR_ACCOUNTS: BankQrAccount[] = [
   },
 ];
 
-export const BANQUET_TABLES: BanquetTableMeta[] = [
-  {
-    id: "table-vip-1",
-    name: "Bàn VIP 01",
-    guestGroup: "Đại Diện Gia Đình Nhà Trai",
-    side: "left",
-    position: [-4.35, 13.8],
-  },
-  {
-    id: "table-vip-2",
-    name: "Bàn VIP 02",
-    guestGroup: "Đại Diện Gia Đình Nhà Gái",
-    side: "right",
-    position: [4.35, 13.8],
-  },
-  {
-    id: "table-03",
-    name: "Bàn Tiệc 03",
-    guestGroup: "Họ Hàng Thân Tộc Nhà Trai",
-    side: "left",
-    position: [-4.35, 8.8],
-  },
-  {
-    id: "table-04",
-    name: "Bàn Tiệc 04",
-    guestGroup: "Họ Hàng Thân Tộc Nhà Gái",
-    side: "right",
-    position: [4.35, 8.8],
-  },
-  {
-    id: "table-05",
-    name: "Bàn Tiệc 05",
-    guestGroup: "Bạn Thân Chú Rể",
-    side: "left",
-    position: [-4.35, 3.8],
-  },
-  {
-    id: "table-06",
-    name: "Bàn Tiệc 06",
-    guestGroup: "Bạn Thân Cô Dâu",
-    side: "right",
-    position: [4.35, 3.8],
-  },
-  {
-    id: "table-07",
-    name: "Bàn Tiệc 07",
-    guestGroup: "Đồng Nghiệp & Đối Tác Nhà Trai",
-    side: "left",
-    position: [-7.55, 11.3],
-  },
-  {
-    id: "table-08",
-    name: "Bàn Tiệc 08",
-    guestGroup: "Đồng Nghiệp & Đối Tác Nhà Gái",
-    side: "right",
-    position: [7.55, 11.3],
-  },
+// 36 GRAND BANQUET FEAST TABLES (18 Left + 18 Right across 3 spacious columns x 6 deep rows!)
+// Columns: x = ±7.2m, ±13.6m, ±20.0m (6.4m apart!). Rows: z = +26, +16.5, +7, -2.5, -12, -21.5 (9.5m apart!)
+const ROW_Z_COORDS = [26.0, 16.5, 7.0, -2.5, -12.0, -21.5];
+const LEFT_GROUPS = [
+  ["Đại Diện Gia Đình Nhà Trai", "Ông Bà & Trưởng Tộc Nhà Trai", "Khách Quý Gia Đình Nhà Trai"],
+  ["Cô Dì Chú Bác Nội Nhà Trai", "Cô Dì Chú Bác Ngoại Nhà Trai", "Họ Hàng Thân Tộc Nhà Trai"],
+  ["Bạn Đại Học Chú Rể (Bàn 1)", "Bạn Đại Học Chú Rể (Bàn 2)", "Bạn Phổ Thông Chú Rể"],
+  ["Đồng Nghiệp Công Ty Chú Rể", "Đối Tác Thân Thiết Nhà Trai", "Anh Em Thân Hữu Chú Rể"],
+  ["Khách Mời Gia Đình Ông Bà Nội", "Khách Mời Bố Mẹ Chú Rể (Bàn 1)", "Khách Mời Bố Mẹ Chú Rể (Bàn 2)"],
+  ["Hội Bạn Thân Thiết Chú Rể", "Câu Lạc Bộ & Đàn Anh Chú Rể", "Hàng Xóm Thân Thiết Nhà Trai"],
 ];
+const RIGHT_GROUPS = [
+  ["Đại Diện Gia Đình Nhà Gái", "Ông Bà & Trưởng Tộc Nhà Gái", "Khách Quý Gia Đình Nhà Gái"],
+  ["Cô Dì Chú Bác Nội Nhà Gái", "Cô Dì Chú Bác Ngoại Nhà Gái", "Họ Hàng Thân Tộc Nhà Gái"],
+  ["Bạn Đại Học Cô Dâu (Bàn 1)", "Bạn Đại Học Cô Dâu (Bàn 2)", "Bạn Phổ Thông Cô Dâu"],
+  ["Đồng Nghiệp Công Ty Cô Dâu", "Đối Tác Thân Thiết Nhà Gái", "Chị Em Thân Hữu Cô Dâu"],
+  ["Khách Mời Gia Đình Ông Bà Ngoại", "Khách Mời Bố Mẹ Cô Dâu (Bàn 1)", "Khách Mời Bố Mẹ Cô Dâu (Bàn 2)"],
+  ["Hội Bạn Thân Thiết Cô Dâu", "Đồng Nghiệp Thân Thiết Cô Dâu", "Hàng Xóm Thân Thiết Nhà Gái"],
+];
+const COL_X_OFFSETS = [7.2, 13.6, 20.0];
+
+export const BANQUET_TABLES: BanquetTableMeta[] = (() => {
+  const tables: BanquetTableMeta[] = [];
+  let num = 1;
+  for (let r = 0; r < ROW_Z_COORDS.length; r++) {
+    const z = ROW_Z_COORDS[r];
+    for (let c = 0; c < COL_X_OFFSETS.length; c++) {
+      const xAbs = COL_X_OFFSETS[c];
+      const leftCode = String(num).padStart(2, "0");
+      tables.push({
+        id: `t-${leftCode}`,
+        name: r === 0 ? `Bàn VIP ${leftCode}` : `Bàn Tiệc ${leftCode}`,
+        guestGroup: LEFT_GROUPS[r][c],
+        side: "left",
+        position: [-xAbs, z],
+      });
+      num++;
+
+      const rightCode = String(num).padStart(2, "0");
+      tables.push({
+        id: `t-${rightCode}`,
+        name: r === 0 ? `Bàn VIP ${rightCode}` : `Bàn Tiệc ${rightCode}`,
+        guestGroup: RIGHT_GROUPS[r][c],
+        side: "right",
+        position: [xAbs, z],
+      });
+      num++;
+    }
+  }
+  return tables;
+})();
 
 export const FEAST_COURSES: FeastCourse[] = [
   {
@@ -237,7 +239,7 @@ export const FEAST_COURSES: FeastCourse[] = [
       "Nồi lẩu sứ trắng viền bạc đặt ấm áp giữa bàn tiệc với tôm sú đỏ au, cồi sò điệp Hokkaido và nấm tuyết nhĩ trắng ngần trong làn nước dùng ngọt thanh.",
     highlights: ["Tôm sú & cồi sò điệp tươi", "Nấm tuyết nhĩ trắng bổ dưỡng", "Nước dùng ninh xương & hải sản"],
     imageUrl: "/assets/04-feast-menu/06-seafood-hotpot.jpg",
-    angleRad: -1, // Center of round table!
+    angleRad: -1,
   },
   {
     id: 7,
@@ -265,6 +267,7 @@ export const FEAST_COURSES: FeastCourse[] = [
   },
 ];
 
+// Spaced cleanly from z = +3.5 to z = -19.0 so the entire approach to the 48m Grand Stage is unobstructed!
 export const LOVE_STORY_MILESTONES: LoveStoryMilestone[] = [
   {
     id: "story-1",
@@ -274,7 +277,7 @@ export const LOVE_STORY_MILESTONES: LoveStoryMilestone[] = [
     description:
       "Từ một cuộc trò chuyện tình cờ tưởng chừng ngắn ngủi, hai tâm hồn đồng điệu đã tìm thấy nhau giữa nhịp sống vội vã.",
     imageUrl: "/assets/01-arch-gate-pastel-blue.jpg",
-    position: [-2.85, 1.55, -2.0],
+    position: [-4.35, 1.8, 3.5],
     side: "left",
   },
   {
@@ -285,7 +288,7 @@ export const LOVE_STORY_MILESTONES: LoveStoryMilestone[] = [
     description:
       "Mỗi hành trình đi cùng nhau là thêm một lần thấu hiểu, sẻ chia và nhận ra người bên cạnh chính là bến đỗ bình yên nhất.",
     imageUrl: "/assets/03-banquet-sky-clouds.jpg",
-    position: [2.85, 1.55, -5.0],
+    position: [4.35, 1.8, -4.0],
     side: "right",
   },
   {
@@ -296,7 +299,7 @@ export const LOVE_STORY_MILESTONES: LoveStoryMilestone[] = [
     description:
       "Giữa ánh nến lung linh và bó hoa cẩm tú cầu xanh phấn, lời hứa trăm năm đã được trao đi bằng tất cả sự chân thành.",
     imageUrl: "/assets/05-mirror-aisle-and-stage.jpg",
-    position: [-2.85, 1.55, -8.0],
+    position: [-4.35, 1.8, -11.5],
     side: "left",
   },
   {
@@ -307,7 +310,7 @@ export const LOVE_STORY_MILESTONES: LoveStoryMilestone[] = [
     description:
       "Hôm nay, dưới sự chứng kiến và chúc phúc của gia đình cùng những người thân yêu nhất, chúng mình chính thức nên duyên vợ chồng.",
     imageUrl: "/assets/07-couple-portrait-sample.jpg",
-    position: [2.85, 1.55, -11.0],
+    position: [4.35, 1.8, -19.0],
     side: "right",
   },
 ];
@@ -344,11 +347,11 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     id: "hs-welcome-arch",
     station: "entrance",
     kind: "welcome_info",
-    label: "Thông Tin Tiệc Cưới & Bản Đồ",
+    label: "Thông Tin Tiệc & Bản Đồ",
     sublabel: "Click xem Giờ đón khách, Lịch trình & Google Maps",
-    position: [-2.7, 1.65, 21.8],
-    cameraStandPos: [-0.8, 1.9, 25.2],
-    lookAtTarget: [-2.3, 1.5, 21.6],
+    position: [-3.4, 2.2, 37.0],
+    cameraStandPos: [-1.2, 2.1, 41.8],
+    lookAtTarget: [-3.2, 1.6, 36.8],
   },
   {
     id: "hs-photo-easel",
@@ -356,60 +359,60 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     kind: "photo_gallery",
     label: "Album Ảnh Cưới Cặp Đôi",
     sublabel: "Click ngắm trọn bộ ảnh cưới & không gian lễ tiệc",
-    position: [-4.2, 1.75, 21.2],
-    cameraStandPos: [-1.5, 1.9, 24.8],
-    lookAtTarget: [-3.9, 1.6, 21.0],
+    position: [-5.2, 2.2, 37.5],
+    cameraStandPos: [-2.4, 2.1, 42.2],
+    lookAtTarget: [-5.0, 1.65, 37.2],
   },
   {
     id: "hs-gift-qr-box",
     station: "entrance",
     kind: "gift_qr",
-    label: "Hòm Phong Bì Mừng Cưới (Mã QR)",
+    label: "Hòm Phong Bì Mã QR",
     sublabel: "Click mở Mã QR Nhà Trai / Nhà Gái & Copy STK",
-    position: [3.05, 1.55, 21.2],
-    cameraStandPos: [1.3, 1.85, 24.5],
-    lookAtTarget: [3.0, 1.25, 21.2],
+    position: [3.8, 2.0, 37.5],
+    cameraStandPos: [1.8, 2.05, 42.0],
+    lookAtTarget: [3.8, 1.35, 37.2],
   },
   {
     id: "hs-feast-overview",
     station: "banquet",
     kind: "feast_menu",
-    label: "Thực Đơn Mâm Cỗ VIP (8 Món)",
-    sublabel: "Click xem toàn bộ Menu hoặc bấm từng đĩa món trên bàn",
-    position: [0, 1.65, 8.0],
-    cameraStandPos: [0, 2.55, 11.8],
-    lookAtTarget: [0, 0.95, 8.0],
+    label: "Hệ Thống 36 Bàn Mâm Cỗ",
+    sublabel: "Lăn chuột tiến lại gần hoặc Click bất kỳ bàn nào để xem",
+    position: [-7.2, 1.8, 26.0],
+    cameraStandPos: [-3.2, 2.4, 29.5],
+    lookAtTarget: [-7.2, 0.96, 26.0],
   },
   {
     id: "hs-love-story-aisle",
     station: "aisle",
     kind: "love_story",
-    label: "Chuyện Tình Yêu Dọc Hành Lang",
-    sublabel: "Click xem 4 cột mốc kỷ niệm của Cô Dâu & Chú Rể",
-    position: [-2.85, 2.25, -5.0],
-    cameraStandPos: [0, 1.95, -0.5],
-    lookAtTarget: [0, 1.5, -7.5],
+    label: "Đại Lộ Chuyện Tình Yêu",
+    sublabel: "Click xem 4 cột mốc kỷ niệm dọc hành lang 36m",
+    position: [-4.15, 2.65, -2.0],
+    cameraStandPos: [0, 2.1, 3.2],
+    lookAtTarget: [-3.5, 1.75, -2.0],
     milestoneId: "story-1",
-  },
-  {
-    id: "hs-couple-stage",
-    station: "stage",
-    kind: "couple_stage",
-    label: "Cô Dâu & Chú Rể • Gửi Lời Chúc",
-    sublabel: "Xem thông tin Hai Bên Gia Đình, Lưu bút & Xác nhận tham dự",
-    position: [0, 2.85, -19.5],
-    cameraStandPos: [0, 2.15, -13.2],
-    lookAtTarget: [0, 2.1, -19.5],
   },
   {
     id: "hs-champagne-tower",
     station: "stage",
     kind: "champagne_tower",
-    label: "Tháp Rượu Champagne",
+    label: "Tháp Rượu Champagne 55 Ly",
     sublabel: "Click xem nghi thức rót rượu & Nâng ly chúc phúc",
-    position: [-3.35, 2.35, -17.5],
-    cameraStandPos: [-1.6, 2.05, -13.4],
-    lookAtTarget: [-3.35, 1.65, -17.5],
+    position: [-6.8, 4.8, -40.3],
+    cameraStandPos: [-4.2, 3.05, -31.8],
+    lookAtTarget: [-6.8, 2.85, -40.3],
+  },
+  {
+    id: "hs-couple-stage",
+    station: "stage",
+    kind: "couple_stage",
+    label: "Đại Lễ Đường • Gửi Lời Chúc",
+    sublabel: "Xem thông tin Hai Bên Gia Đình, Lưu bút & Xác nhận tham dự",
+    position: [0, 8.3, -42.8],
+    cameraStandPos: [0, 3.35, -27.8],
+    lookAtTarget: [0, 4.85, -42.8],
   },
   {
     id: "hs-wedding-cake",
@@ -417,9 +420,9 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     kind: "wedding_cake",
     label: "Tháp Bánh Cưới 5 Tầng",
     sublabel: "Click xem ý nghĩa Bánh Cưới & Bắn pháo sáng chúc mừng",
-    position: [3.4, 2.35, -17.5],
-    cameraStandPos: [1.5, 2.05, -13.4],
-    lookAtTarget: [3.3, 1.65, -17.5],
+    position: [6.8, 4.9, -40.3],
+    cameraStandPos: [4.2, 3.05, -31.8],
+    lookAtTarget: [6.8, 2.95, -40.3],
   },
 ];
 
@@ -441,7 +444,7 @@ export const INITIAL_WISHES: GuestWish[] = [
     attending: "yes",
     guestCount: 4,
     message:
-      "Thiệp cưới 3D đẹp và sống động quá! Chúc hai cháu răng long đầu bạc, sớm đón thiên thần nhỏ đáng yêu.",
+      "Đại sảnh cưới 3D rộng lớn và sống động quá! Chúc hai cháu răng long đầu bạc, sớm đón thiên thần nhỏ đáng yêu.",
     createdAt: "10 phút trước",
   },
 ];
