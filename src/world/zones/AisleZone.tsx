@@ -7,65 +7,56 @@ import { playClickChime } from "@/audio/weddingSound";
 import { HOTSPOTS, LOVE_STORY_MILESTONES } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
   wireframe: boolean;
 }
 
-const HEDGE_Z_LIST = Array.from({ length: 14 }, (_, i) => 2.5 - i * 2.55);
+const HEDGE_Z_LIST = Array.from({ length: 24 }, (_, i) => 6.0 - i * 1.68);
 const NOOP_RAYCAST = () => null;
 
 export function AisleZone({ wireframe }: ZoneProps) {
-  const hedgeBlueInstRef = useRef<THREE.InstancedMesh>(null);
-  const hedgeWhiteInstRef = useRef<THREE.InstancedMesh>(null);
   const candleInstRef = useRef<THREE.InstancedMesh>(null);
   const hurricaneGlassInstRef = useRef<THREE.InstancedMesh>(null);
 
   const storyTextures = useTexture(LOVE_STORY_MILESTONES.map((m) => m.imageUrl));
   const aisleHs = HOTSPOTS.find((h) => h.id === "hs-love-story-aisle")!;
 
-  const {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    carraraMarbleMap,
-  } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { carraraMarbleMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const { bluePuffs, whitePuffs, candles, puffGeo, candleGeo, glassGeo } = useMemo(() => {
-    const blues: [number, number, number, number][] = [];
-    const whites: [number, number, number, number][] = [];
+  const { bouquets, candles, candleGeo, glassGeo } = useMemo(() => {
+    const bList: FloralPlacement[] = [];
     const cList: [number, number, number][] = [];
 
+    // Continuous Lush Overflowing Floral Meadow Runner along the 6.8m Mirror Aisle!
     HEDGE_Z_LIST.forEach((z, idx) => {
-      [-3.55, 3.55].forEach((xSide, sIdx) => {
-        const isBlue = (idx + sIdx) % 2 === 0;
-        if (isBlue) {
-          blues.push([xSide, 0.34, z, 0.48]);
-          whites.push([xSide, 0.28, z + 0.68, 0.4]);
-          blues.push([xSide + (xSide < 0 ? -0.22 : 0.22), 0.24, z + 1.25, 0.36]);
-        } else {
-          whites.push([xSide, 0.34, z, 0.48]);
-          blues.push([xSide, 0.28, z + 0.68, 0.4]);
-          whites.push([xSide + (xSide < 0 ? -0.22 : 0.22), 0.24, z + 1.25, 0.36]);
+      [-3.58, 3.58].forEach((xSide) => {
+        bList.push({ x: xSide, y: 0.44, z, s: 0.58, ry: idx * 0.9 });
+        bList.push({
+          x: xSide + (xSide < 0 ? -0.22 : 0.22),
+          y: 0.36,
+          z: z + 0.82,
+          s: 0.5,
+          ry: idx * 1.4,
+        });
+        if (idx % 2 === 0) {
+          cList.push([xSide + (xSide < 0 ? 0.5 : -0.5), 0.28, z + 0.42]);
         }
-        cList.push([xSide + (xSide < 0 ? 0.46 : -0.46), 0.28, z + 0.32]);
       });
     });
 
-    // Add floral accents on top corners of the 4 Love Story Portrait Frames
-    LOVE_STORY_MILESTONES.forEach((m, mIdx) => {
+    // Floral garlands crowning & hugging the base of the 4 Love Story Portrait Pedestals
+    LOVE_STORY_MILESTONES.forEach((m, idx) => {
       const [mx, , mz] = m.position;
-      blues.push([mx, 2.34, mz, 0.22]);
-      if (mIdx % 2 === 0) whites.push([mx + 0.24, 2.31, mz, 0.17]);
-      else whites.push([mx - 0.24, 2.31, mz, 0.17]);
+      bList.push({ x: mx, y: 2.38, z: mz, s: 0.34, ry: idx });
+      bList.push({ x: mx, y: 0.36, z: mz, s: 0.48, ry: idx + 1.2 });
     });
 
     return {
-      bluePuffs: blues,
-      whitePuffs: whites,
+      bouquets: bList,
       candles: cList,
-      puffGeo: new THREE.SphereGeometry(1.0, 12, 10),
       candleGeo: new THREE.CylinderGeometry(0.068, 0.068, 0.48, 10),
       glassGeo: new THREE.CylinderGeometry(0.115, 0.115, 0.68, 12, 1, true),
     };
@@ -73,20 +64,6 @@ export function AisleZone({ wireframe }: ZoneProps) {
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
-    bluePuffs.forEach(([x, y, z, s], idx) => {
-      dummy.position.set(x, y, z);
-      dummy.rotation.set(0, idx * 0.6, 0);
-      dummy.scale.set(s * 1.1, s * 0.82, s * 1.05);
-      dummy.updateMatrix();
-      hedgeBlueInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-    whitePuffs.forEach(([x, y, z, s], idx) => {
-      dummy.position.set(x, y, z);
-      dummy.rotation.set(0, idx * 0.7, 0);
-      dummy.scale.set(s * 1.1, s * 0.82, s * 1.05);
-      dummy.updateMatrix();
-      hedgeWhiteInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
     candles.forEach(([x, y, z], idx) => {
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, 0, 0);
@@ -98,59 +75,26 @@ export function AisleZone({ wireframe }: ZoneProps) {
       dummy.updateMatrix();
       hurricaneGlassInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
-    [
-      hedgeBlueInstRef.current,
-      hedgeWhiteInstRef.current,
-      candleInstRef.current,
-      hurricaneGlassInstRef.current,
-    ].forEach((inst) => {
+    [candleInstRef.current, hurricaneGlassInstRef.current].forEach((inst) => {
       if (inst) {
         inst.instanceMatrix.needsUpdate = true;
         inst.computeBoundingSphere();
       }
     });
-  }, [bluePuffs, whitePuffs, candles]);
+  }, [candles]);
 
   return (
     <group>
-      {/* Textured Hydrangea & White Rose Aisle Hedges + Crystal Hurricane Candles (4 Draw Calls!) */}
-      <instancedMesh
-        ref={hedgeBlueInstRef}
-        args={[puffGeo, undefined, bluePuffs.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.04}
-          color="#e4f4ff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={hedgeWhiteInstRef}
-        args={[puffGeo, undefined, whitePuffs.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={whiteRoseBabyMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.04}
-          color="#ffffff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      {/* Zero-Halo, Fairy-Lit Continuous Ceremony Aisle Floral Meadow! */}
+      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights />
+
       <instancedMesh
         ref={candleInstRef}
         args={[candleGeo, undefined, candles.length]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#fffbeb" emissive="#fde68a" emissiveIntensity={0.82} roughness={0.2} />
+        <meshBasicMaterial color="#fff7d1" toneMapped={false} />
       </instancedMesh>
       <instancedMesh
         ref={hurricaneGlassInstRef}
@@ -177,12 +121,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
           <group key={milestone.id} position={[mx, 0, mz]} rotation-y={rotY}>
             <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.16, 0.25, 1.44, 16]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                color="#ffffff"
-                roughness={0.2}
-                wireframe={wireframe}
-              />
+              <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
             </mesh>
             <mesh
               position={[0, 1.82, 0]}
@@ -214,9 +153,9 @@ export function AisleZone({ wireframe }: ZoneProps) {
             </mesh>
             <mesh position={[0, 1.82, 0.036]} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[1.28, 0.84]} />
-              <meshBasicMaterial map={storyTextures[idx]} />
+              <meshBasicMaterial map={storyTextures[idx]} toneMapped={false} />
             </mesh>
-            <Text position={[0, 2.48, 0]} fontSize={0.098} color="#1e3a5f" anchorX="center" anchorY="middle">
+            <Text position={[0, 2.55, 0]} fontSize={0.098} color="#1e3a5f" anchorX="center" anchorY="middle">
               {`${milestone.year} • ${milestone.title}`}
             </Text>
           </group>
@@ -224,7 +163,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
       })}
 
       <HotspotMarker3D
-        position={[-4.35, 2.95, 3.5]}
+        position={[-4.35, 3.0, 3.5]}
         label="Đại Lộ Chuyện Tình Yêu"
         badgeText="4 CỘT MỐC KỶ NIỆM"
         scale={1.06}

@@ -30,11 +30,11 @@ export function WeddingWorldCanvas() {
           powerPreference: "high-performance",
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 0.94,
         }}
       >
-        <color attach="background" args={["#e4f3ff"]} />
-        <fog attach="fog" args={["#eaf5ff", 105, 225]} />
+        <color attach="background" args={["#d8ecfd"]} />
+        <fog attach="fog" args={["#e4f2fe", 115, 235]} />
 
         <QualityScaler />
         <CameraRig />

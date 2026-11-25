@@ -9,6 +9,11 @@ import { BANQUET_TABLES, FEAST_COURSES } from "@/data/weddingData";
 import type { BanquetTableMeta, FeastCourse } from "@/types/wedding";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import {
+  type FloralPlacement,
+  LushCeilingCloudBatch,
+  LushFloralBatch,
+} from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
@@ -16,15 +21,30 @@ interface ZoneProps {
 }
 
 const CLOUD_CLUSTER_POSITIONS: [number, number, number][] = [
-  [-18.0, 9.8, 26.0], [-9.5, 10.1, 26.0], [0, 10.4, 26.0], [9.5, 10.1, 26.0], [18.0, 9.8, 26.0],
-  [-18.0, 9.7, 15.0], [-9.5, 10.2, 15.0], [0, 10.5, 15.0], [9.5, 10.2, 15.0], [18.0, 9.7, 15.0],
-  [-18.0, 9.8, 4.0],  [-9.5, 10.1, 4.0],  [0, 10.4, 4.0],  [9.5, 10.1, 4.0],  [18.0, 9.8, 4.0],
-  [-16.5, 9.8, -8.0], [-8.5, 10.1, -8.0], [8.5, 10.1, -8.0], [16.5, 9.8, -8.0],
-  [-16.5, 9.8, -20.0], [-8.5, 10.1, -20.0], [0, 10.4, -20.0], [8.5, 10.1, -20.0], [16.5, 9.8, -20.0],
-  [-12.0, 10.0, -30.5], [-5.5, 10.2, -30.5], [5.5, 10.2, -30.5], [12.0, 10.0, -30.5],
+  [-20.0, 9.7, 29.5], [-10.5, 10.0, 29.5], [0, 10.3, 29.5], [10.5, 10.0, 29.5], [20.0, 9.7, 29.5],
+  [-18.5, 9.8, 21.0], [-9.2, 10.1, 21.0],  [0, 10.4, 21.0], [9.2, 10.1, 21.0],  [18.5, 9.8, 21.0],
+  [-18.5, 9.7, 11.5], [-9.2, 10.2, 11.5],  [0, 10.5, 11.5], [9.2, 10.2, 11.5],  [18.5, 9.7, 11.5],
+  [-18.5, 9.8, 2.0],  [-9.2, 10.1, 2.0],   [0, 10.4, 2.0],  [9.2, 10.1, 2.0],   [18.5, 9.8, 2.0],
+  [-17.0, 9.8, -8.5], [-8.5, 10.1, -8.5],  [0, 10.3, -8.5], [8.5, 10.1, -8.5],  [17.0, 9.8, -8.5],
+  [-17.0, 9.8, -19.5],[-8.5, 10.1, -19.5], [0, 10.4, -19.5],[8.5, 10.1, -19.5], [17.0, 9.8, -19.5],
+  [-13.5, 9.9, -29.5],[-5.8, 10.1, -29.5], [5.8, 10.1, -29.5],[13.5, 9.9, -29.5],
 ];
 
-const SCULPTURAL_LIGHT_TOWERS: [number, number][] = [
+// 10 Grand Sparkling Crystal Chandeliers nestled down the Ballroom Ceiling!
+const HALL_CHANDELIERS: [number, number, number][] = [
+  [0, 10.2, 25.5],
+  [-13.6, 10.0, 16.5],
+  [13.6, 10.0, 16.5],
+  [0, 10.2, 7.0],
+  [-13.6, 10.0, -2.5],
+  [13.6, 10.0, -2.5],
+  [0, 10.2, -13.5],
+  [-13.6, 10.0, -21.5],
+  [13.6, 10.0, -21.5],
+  [0, 10.2, -26.5],
+];
+
+const FLORAL_CRYSTAL_PILLARS: [number, number][] = [
   [-10.4, 21.2], [10.4, 21.2],
   [-16.8, 11.8], [16.8, 11.8],
   [-10.4, 2.2],  [10.4, 2.2],
@@ -33,15 +53,11 @@ const SCULPTURAL_LIGHT_TOWERS: [number, number][] = [
   [-16.8, -26.2], [16.8, -26.2],
 ];
 
-const TABLE_COUNT = BANQUET_TABLES.length;                    // 36 tables
-const TOTAL_CHAIRS = TABLE_COUNT * 6;                         // 216 chairs
-const TOTAL_SETTINGS = TABLE_COUNT * 8;                       // 288 place settings & crystal goblets
-const TOTAL_PLATES = TABLE_COUNT * 8;                         // 288 porcelain plates
-const TOTAL_TABLE_FLORALS = TABLE_COUNT * 6;                  // 216 delicate floral wreath accents
-const CLOUD_WHITE_COUNT = CLOUD_CLUSTER_POSITIONS.length;     // 28
-const CLOUD_BLUE_COUNT = CLOUD_CLUSTER_POSITIONS.length * 2;  // 56
-const CLOUD_CRYSTAL_STRANDS = CLOUD_CLUSTER_POSITIONS.length * 3; // 84 hanging crystal strands
-const TOWER_COUNT = SCULPTURAL_LIGHT_TOWERS.length;           // 12
+const TABLE_COUNT = BANQUET_TABLES.length;          // 36 tables
+const TOTAL_CHAIRS = TABLE_COUNT * 6;               // 216 chairs
+const TOTAL_SETTINGS = TABLE_COUNT * 8;             // 288 place settings & crystal goblets
+const TOTAL_PLATES = TABLE_COUNT * 8;               // 288 porcelain plates
+const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length; // 12 floral crystal pillars
 
 const NOOP_RAYCAST = () => null;
 
@@ -71,16 +87,14 @@ function resolveClickedCourse(localX: number, localZ: number): FeastCourse | nul
 
 export function BanquetZone({ wireframe }: ZoneProps) {
   const dishTextures = useTexture(FEAST_COURSES.map((c) => c.imageUrl));
-  const {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    pleatedSilkMap,
-    pleatedSilkBumpMap,
-  } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { carraraMarbleMap, pleatedSilkMap, pleatedSilkBumpMap } = useMemo(
+    () => getWeddingProceduralTextures(),
+    [],
+  );
 
   const tableBodyInstRef = useRef<THREE.InstancedMesh>(null);
   const turntableInstRef = useRef<THREE.InstancedMesh>(null);
+  const centerpieceStemInstRef = useRef<THREE.InstancedMesh>(null);
   const floorRingInstRef = useRef<THREE.InstancedMesh>(null);
   const chairSeatInstRef = useRef<THREE.InstancedMesh>(null);
   const chairBackInstRef = useRef<THREE.InstancedMesh>(null);
@@ -89,20 +103,41 @@ export function BanquetZone({ wireframe }: ZoneProps) {
   const napkinInstRef = useRef<THREE.InstancedMesh>(null);
   const gobletInstRef = useRef<THREE.InstancedMesh>(null);
   const plateInstRef = useRef<THREE.InstancedMesh>(null);
-  const tableFloralInstRef = useRef<THREE.InstancedMesh>(null);
   const dishCourseRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
 
-  const cloudWhiteInstRef = useRef<THREE.InstancedMesh>(null);
-  const cloudBlueInstRef = useRef<THREE.InstancedMesh>(null);
-  const cloudCrystalInstRef = useRef<THREE.InstancedMesh>(null);
-  const towerMoundInstRef = useRef<THREE.InstancedMesh>(null);
-  const towerWireInstRef = useRef<THREE.InstancedMesh>(null);
-  const towerCoreInstRef = useRef<THREE.InstancedMesh>(null);
+  const pillarShaftInstRef = useRef<THREE.InstancedMesh>(null);
+  const pillarBaseInstRef = useRef<THREE.InstancedMesh>(null);
   const proxyInstRef = useRef<THREE.InstancedMesh>(null);
 
   const hoverRingRef = useRef<THREE.Mesh>(null);
   const lastLabelRef = useRef<string | null>(null);
   const lastHoverMsRef = useRef(0);
+
+  // Build abundant 3D Floral Placements: 36 Tall Table Centerpieces + 12 Pillar Crowns & Bases!
+  const { hallBouquets, ceilingClouds } = useMemo(() => {
+    const bouquets: FloralPlacement[] = [];
+    BANQUET_TABLES.forEach((t, idx) => {
+      const [tx, tz] = t.position;
+      // Lush Elevated Crystal Trumpet-Vase Centerpiece Bouquet on EVERY table!
+      bouquets.push({ x: tx, y: 1.56, z: tz, s: 0.48, ry: idx * 0.9 });
+    });
+
+    FLORAL_CRYSTAL_PILLARS.forEach(([px, pz], idx) => {
+      // Base floral cascade + Towering Top Floral Plume!
+      bouquets.push({ x: px, y: 0.55, z: pz, s: 0.85, ry: idx * 0.7 });
+      bouquets.push({ x: px, y: 5.05, z: pz, s: 1.05, ry: idx * 1.3 });
+    });
+
+    const clouds: FloralPlacement[] = CLOUD_CLUSTER_POSITIONS.map(([cx, cy, cz], idx) => ({
+      x: cx,
+      y: cy,
+      z: cz,
+      s: 1.15,
+      ry: idx * 0.85,
+    }));
+
+    return { hallBouquets: bouquets, ceilingClouds: clouds };
+  }, []);
 
   const geo = useMemo(() => {
     const ring = new THREE.RingGeometry(1.52, 1.66, 28);
@@ -113,6 +148,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     return {
       tableBody: new THREE.CylinderGeometry(1.48, 1.58, 0.92, 28),
       turntable: new THREE.CylinderGeometry(0.96, 0.96, 0.026, 28),
+      centerStem: new THREE.CylinderGeometry(0.055, 0.022, 0.52, 10),
       floorRing: ring,
       chargerPlate: new THREE.CylinderGeometry(0.125, 0.115, 0.014, 12),
       napkin: new THREE.BoxGeometry(0.13, 0.018, 0.092),
@@ -121,14 +157,9 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       chairBack: new THREE.BoxGeometry(0.38, 0.54, 0.045),
       chairBow: new THREE.BoxGeometry(0.4, 0.15, 0.03),
       plate: new THREE.CylinderGeometry(0.198, 0.172, 0.038, 16),
-      tableFloral: new THREE.SphereGeometry(0.085, 8, 8),
       dishCircle,
-      cloudMain: new THREE.SphereGeometry(1.38, 14, 12),
-      cloudSub: new THREE.SphereGeometry(0.96, 12, 10),
-      crystalStrand: new THREE.CylinderGeometry(0.012, 0.026, 1.55, 6),
-      towerMound: new THREE.SphereGeometry(0.88, 12, 10),
-      towerWire: new THREE.CylinderGeometry(0.2, 0.52, 9.2, 10, 2, true),
-      towerCore: new THREE.CylinderGeometry(0.08, 0.18, 4.8, 8),
+      pillarBase: new THREE.BoxGeometry(0.88, 0.52, 0.88),
+      pillarShaft: new THREE.CylinderGeometry(0.14, 0.2, 4.4, 14),
       proxyCollider: new THREE.CylinderGeometry(1.56, 1.56, 1.05, 10),
     };
   }, []);
@@ -138,7 +169,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     let chairIdx = 0;
     let settingIdx = 0;
     let plateIdx = 0;
-    let tFloralIdx = 0;
 
     BANQUET_TABLES.forEach((table, tIdx) => {
       const [tx, tz] = table.position;
@@ -153,6 +183,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       dummy.updateMatrix();
       turntableInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
 
+      dummy.position.set(tx, 1.26, tz);
+      dummy.updateMatrix();
+      centerpieceStemInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+
       dummy.position.set(tx, 0.014, tz);
       dummy.updateMatrix();
       floorRingInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
@@ -161,17 +195,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       dummy.updateMatrix();
       proxyInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
 
-      // 6 Hydrangea floral wreath accents encircling the center hotpot
-      for (let f = 0; f < 6; f++) {
-        const fa = (f * Math.PI) / 3;
-        dummy.position.set(tx + Math.cos(fa) * 0.31, 0.965, tz + Math.sin(fa) * 0.31);
-        dummy.scale.set(1, 0.72, 1);
-        dummy.updateMatrix();
-        tableFloralInstRef.current?.setMatrixAt(tFloralIdx++, dummy.matrix);
-      }
-      dummy.scale.set(1, 1, 1);
-
-      // 6 Silk-covered chairs with Pastel Baby-Blue satin sash bows
       for (let c = 0; c < 6; c++) {
         const ang = (c * Math.PI) / 3 + 0.52;
         const chX = tx + Math.cos(ang) * 1.88;
@@ -193,7 +216,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         chairIdx++;
       }
 
-      // 8 Place settings + Crystal Wine Goblets
       for (let s = 0; s < 8; s++) {
         const ang = (s * Math.PI) / 4 + 0.2;
         const px = tx + Math.cos(ang) * 1.22;
@@ -218,7 +240,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         settingIdx++;
       }
 
-      // 8 Porcelain dishes + 8 Gourmet Course Textures
       FEAST_COURSES.forEach((course, cIdx) => {
         const isCenter = course.angleRad < 0;
         const dx = isCenter ? 0 : Math.cos(course.angleRad) * 0.64;
@@ -237,55 +258,22 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       });
     });
 
-    // 28 Lush Textured Baby's Breath & Hydrangea Ceiling Clouds + 84 Hanging Crystal Strands
-    let strandIdx = 0;
-    CLOUD_CLUSTER_POSITIONS.forEach(([cx, cy, cz], idx) => {
-      dummy.position.set(cx, cy, cz);
-      dummy.rotation.set(0, idx * 0.7, 0);
-      dummy.scale.set(1.08, 0.66, 1.04);
-      dummy.updateMatrix();
-      cloudWhiteInstRef.current?.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(cx + 1.08, cy - 0.18, cz + 0.34);
-      dummy.scale.set(1, 0.68, 1);
-      dummy.updateMatrix();
-      cloudBlueInstRef.current?.setMatrixAt(idx * 2, dummy.matrix);
-
-      dummy.position.set(cx - 1.02, cy - 0.15, cz - 0.3);
-      dummy.updateMatrix();
-      cloudBlueInstRef.current?.setMatrixAt(idx * 2 + 1, dummy.matrix);
-
-      [-0.75, 0, 0.75].forEach((sxOff, sIdx) => {
-        dummy.position.set(cx + sxOff, cy - 1.25 - (sIdx === 1 ? 0.25 : 0), cz + (sIdx - 1) * 0.22);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, sIdx === 1 ? 1.22 : 0.9, 1);
-        dummy.updateMatrix();
-        cloudCrystalInstRef.current?.setMatrixAt(strandIdx++, dummy.matrix);
-      });
-    });
-
-    // 12 Sculptural Crystal Light Towers with Hydrangea Base Mounds
-    SCULPTURAL_LIGHT_TOWERS.forEach(([lx, lz], idx) => {
-      dummy.position.set(lx, 0.42, lz);
-      dummy.rotation.set(0, idx * 0.5, 0);
-      dummy.scale.set(1.05, 0.72, 1.05);
-      dummy.updateMatrix();
-      towerMoundInstRef.current?.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(lx, 4.9, lz);
+    FLORAL_CRYSTAL_PILLARS.forEach(([lx, lz], idx) => {
+      dummy.position.set(lx, 0.26, lz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      towerWireInstRef.current?.setMatrixAt(idx, dummy.matrix);
+      pillarBaseInstRef.current?.setMatrixAt(idx, dummy.matrix);
 
-      dummy.position.set(lx, 2.8, lz);
+      dummy.position.set(lx, 2.7, lz);
       dummy.updateMatrix();
-      towerCoreInstRef.current?.setMatrixAt(idx, dummy.matrix);
+      pillarShaftInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
     const allInst = [
       tableBodyInstRef.current,
       turntableInstRef.current,
+      centerpieceStemInstRef.current,
       floorRingInstRef.current,
       chairSeatInstRef.current,
       chairBackInstRef.current,
@@ -294,13 +282,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       napkinInstRef.current,
       gobletInstRef.current,
       plateInstRef.current,
-      tableFloralInstRef.current,
-      cloudWhiteInstRef.current,
-      cloudBlueInstRef.current,
-      cloudCrystalInstRef.current,
-      towerMoundInstRef.current,
-      towerWireInstRef.current,
-      towerCoreInstRef.current,
+      pillarBaseInstRef.current,
+      pillarShaftInstRef.current,
       proxyInstRef.current,
       ...dishCourseRefs.current,
     ];
@@ -380,7 +363,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   return (
     <group>
-      {/* Pleated Satin Silk Banquet Tablecloths & Tempered Sky-Glass Turntables */}
       <instancedMesh
         ref={tableBodyInstRef}
         args={[geo.tableBody, undefined, TABLE_COUNT]}
@@ -392,7 +374,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           bumpMap={pleatedSilkBumpMap}
           bumpScale={0.025}
           color="#ffffff"
-          roughness={0.36}
+          roughness={0.34}
           wireframe={wireframe}
         />
       </instancedMesh>
@@ -405,6 +387,20 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         <meshPhysicalMaterial color="#dff2fe" roughness={0.08} metalness={0.1} clearcoat={1} />
       </instancedMesh>
       <instancedMesh
+        ref={centerpieceStemInstRef}
+        args={[geo.centerStem, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#e0f2fe"
+          metalness={0.55}
+          roughness={0.12}
+          transparent
+          opacity={0.75}
+        />
+      </instancedMesh>
+      <instancedMesh
         ref={floorRingInstRef}
         args={[geo.floorRing, undefined, TABLE_COUNT]}
         frustumCulled={false}
@@ -413,14 +409,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         <meshBasicMaterial color="#bae6fd" transparent opacity={0.48} side={THREE.DoubleSide} />
       </instancedMesh>
 
-      {/* 216 Pleated White Silk Chairs with Pastel Baby-Blue Satin Bows */}
       <instancedMesh
         ref={chairSeatInstRef}
         args={[geo.chairSeat, undefined, TOTAL_CHAIRS]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial map={pleatedSilkMap} color="#f8fafc" roughness={0.38} wireframe={wireframe} />
+        <meshStandardMaterial map={pleatedSilkMap} color="#f8fafc" roughness={0.36} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh
         ref={chairBackInstRef}
@@ -428,7 +423,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial map={pleatedSilkMap} color="#ffffff" roughness={0.36} wireframe={wireframe} />
+        <meshStandardMaterial map={pleatedSilkMap} color="#ffffff" roughness={0.34} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh
         ref={chairBowInstRef}
@@ -436,10 +431,9 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#93c5fd" roughness={0.32} metalness={0.12} />
+        <meshStandardMaterial color="#8ec5fc" roughness={0.3} metalness={0.12} />
       </instancedMesh>
 
-      {/* 288 Place Settings + Crystal Wine Goblets + Porcelain Dishes + Hydrangea Wreaths */}
       <instancedMesh
         ref={chargerInstRef}
         args={[geo.chargerPlate, undefined, TOTAL_SETTINGS]}
@@ -462,13 +456,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          color="#e0f2fe"
-          roughness={0.08}
-          metalness={0.25}
-          transparent
-          opacity={0.7}
-        />
+        <meshStandardMaterial color="#e0f2fe" roughness={0.08} metalness={0.25} transparent opacity={0.72} />
       </instancedMesh>
       <instancedMesh
         ref={plateInstRef}
@@ -477,14 +465,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial color="#ffffff" roughness={0.14} clearcoat={0.9} />
-      </instancedMesh>
-      <instancedMesh
-        ref={tableFloralInstRef}
-        args={[geo.tableFloral, undefined, TOTAL_TABLE_FLORALS]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial map={hydrangeaBlueMap} color="#e0f2fe" roughness={0.55} />
       </instancedMesh>
 
       {FEAST_COURSES.map((course, cIdx) => (
@@ -497,90 +477,75 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           frustumCulled={false}
           raycast={NOOP_RAYCAST}
         >
-          <meshBasicMaterial map={dishTextures[cIdx]} />
+          <meshBasicMaterial map={dishTextures[cIdx]} toneMapped={false} />
         </instancedMesh>
       ))}
 
-      {/* Textured Baby's Breath & Hydrangea Ceiling Clouds + Sparkling Crystal Strands */}
+      {/* 12 Crystal Floral Pillars (replacing bare wireframe cones!) */}
       <instancedMesh
-        ref={cloudWhiteInstRef}
-        args={[geo.cloudMain, undefined, CLOUD_WHITE_COUNT]}
+        ref={pillarBaseInstRef}
+        args={[geo.pillarBase, undefined, PILLAR_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          map={whiteRoseBabyMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#ffffff"
-          roughness={0.58}
-          wireframe={wireframe}
-        />
+        <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh
-        ref={cloudBlueInstRef}
-        args={[geo.cloudSub, undefined, CLOUD_BLUE_COUNT]}
+        ref={pillarShaftInstRef}
+        args={[geo.pillarShaft, undefined, PILLAR_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#e4f4ff"
-          roughness={0.56}
-          wireframe={wireframe}
+        <meshPhysicalMaterial
+          color="#e8f5ff"
+          emissive="#bae6fd"
+          emissiveIntensity={0.45}
+          roughness={0.08}
+          clearcoat={1}
+          transparent
+          opacity={0.82}
         />
-      </instancedMesh>
-      <instancedMesh
-        ref={cloudCrystalInstRef}
-        args={[geo.crystalStrand, undefined, CLOUD_CRYSTAL_STRANDS]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial color="#e0f2fe" transparent opacity={0.68} />
       </instancedMesh>
 
-      {/* 12 Sculptural Crystal Light Towers */}
-      <instancedMesh
-        ref={towerMoundInstRef}
-        args={[geo.towerMound, undefined, TOWER_COUNT]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.04}
-          color="#e4f4ff"
-          roughness={0.55}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={towerWireInstRef}
-        args={[geo.towerWire, undefined, TOWER_COUNT]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#ffffff" emissive="#bae6fd" emissiveIntensity={0.42} wireframe />
-      </instancedMesh>
-      <instancedMesh
-        ref={towerCoreInstRef}
-        args={[geo.towerCore, undefined, TOWER_COUNT]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial color="#f0f9ff" />
-      </instancedMesh>
+      {/* 10 Grand Sparkling Crystal Ballroom Chandeliers! */}
+      {HALL_CHANDELIERS.map(([cx, cy, cz], idx) => (
+        <group key={idx} position={[cx, cy, cz]}>
+          <mesh position={[0, 1.3, 0]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.02, 0.02, 2.6, 8]} />
+            <meshBasicMaterial color="#cbd5e1" />
+          </mesh>
+          {[
+            { r: 1.25, y: 0, h: 0.36 },
+            { r: 0.85, y: -0.38, h: 0.32 },
+            { r: 0.48, y: -0.74, h: 0.28 },
+          ].map((tier, tIdx) => (
+            <mesh key={tIdx} position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
+              <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 20, 1, true]} />
+              <meshBasicMaterial
+                color={tIdx % 2 === 0 ? "#fff9e6" : "#e0f2fe"}
+                transparent
+                opacity={0.88}
+                side={THREE.DoubleSide}
+                toneMapped={false}
+              />
+            </mesh>
+          ))}
+          <mesh position={[0, -1.04, 0]} raycast={NOOP_RAYCAST}>
+            <octahedronGeometry args={[0.22, 0]} />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Active Table Highlight Ring */}
+      {/* Zero-Halo, Fairy-Lit 36 Table Centerpieces, 12 Pillar Plumes & 34 Ceiling Floral Clouds! */}
+      <LushFloralBatch items={hallBouquets} wireframe={wireframe} withFairyLights />
+      <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
+
       <mesh ref={hoverRingRef} visible={false} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
         <ringGeometry args={[1.5, 1.94, 36]} />
         <meshBasicMaterial color="#38bdf8" transparent opacity={0.9} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Single Batched InstancedMesh Proxy Collider for ALL 36 Banquet Tables */}
       <instancedMesh
         ref={proxyInstRef}
         args={[geo.proxyCollider, undefined, TABLE_COUNT]}
@@ -596,7 +561,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       </instancedMesh>
 
       <HotspotMarker3D
-        position={[vipLeft.position[0], 1.74, vipLeft.position[1]]}
+        position={[vipLeft.position[0], 2.15, vipLeft.position[1]]}
         label="Dãy 18 Bàn Tiệc Cánh Trái"
         badgeText="BÀN NÀO CŨNG CLICK ĐƯỢC"
         accentColor="#0284c7"
@@ -612,7 +577,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         }
       />
       <HotspotMarker3D
-        position={[vipRight.position[0], 1.74, vipRight.position[1]]}
+        position={[vipRight.position[0], 2.15, vipRight.position[1]]}
         label="Dãy 18 Bàn Tiệc Cánh Phải"
         badgeText="BÀN NÀO CŨNG CLICK ĐƯỢC"
         accentColor="#0284c7"

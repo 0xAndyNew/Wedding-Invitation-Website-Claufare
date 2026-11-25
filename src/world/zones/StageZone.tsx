@@ -8,6 +8,11 @@ import { playCelebrationChime, playClickChime } from "@/audio/weddingSound";
 import { HOTSPOTS } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import {
+  type FloralPlacement,
+  LushCeilingCloudBatch,
+  LushFloralBatch,
+} from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
@@ -26,15 +31,15 @@ const CAKE_TIERS = [
 ];
 
 const PALACE_BAYS = [
-  { x: -22.6, w: 3.8, h: 6.4, tone: "#e8f4ff" },
-  { x: -17.6, w: 5.8, h: 7.5, tone: "#e0f2fe" },
-  { x: -12.0, w: 4.4, h: 7.9, tone: "#e8f4ff" },
-  { x: -6.8,  w: 4.8, h: 8.6, tone: "#dbeafe" },
-  { x: 0,     w: 8.2, h: 9.8, tone: "#d4ebff" },
-  { x: 6.8,   w: 4.8, h: 8.6, tone: "#dbeafe" },
-  { x: 12.0,  w: 4.4, h: 7.9, tone: "#e8f4ff" },
-  { x: 17.6,  w: 5.8, h: 7.5, tone: "#e0f2fe" },
-  { x: 22.6,  w: 3.8, h: 6.4, tone: "#e8f4ff" },
+  { x: -22.6, w: 3.8, h: 6.4, tone: "#eef7ff" },
+  { x: -17.6, w: 5.8, h: 7.5, tone: "#e4f3ff" },
+  { x: -12.0, w: 4.4, h: 7.9, tone: "#eef7ff" },
+  { x: -6.8,  w: 4.8, h: 8.6, tone: "#e0f1ff" },
+  { x: 0,     w: 8.2, h: 9.8, tone: "#d8edff" },
+  { x: 6.8,   w: 4.8, h: 8.6, tone: "#e0f1ff" },
+  { x: 12.0,  w: 4.4, h: 7.9, tone: "#eef7ff" },
+  { x: 17.6,  w: 5.8, h: 7.5, tone: "#e4f3ff" },
+  { x: 22.6,  w: 3.8, h: 6.4, tone: "#eef7ff" },
 ];
 
 const CHANDELIER_X_LIST = [-15.0, -6.8, 6.8, 15.0];
@@ -49,8 +54,6 @@ export function StageZone({ wireframe }: ZoneProps) {
   const liquidInstRef = useRef<THREE.InstancedMesh>(null);
 
   const archColInstRef = useRef<THREE.InstancedMesh>(null);
-  const floralBlueInstRef = useRef<THREE.InstancedMesh>(null);
-  const floralWhiteInstRef = useRef<THREE.InstancedMesh>(null);
   const candleGlowInstRef = useRef<THREE.InstancedMesh>(null);
 
   const [coupleStageTex, leftWingTex, rightWingTex] = useTexture([
@@ -59,14 +62,10 @@ export function StageZone({ wireframe }: ZoneProps) {
     "/assets/01-arch-gate-pastel-blue.jpg",
   ]);
 
-  const {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    carraraMarbleMap,
-    pleatedSilkMap,
-    pleatedSilkBumpMap,
-  } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { carraraMarbleMap, pleatedSilkMap, pleatedSilkBumpMap } = useMemo(
+    () => getWeddingProceduralTextures(),
+    [],
+  );
 
   const coupleHs = HOTSPOTS.find((h) => h.id === "hs-couple-stage")!;
   const cakeHs = HOTSPOTS.find((h) => h.id === "hs-wedding-cake")!;
@@ -92,13 +91,13 @@ export function StageZone({ wireframe }: ZoneProps) {
     return list;
   }, []);
 
-  const { columnTransforms, blueFlorals, whiteFlorals, candleGlows } = useMemo(() => {
+  const { columnTransforms, stageBouquets, stageClouds, candleGlows } = useMemo(() => {
     const cols: { x: number; y: number; z: number; sy: number }[] = [];
-    const blues: { x: number; y: number; z: number; s: number }[] = [];
-    const whites: { x: number; y: number; z: number; s: number }[] = [];
+    const bouquets: FloralPlacement[] = [];
+    const clouds: FloralPlacement[] = [];
     const candles: { x: number; y: number; z: number; s: number }[] = [];
 
-    // 1. 18 Cathedral Backdrop Columns + Multi-Layered Hydrangea/Rose Arch Crowns
+    // 1. 18 Cathedral Backdrop Columns + Lavish Arch Crowns AND Cascading Column Floral Garlands!
     PALACE_BAYS.forEach((bay, bIdx) => {
       const isCenter = bIdx === 4;
       [-bay.w / 2, bay.w / 2].forEach((dx) => {
@@ -108,66 +107,96 @@ export function StageZone({ wireframe }: ZoneProps) {
           z: -2.1,
           sy: bay.h,
         });
+        // Cascading vertical floral vine down key palace columns!
+        if (isCenter || bIdx === 1 || bIdx === 3 || bIdx === 5 || bIdx === 7) {
+          for (let cy = 0.6; cy <= bay.h - 0.5; cy += 1.45) {
+            bouquets.push({
+              x: bay.x + dx,
+              y: STAGE_DECK_Y + cy,
+              z: -1.78,
+              s: isCenter ? 0.56 : 0.44,
+              ry: cy * 1.2 + bIdx,
+            });
+          }
+        }
       });
 
-      const crownCount = isCenter ? 11 : 7;
+      const crownCount = isCenter ? 13 : 9;
       for (let i = 0; i < crownCount; i++) {
         const ratio = (i / (crownCount - 1)) * 2 - 1;
         const fx = bay.x + ratio * (bay.w * 0.52);
-        const archLift = (1 - ratio * ratio) * (isCenter ? 1.05 : 0.62);
+        const archLift = (1 - ratio * ratio) * (isCenter ? 1.15 : 0.68);
         const fy = STAGE_DECK_Y + bay.h + archLift;
-        const item = { x: fx, y: fy, z: -1.82, s: isCenter ? 0.72 : 0.52 };
-        if ((i + bIdx) % 2 === 0) blues.push(item);
-        else whites.push(item);
+        bouquets.push({ x: fx, y: fy, z: -1.76, s: isCenter ? 0.88 : 0.64, ry: i * 0.9 });
+      }
+      if (isCenter || bIdx === 1 || bIdx === 3 || bIdx === 5 || bIdx === 7) {
+        clouds.push({
+          x: bay.x,
+          y: STAGE_DECK_Y + bay.h + (isCenter ? 1.05 : 0.62),
+          z: -1.62,
+          s: isCenter ? 1.25 : 0.85,
+        });
       }
     });
 
-    // 2. Center Ceremony Altar Garland right under the Couple Screen
-    for (let ax = -2.6; ax <= 2.6; ax += 0.65) {
-      const item = { x: ax, y: STAGE_DECK_Y + 0.96, z: -0.78, s: 0.42 };
-      if (Math.round(ax * 2) % 2 === 0) blues.push(item);
-      else whites.push(item);
+    // 2. Center Ceremony Altar Overflowing Floral Meadow + Cake Blooms
+    for (let ax = -3.2; ax <= 3.2; ax += 0.58) {
+      bouquets.push({ x: ax, y: STAGE_DECK_Y + 1.02, z: -0.74, s: 0.56, ry: ax });
+      bouquets.push({ x: ax, y: STAGE_DECK_Y + 0.44, z: -0.52, s: 0.52, ry: ax + 1.5 });
     }
+    bouquets.push({ x: 6.8, y: STAGE_DECK_Y + 3.02, z: 1.15, s: 0.28 });
+    CAKE_TIERS.forEach((tier, idx) => {
+      const ang = idx * 0.95;
+      bouquets.push({
+        x: 6.8 + Math.cos(ang) * (tier.radius + 0.04),
+        y: STAGE_DECK_Y + tier.y,
+        z: 1.15 + Math.sin(ang) * (tier.radius + 0.04),
+        s: 0.18,
+      });
+    });
 
-    // 3. Lush 42m Front-Stage Hydrangea & White Rose Hedge + Pillar Candles
-    for (let hx = -21.0; hx <= 21.0; hx += 0.95) {
-      if (Math.abs(hx) < 3.6) continue;
-      const isBlue = Math.round(hx * 2) % 2 === 0;
-      const item = { x: hx, y: STAGE_DECK_Y + 0.25, z: 2.58, s: 0.46 };
-      if (isBlue) blues.push(item);
-      else whites.push(item);
-
+    // 3. Double-Thick 44m Front-Stage Hydrangea & Ivory Rose Meadow Hedge + Semi-Circular Apron Rim!
+    for (let hx = -21.8; hx <= 21.8; hx += 0.82) {
+      if (Math.abs(hx) < 4.5) continue;
+      bouquets.push({ x: hx, y: STAGE_DECK_Y + 0.44, z: 2.58, s: 0.58, ry: hx });
+      if (Math.round(hx) % 2 === 0) {
+        bouquets.push({ x: hx, y: 0.42, z: 6.2, s: 0.52, ry: hx + 0.8 });
+      }
       if (Math.round(hx) % 3 === 0) {
-        candles.push({ x: hx, y: STAGE_DECK_Y + 0.42, z: 2.82, s: 1 });
+        candles.push({ x: hx, y: STAGE_DECK_Y + 0.42, z: 2.86, s: 1 });
       }
     }
 
-    // 4. Floral Wreaths around Champagne Tower (-6.8) & Wedding Cake (+6.8)
+    // 4. Floral Wreaths around Champagne Tower (-6.8) & Wedding Cake (+6.8) Bases + Tops
     [-6.8, 6.8].forEach((tx) => {
       for (let k = 0; k < 10; k++) {
         const a = (k * Math.PI * 2) / 10;
-        const item = {
-          x: tx + Math.cos(a) * 0.96,
-          y: STAGE_DECK_Y + 1.22,
-          z: 1.15 + Math.sin(a) * 0.96,
-          s: 0.16,
-        };
-        if (k % 2 === 0) blues.push(item);
-        else whites.push(item);
+        bouquets.push({
+          x: tx + Math.cos(a) * 0.98,
+          y: STAGE_DECK_Y + 1.26,
+          z: 1.15 + Math.sin(a) * 0.98,
+          s: 0.24,
+        });
+        if (k % 2 === 0) {
+          bouquets.push({
+            x: tx + Math.cos(a) * 1.32,
+            y: STAGE_DECK_Y + 0.34,
+            z: 1.15 + Math.sin(a) * 1.32,
+            s: 0.45,
+          });
+        }
       }
     });
 
-    // 5. Outer Urn Cascades & Symphony Wing Bouquets
-    [-22.6, -12.0, 12.0, 22.6].forEach((wx, wIdx) => {
-      const baseY = Math.abs(wx) > 20 ? STAGE_DECK_Y + 1.92 : STAGE_DECK_Y + 0.34;
+    // 5. Outer Urn Cascades & Symphony Piano/Harp Floral Gardens
+    [-22.6, -12.0, 12.0, 22.6].forEach((wx) => {
+      const baseY = Math.abs(wx) > 20 ? STAGE_DECK_Y + 2.05 : STAGE_DECK_Y + 0.48;
       const wz = Math.abs(wx) > 20 ? 0.6 : 1.15;
-      blues.push({ x: wx - 0.48, y: baseY, z: wz, s: 0.6 });
-      whites.push({ x: wx + 0.48, y: baseY + 0.14, z: wz + 0.18, s: 0.56 });
-      if (wIdx % 2 === 0) blues.push({ x: wx, y: baseY + 0.4, z: wz - 0.08, s: 0.68 });
-      else whites.push({ x: wx, y: baseY + 0.4, z: wz - 0.08, s: 0.68 });
+      bouquets.push({ x: wx - 0.55, y: baseY, z: wz, s: 0.76 });
+      bouquets.push({ x: wx + 0.55, y: baseY + 0.14, z: wz + 0.2, s: 0.72 });
+      bouquets.push({ x: wx, y: baseY + 0.45, z: wz - 0.08, s: 0.88 });
     });
 
-    // 6. 5-Arm Crystal Candelabra Flame Bulbs
     CANDELABRA_X_LIST.forEach((cx) => {
       [-0.28, -0.14, 0, 0.14, 0.28].forEach((dx, armIdx) => {
         candles.push({
@@ -181,8 +210,8 @@ export function StageZone({ wireframe }: ZoneProps) {
 
     return {
       columnTransforms: cols,
-      blueFlorals: blues,
-      whiteFlorals: whites,
+      stageBouquets: bouquets,
+      stageClouds: clouds,
       candleGlows: candles,
     };
   }, []);
@@ -194,7 +223,6 @@ export function StageZone({ wireframe }: ZoneProps) {
       bowl: new THREE.CylinderGeometry(0.092, 0.03, 0.086, 12, 1, true),
       liquid: new THREE.CylinderGeometry(0.08, 0.026, 0.058, 12),
       archCol: new THREE.CylinderGeometry(0.24, 0.28, 1.0, 16),
-      floralPuff: new THREE.SphereGeometry(1.0, 14, 12),
       candleBulb: new THREE.CylinderGeometry(0.055, 0.055, 0.36, 10),
     }),
     [],
@@ -232,22 +260,6 @@ export function StageZone({ wireframe }: ZoneProps) {
       archColInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
-    blueFlorals.forEach((f, idx) => {
-      dummy.position.set(f.x, f.y, f.z);
-      dummy.rotation.set(0, idx * 0.75, 0);
-      dummy.scale.set(f.s * 1.08, f.s * 0.86, f.s);
-      dummy.updateMatrix();
-      floralBlueInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-
-    whiteFlorals.forEach((f, idx) => {
-      dummy.position.set(f.x, f.y, f.z);
-      dummy.rotation.set(0, idx * 0.65, 0);
-      dummy.scale.set(f.s * 1.08, f.s * 0.86, f.s);
-      dummy.updateMatrix();
-      floralWhiteInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-
     candleGlows.forEach((c, idx) => {
       dummy.position.set(c.x, c.y, c.z);
       dummy.rotation.set(0, 0, 0);
@@ -262,8 +274,6 @@ export function StageZone({ wireframe }: ZoneProps) {
       bowlInstRef.current,
       liquidInstRef.current,
       archColInstRef.current,
-      floralBlueInstRef.current,
-      floralWhiteInstRef.current,
       candleGlowInstRef.current,
     ].forEach((inst) => {
       if (inst) {
@@ -271,7 +281,7 @@ export function StageZone({ wireframe }: ZoneProps) {
         inst.computeBoundingSphere();
       }
     });
-  }, [champagneGlasses, columnTransforms, blueFlorals, whiteFlorals, candleGlows]);
+  }, [champagneGlasses, columnTransforms, candleGlows]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -296,9 +306,7 @@ export function StageZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, -41.5]}>
-      {/* ===================================================================== */}
-      {/* 1. ELEVATED 4-STEP ITALIAN CALACATTA MARBLE STAGE (48m x 1.36m!)      */}
-      {/* ===================================================================== */}
+      {/* 1. ELEVATED 4-STEP ITALIAN CALACATTA MARBLE STAGE (48m x 1.36m!) */}
       {[
         { w: 48.0, d: 9.2, h: 0.34, y: 0.17, z: 1.9, color: "#f9fcff" },
         { w: 45.2, d: 8.1, h: 0.34, y: 0.51, z: 1.35, color: "#ffffff" },
@@ -318,12 +326,11 @@ export function StageZone({ wireframe }: ZoneProps) {
           </mesh>
           <mesh position={[0, step.y + step.h * 0.42, step.z + step.d / 2 + 0.015]} raycast={NOOP_RAYCAST}>
             <planeGeometry args={[step.w - 0.4, 0.06]} />
-            <meshBasicMaterial color="#7dd3fc" />
+            <meshBasicMaterial color="#93d5ff" toneMapped={false} />
           </mesh>
         </group>
       ))}
 
-      {/* Central Semi-Circular Starlight Ceremony Apron */}
       <mesh position={[0, 0.68, 2.35]} raycast={NOOP_RAYCAST}>
         <cylinderGeometry args={[4.6, 5.4, STAGE_DECK_Y, 32]} />
         <meshPhysicalMaterial
@@ -336,97 +343,52 @@ export function StageZone({ wireframe }: ZoneProps) {
       </mesh>
       <mesh position={[0, STAGE_DECK_Y + 0.014, 2.35]} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
         <ringGeometry args={[4.25, 4.54, 40]} />
-        <meshBasicMaterial color="#7dd3fc" side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#7dd3fc" side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
 
-      {/* ===================================================================== */}
-      {/* 2. 9-BAY PLEATED SILK CATHEDRAL PALACE BACKDROP (48m Wide x 11.2m!)   */}
-      {/* ===================================================================== */}
+      {/* 2. 9-BAY PLEATED SILK CATHEDRAL PALACE BACKDROP */}
       {PALACE_BAYS.map((bay, idx) => (
         <group key={idx} position={[bay.x, STAGE_DECK_Y, -2.18]}>
           <mesh position={[0, bay.h / 2, 0]} raycast={NOOP_RAYCAST}>
             <planeGeometry args={[bay.w, bay.h]} />
-            <meshStandardMaterial
-              map={pleatedSilkMap}
-              bumpMap={pleatedSilkBumpMap}
-              bumpScale={0.025}
-              color={bay.tone}
-              roughness={0.38}
-              wireframe={wireframe}
-            />
+            <meshBasicMaterial map={pleatedSilkMap} color={bay.tone} toneMapped={false} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, bay.h, 0.02]} raycast={NOOP_RAYCAST}>
             <circleGeometry args={[bay.w / 2, 24, 0, Math.PI]} />
-            <meshStandardMaterial
+            <meshBasicMaterial
               map={pleatedSilkMap}
-              color={idx === 4 ? "#bae6fd" : "#dff1ff"}
-              roughness={0.36}
+              color={idx === 4 ? "#cbe6ff" : "#e2f2ff"}
+              toneMapped={false}
               wireframe={wireframe}
             />
           </mesh>
           <mesh position={[0, bay.h + 0.06, 0.1]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[bay.w + 0.55, 0.24, 0.36]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              color="#ffffff"
-              roughness={0.22}
-              wireframe={wireframe}
-            />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
           </mesh>
         </group>
       ))}
 
-      {/* Batched Marble Columns + Textured Hydrangea & Rose Crowns + Stage Candles */}
       <instancedMesh
         ref={archColInstRef}
         args={[geo.archCol, undefined, columnTransforms.length]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          map={carraraMarbleMap}
-          color="#ffffff"
-          roughness={0.22}
-          wireframe={wireframe}
-        />
+        <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
       </instancedMesh>
-      <instancedMesh
-        ref={floralBlueInstRef}
-        args={[geo.floralPuff, undefined, blueFlorals.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#e4f4ff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={floralWhiteInstRef}
-        args={[geo.floralPuff, undefined, whiteFlorals.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={whiteRoseBabyMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#ffffff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+
+      {/* Zero-Halo, Fairy-Lit Overflowing Stage Florals & Crown Clouds! */}
+      <LushFloralBatch items={stageBouquets} wireframe={wireframe} withFairyLights />
+      <LushCeilingCloudBatch items={stageClouds} wireframe={wireframe} />
+
       <instancedMesh
         ref={candleGlowInstRef}
         args={[geo.candleBulb, undefined, candleGlows.length]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#fffbeb" emissive="#fde68a" emissiveIntensity={0.88} roughness={0.2} />
+        <meshBasicMaterial color="#fff7cc" toneMapped={false} />
       </instancedMesh>
 
       {/* 8 Tall Silver-Crystal 5-Arm Candelabras */}
@@ -457,35 +419,31 @@ export function StageZone({ wireframe }: ZoneProps) {
           ].map((tier, tIdx) => (
             <mesh key={tIdx} position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 24, 1, true]} />
-              <meshStandardMaterial
-                color="#f0f9ff"
-                emissive="#7dd3fc"
-                emissiveIntensity={0.72}
+              <meshBasicMaterial
+                color={tIdx % 2 === 0 ? "#fff9e6" : "#dff2ff"}
                 transparent
-                opacity={0.86}
+                opacity={0.88}
                 side={THREE.DoubleSide}
-                wireframe={wireframe}
+                toneMapped={false}
               />
             </mesh>
           ))}
           <mesh position={[0, -1.16, 0]} raycast={NOOP_RAYCAST}>
             <octahedronGeometry args={[0.26, 0]} />
-            <meshBasicMaterial color="#ffffff" />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
           </mesh>
         </group>
       ))}
 
-      {/* ===================================================================== */}
-      {/* 3. CENTER CATHEDRAL CROWN CREST + GIANT COUPLE PORTRAIT & ALTAR       */}
-      {/* ===================================================================== */}
-      <group position={[0, STAGE_DECK_Y + 9.25, -1.75]}>
+      {/* 3. CENTER CATHEDRAL CROWN CREST + GIANT COUPLE PORTRAIT & ALTAR */}
+      <group position={[0, STAGE_DECK_Y + 9.25, -1.42]}>
         <mesh raycast={NOOP_RAYCAST}>
           <torusGeometry args={[1.08, 0.065, 14, 40]} />
           <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.16} />
         </mesh>
         <mesh rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[1.02, 1.02, 0.05, 32]} />
-          <meshBasicMaterial color="#f0f9ff" />
+          <meshBasicMaterial color="#f8fcff" toneMapped={false} />
         </mesh>
         <Text fontSize={0.58} color="#1e3a5f" anchorX="center" anchorY="middle" position={[0, 0, 0.04]}>
           H & M
@@ -522,7 +480,7 @@ export function StageZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 0, 0.08]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[6.58, 4.14]} />
-          <meshBasicMaterial map={coupleStageTex} />
+          <meshBasicMaterial map={coupleStageTex} toneMapped={false} />
         </mesh>
         <Text position={[0, 2.76, 0.1]} fontSize={0.48} color="#1e3a5f" anchorX="center" anchorY="middle">
           Xuân Hiếu  &  Minh Anh
@@ -534,17 +492,10 @@ export function StageZone({ wireframe }: ZoneProps) {
 
       <mesh position={[0, STAGE_DECK_Y + 0.45, -1.15]} raycast={NOOP_RAYCAST}>
         <boxGeometry args={[5.5, 0.9, 0.96]} />
-        <meshStandardMaterial
-          map={carraraMarbleMap}
-          color="#ffffff"
-          roughness={0.2}
-          wireframe={wireframe}
-        />
+        <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
       </mesh>
 
-      {/* ===================================================================== */}
-      {/* 4. TWIN OUTER PANORAMA WEDDING SCREENS (x = ±17.6m)                   */}
-      {/* ===================================================================== */}
+      {/* 4. TWIN OUTER PANORAMA WEDDING SCREENS */}
       {[
         { x: -17.6, tex: leftWingTex, rotY: 0.12, title: "Màn Hình Panorama Cánh Trái • Click mở Album Ảnh HD" },
         { x: 17.6, tex: rightWingTex, rotY: -0.12, title: "Màn Hình Panorama Cánh Phải • Click mở Album Ảnh HD" },
@@ -572,7 +523,7 @@ export function StageZone({ wireframe }: ZoneProps) {
           </mesh>
           <mesh position={[0, 0, 0.07]} raycast={NOOP_RAYCAST}>
             <planeGeometry args={[4.58, 2.98]} />
-            <meshBasicMaterial map={wing.tex} />
+            <meshBasicMaterial map={wing.tex} toneMapped={false} />
           </mesh>
           <Text position={[0, 1.92, 0.08]} fontSize={0.22} color="#1e3a5f" anchorX="center" anchorY="middle">
             {wIdx === 0 ? "KHOẢNH KHẮC HẠNH PHÚC" : "TRĂM NĂM VIÊN MÃN"}
@@ -580,9 +531,7 @@ export function StageZone({ wireframe }: ZoneProps) {
         </group>
       ))}
 
-      {/* ===================================================================== */}
-      {/* 5. LEFT SYMPHONY WING: PURE-WHITE CONCERT GRAND PIANO                 */}
-      {/* ===================================================================== */}
+      {/* 5. LEFT SYMPHONY WING: PURE-WHITE CONCERT GRAND PIANO */}
       <group position={[-12.0, STAGE_DECK_Y, 0.85]} rotation-y={0.38}>
         <mesh position={[0, 0.88, 0]} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[1.15, 1.15, 0.28, 22]} />
@@ -620,9 +569,7 @@ export function StageZone({ wireframe }: ZoneProps) {
         </mesh>
       </group>
 
-      {/* ===================================================================== */}
-      {/* 6. RIGHT SYMPHONY WING: CLASSICAL ROYAL CONCERT HARP                  */}
-      {/* ===================================================================== */}
+      {/* 6. RIGHT SYMPHONY WING: CLASSICAL ROYAL CONCERT HARP */}
       <group position={[12.0, STAGE_DECK_Y, 0.85]} rotation-y={-0.38}>
         <mesh position={[0, 0.16, 0]} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[0.62, 0.72, 0.32, 18]} />
@@ -660,9 +607,7 @@ export function StageZone({ wireframe }: ZoneProps) {
         </group>
       ))}
 
-      {/* ===================================================================== */}
-      {/* 7. LEFT CEREMONY WING: 55-GLASS CRYSTAL CHAMPAGNE TOWER               */}
-      {/* ===================================================================== */}
+      {/* 7. LEFT CEREMONY WING: 55-GLASS CRYSTAL CHAMPAGNE TOWER */}
       <group position={[-6.8, STAGE_DECK_Y, 1.15]}>
         <mesh
           position={[0, 1.45, 0]}
@@ -714,7 +659,7 @@ export function StageZone({ wireframe }: ZoneProps) {
           <meshStandardMaterial
             color="#e0f2fe"
             emissive="#7dd3fc"
-            emissiveIntensity={0.55}
+            emissiveIntensity={0.48}
             metalness={0.75}
             roughness={0.12}
           />
@@ -755,7 +700,7 @@ export function StageZone({ wireframe }: ZoneProps) {
 
         <mesh position={[0.1, 2.55, 0]} rotation-z={0.22} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[0.016, 0.01, 0.38, 8]} />
-          <meshBasicMaterial color="#fde68a" transparent opacity={0.88} />
+          <meshBasicMaterial color="#fde68a" transparent opacity={0.88} toneMapped={false} />
         </mesh>
         <group position={[0.34, 2.82, 0]} rotation-z={1.12}>
           <mesh raycast={NOOP_RAYCAST}>
@@ -775,16 +720,14 @@ export function StageZone({ wireframe }: ZoneProps) {
             return (
               <mesh key={bIdx} position={[Math.cos(ang) * r, 1.7, Math.sin(ang) * r]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.024, 6, 6]} />
-                <meshBasicMaterial color="#fef3c7" />
+                <meshBasicMaterial color="#fef3c7" toneMapped={false} />
               </mesh>
             );
           })}
         </group>
       </group>
 
-      {/* ===================================================================== */}
-      {/* 8. RIGHT CEREMONY WING: 5-TIER PEARL & HYDRANGEA WEDDING CAKE         */}
-      {/* ===================================================================== */}
+      {/* 8. RIGHT CEREMONY WING: 5-TIER PEARL & HYDRANGEA WEDDING CAKE */}
       <group position={[6.8, STAGE_DECK_Y, 1.15]}>
         <mesh
           position={[0, 1.5, 0]}
@@ -836,51 +779,26 @@ export function StageZone({ wireframe }: ZoneProps) {
           <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.16} />
         </mesh>
 
-        {CAKE_TIERS.map((tier, idx) => {
-          const flowerAng = idx * 0.95;
-          return (
-            <group key={idx}>
-              <mesh position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[tier.radius, tier.radius, tier.height, 26]} />
-                <meshPhysicalMaterial
-                  color="#ffffff"
-                  roughness={0.2}
-                  clearcoat={0.55}
-                  wireframe={wireframe}
-                />
-              </mesh>
-              <mesh position={[0, tier.y - tier.height / 2 + 0.026, 0]} raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[tier.radius + 0.012, tier.radius + 0.012, 0.044, 26]} />
-                <meshStandardMaterial color="#93c5fd" roughness={0.28} metalness={0.15} />
-              </mesh>
-              <mesh
-                position={[
-                  Math.cos(flowerAng) * tier.radius,
-                  tier.y,
-                  Math.sin(flowerAng) * tier.radius,
-                ]}
-                raycast={NOOP_RAYCAST}
-              >
-                <sphereGeometry args={[0.12, 10, 10]} />
-                <meshStandardMaterial
-                  map={idx % 2 === 0 ? hydrangeaBlueMap : whiteRoseBabyMap}
-                  color="#ffffff"
-                  roughness={0.5}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-
-        <mesh position={[0, 2.94, 0]} raycast={NOOP_RAYCAST}>
-          <sphereGeometry args={[0.19, 12, 12]} />
-          <meshStandardMaterial map={hydrangeaBlueMap} color="#e4f4ff" roughness={0.5} />
-        </mesh>
+        {CAKE_TIERS.map((tier, idx) => (
+          <group key={idx}>
+            <mesh position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
+              <cylinderGeometry args={[tier.radius, tier.radius, tier.height, 26]} />
+              <meshPhysicalMaterial
+                color="#ffffff"
+                roughness={0.2}
+                clearcoat={0.55}
+                wireframe={wireframe}
+              />
+            </mesh>
+            <mesh position={[0, tier.y - tier.height / 2 + 0.026, 0]} raycast={NOOP_RAYCAST}>
+              <cylinderGeometry args={[tier.radius + 0.012, tier.radius + 0.012, 0.044, 26]} />
+              <meshStandardMaterial color="#93c5fd" roughness={0.28} metalness={0.15} />
+            </mesh>
+          </group>
+        ))}
       </group>
 
-      {/* ===================================================================== */}
-      {/* 9. INTERACTIVE STAGE HOTSPOT BEACONS                                  */}
-      {/* ===================================================================== */}
+      {/* 9. INTERACTIVE STAGE HOTSPOT BEACONS */}
       <HotspotMarker3D
         position={[-17.6, STAGE_DECK_Y + 5.35, -1.35]}
         label="Màn Hình Panorama Trái"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
@@ -17,39 +18,46 @@ const SKY_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
     float h = clamp(vWorldDir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 horizonColor = vec3(0.975, 0.992, 1.0);   // Luminous Pearl-White Horizon
-    vec3 midSkyColor  = vec3(0.845, 0.938, 0.998); // Romantic Pastel Baby-Blue
-    vec3 zenithColor  = vec3(0.695, 0.875, 0.992); // Serene Crystal Sky Zenith
+    vec3 horizonColor = vec3(0.955, 0.982, 1.0);   // Bright Luminous Pearl Horizon
+    vec3 midSkyColor  = vec3(0.805, 0.915, 0.995); // Romantic Pastel Baby-Blue
+    vec3 zenithColor  = vec3(0.625, 0.835, 0.985); // Clear Sky Zenith
 
-    vec3 sky = mix(horizonColor, midSkyColor, smoothstep(0.46, 0.66, h));
-    sky = mix(sky, zenithColor, smoothstep(0.66, 0.95, h));
+    vec3 sky = mix(horizonColor, midSkyColor, smoothstep(0.45, 0.65, h));
+    sky = mix(sky, zenithColor, smoothstep(0.65, 0.95, h));
 
-    // Soft wispy procedural cirrus clouds in the upper sky
     float cloudWave = sin(vWorldDir.x * 5.0 + vWorldDir.z * 3.0) * cos(vWorldDir.z * 4.5 - vWorldDir.x * 2.5);
-    float cloudMask = smoothstep(0.15, 0.75, cloudWave) * smoothstep(0.50, 0.72, h) * (1.0 - smoothstep(0.85, 0.98, h));
-    sky = mix(sky, vec3(1.0, 1.0, 1.0), cloudMask * 0.35);
+    float cloudMask = smoothstep(0.18, 0.78, cloudWave) * smoothstep(0.50, 0.72, h) * (1.0 - smoothstep(0.86, 0.98, h));
+    sky = mix(sky, vec3(1.0, 1.0, 1.0), cloudMask * 0.42);
 
     gl_FragColor = vec4(sky, 1.0);
   }
 `;
 
-// Optical Starlight Bloom Halos placed on Chandeliers, Stage Crown, Arch & Fountain (Zero FBO cost!)
-const HALO_POSITIONS: [number, number, number, number][] = [
-  [-15.0, 9.4, -41.1, 3.6],
-  [-6.8, 9.4, -41.1, 3.6],
-  [6.8, 9.4, -41.1, 3.6],
-  [15.0, 9.4, -41.1, 3.6],
-  [0, 10.6, -43.2, 4.4],     // Stage Royal Crown H&M
-  [-6.8, 3.2, -40.3, 2.5],   // Champagne Tower Glow
-  [6.8, 3.3, -40.3, 2.5],    // Wedding Cake Glow
-  [0, 4.85, 36.3, 2.8],      // Entrance Arch H&M Crest
-  [0, 3.1, 68.5, 4.2],       // 3-Tier Royal Water Fountain Plume
+// Soft Shimmering Starlight Halos on all 10 Ballroom Chandeliers + 4 Stage Chandeliers + Crown!
+const HALO_POSITIONS: [number, number, number, number, string][] = [
+  // 10 Ballroom Chandeliers
+  [0, 9.7, 25.5, 3.2, "#fff8dc"],
+  [-13.6, 9.5, 16.5, 2.8, "#e0f2fe"],
+  [13.6, 9.5, 16.5, 2.8, "#e0f2fe"],
+  [0, 9.7, 7.0, 3.2, "#fff8dc"],
+  [-13.6, 9.5, -2.5, 2.8, "#e0f2fe"],
+  [13.6, 9.5, -2.5, 2.8, "#e0f2fe"],
+  [0, 9.7, -13.5, 3.2, "#fff8dc"],
+  [-13.6, 9.5, -21.5, 2.8, "#e0f2fe"],
+  [13.6, 9.5, -21.5, 2.8, "#e0f2fe"],
+  [0, 9.7, -26.5, 3.2, "#fff8dc"],
+  // 4 Grand Stage Chandeliers + Stage Crown
+  [-15.0, 9.4, -41.1, 3.4, "#fff8dc"],
+  [-6.8, 9.4, -41.1, 3.4, "#e0f2fe"],
+  [6.8, 9.4, -41.1, 3.4, "#e0f2fe"],
+  [15.0, 9.4, -41.1, 3.4, "#fff8dc"],
+  [0, 10.6, -42.9, 3.6, "#e0f2fe"],
 ];
 
 const NOOP_RAYCAST = () => null;
 
 export function LightingAndPost() {
-  const haloSpritesRef = useRef<THREE.Group>(null);
+  const halosGroupRef = useRef<THREE.Group>(null);
   const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const skyMat = useMemo(
@@ -59,6 +67,7 @@ export function LightingAndPost() {
         fragmentShader: SKY_FRAGMENT_SHADER,
         side: THREE.BackSide,
         depthWrite: false,
+        toneMapped: false,
       }),
     [],
   );
@@ -69,64 +78,69 @@ export function LightingAndPost() {
     };
   }, [skyMat]);
 
+  useFrame((state) => {
+    const grp = halosGroupRef.current;
+    if (!grp) return;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < grp.children.length; i++) {
+      const baseScale = HALO_POSITIONS[i][3];
+      const pulse = baseScale * (0.92 + Math.sin(t * 2.4 + i * 1.3) * 0.1);
+      grp.children[i].scale.set(pulse, pulse, 1);
+    }
+  });
+
   return (
     <group>
-      {/* Seamless 360° Atmospheric Gradient Sky Dome with Wispy Cirrus Clouds */}
+      {/* Seamless 360° Luminous Pastel Sky Dome */}
       <mesh position={[0, 0, 12]} material={skyMat} raycast={NOOP_RAYCAST}>
         <sphereGeometry args={[185, 32, 20]} />
       </mesh>
 
-      {/* Balanced Pastel Sky-Blue & Warm Pearl Architectural Lighting */}
-      <ambientLight intensity={1.18} color="#f8fcff" />
-      <hemisphereLight args={["#d8eeff", "#ffffff", 1.12]} />
-      <directionalLight position={[22, 32, 38]} intensity={1.72} color="#ffffff" />
-      <directionalLight position={[-18, 18, -32]} intensity={0.68} color="#dbeafe" />
+      {/* Crisp, Radiant Palace Illumination */}
+      <ambientLight intensity={0.88} color="#f8fcff" />
+      <hemisphereLight args={["#d6edff", "#f0f6fc", 0.68]} />
+      <directionalLight position={[24, 34, 36]} intensity={1.12} color="#fffefa" />
+      <directionalLight position={[-18, 16, -32]} intensity={0.48} color="#d6eeff" />
 
-      {/* Baked Studio Reflection Cubemap (renders ONCE at startup: frames={1}) */}
       <Environment resolution={128} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.35}
+          intensity={1.35}
           color="#ffffff"
           position={[0, 11, 10]}
-          scale={[28, 14, 1]}
+          scale={[28, 13, 1]}
           rotation-x={Math.PI / 2}
         />
         <Lightformer
           form="rect"
-          intensity={1.55}
+          intensity={0.95}
           color="#bae6fd"
           position={[-18, 6, 0]}
-          scale={[32, 7, 1]}
+          scale={[30, 7, 1]}
           rotation-y={Math.PI / 2}
         />
         <Lightformer
           form="rect"
-          intensity={1.55}
+          intensity={0.95}
           color="#bae6fd"
           position={[18, 6, 0]}
-          scale={[32, 7, 1]}
+          scale={[30, 7, 1]}
           rotation-y={-Math.PI / 2}
-        />
-        <Lightformer
-          form="ring"
-          intensity={2.0}
-          color="#e0f2fe"
-          position={[0, 8, -38]}
-          scale={[12, 12, 1]}
         />
       </Environment>
 
-      {/* Optical Starlight Bloom Sprites (Authentic crystal glow at 0.02ms GPU cost!) */}
-      <group ref={haloSpritesRef}>
-        {HALO_POSITIONS.map(([hx, hy, hz, hs], idx) => (
+      {/* Gently Twinkling Chandelier Starlight Bloom Halos */}
+      <group ref={halosGroupRef}>
+        {HALO_POSITIONS.map(([hx, hy, hz, hs, col], idx) => (
           <sprite key={idx} position={[hx, hy, hz]} scale={[hs, hs, 1]} raycast={NOOP_RAYCAST}>
             <spriteMaterial
               map={sparkleGlowMap}
+              color={col}
               transparent
-              opacity={0.62}
+              opacity={0.65}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
+              toneMapped={false}
             />
           </sprite>
         ))}

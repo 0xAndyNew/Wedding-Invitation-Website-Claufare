@@ -222,39 +222,39 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   marbleCanvas.width = 512;
   marbleCanvas.height = 512;
   const mCtx = marbleCanvas.getContext("2d")!;
-  mCtx.fillStyle = "#f8fcff";
+  mCtx.fillStyle = "#f4f9fe";
   mCtx.fillRect(0, 0, 512, 512);
 
   const randM = mulberry32(445566);
-  // Soft cloudy mineral washes
-  for (let i = 0; i < 24; i++) {
+  // Soft cloudy blue-grey Calacatta mineral washes (matching Phase 1 photos!)
+  for (let i = 0; i < 28; i++) {
     const x = randM() * 512;
     const y = randM() * 512;
-    const r = 70 + randM() * 110;
+    const r = 65 + randM() * 115;
     const g = mCtx.createRadialGradient(x, y, 5, x, y, r);
-    g.addColorStop(0, "rgba(219, 234, 254, 0.34)");
-    g.addColorStop(1, "rgba(248, 252, 255, 0)");
+    g.addColorStop(0, "rgba(182, 210, 236, 0.38)");
+    g.addColorStop(1, "rgba(244, 249, 254, 0)");
     mCtx.fillStyle = g;
     mCtx.fillRect(0, 0, 512, 512);
   }
-  // Delicate Calacatta silver-sky veins + subtle large-format luxury tile seams
-  for (let v = 0; v < 14; v++) {
-    mCtx.strokeStyle = v % 2 === 0 ? "rgba(186, 214, 242, 0.38)" : "rgba(203, 213, 225, 0.32)";
-    mCtx.lineWidth = 0.9 + randM() * 1.8;
+  // Distinct Calacatta slate-azure diagonal marble veins
+  for (let v = 0; v < 18; v++) {
+    mCtx.strokeStyle = v % 2 === 0 ? "rgba(132, 168, 204, 0.52)" : "rgba(164, 184, 206, 0.42)";
+    mCtx.lineWidth = 1.1 + randM() * 2.4;
     mCtx.beginPath();
     let vx = randM() * 512;
     let vy = 0;
     mCtx.moveTo(vx, vy);
     for (let step = 1; step <= 8; step++) {
-      vx += (randM() - 0.45) * 65;
+      vx += (randM() - 0.38) * 72;
       vy = (step / 8) * 512;
       mCtx.lineTo(vx, vy);
     }
     mCtx.stroke();
   }
-  // Subtle rectified marble slab border lines
-  mCtx.strokeStyle = "rgba(186, 230, 253, 0.42)";
-  mCtx.lineWidth = 1.2;
+  // Rectified luxury marble tile joints
+  mCtx.strokeStyle = "rgba(160, 194, 224, 0.5)";
+  mCtx.lineWidth = 1.4;
   mCtx.strokeRect(0.5, 0.5, 511, 511);
   mCtx.beginPath();
   mCtx.moveTo(256, 0);

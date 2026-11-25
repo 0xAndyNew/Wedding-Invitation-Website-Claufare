@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { getFloral3DGeometries, useFloralCutoutTextures } from "@/world/materials/floralGeometries";
+import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface GardenProps {
@@ -35,6 +37,7 @@ const BLOSSOM_TREES: [number, number][] = [
 
 const dummyJet = new THREE.Object3D();
 const NOOP_RAYCAST = () => null;
+const BRIGHT_NATURAL_TINT = new THREE.Color(0.98, 0.99, 1.0);
 
 export function RoyalForecourtGarden({ wireframe }: GardenProps) {
   const waterJetInstRef = useRef<THREE.InstancedMesh>(null);
@@ -42,17 +45,17 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
   const centralPlumeRef = useRef<THREE.Mesh>(null);
 
   const balusterInstRef = useRef<THREE.InstancedMesh>(null);
-  const bushBlueInstRef = useRef<THREE.InstancedMesh>(null);
-  const bushWhiteInstRef = useRef<THREE.InstancedMesh>(null);
+  const treeCoreInstRef = useRef<THREE.InstancedMesh>(null);
+  const treeCanopyInstRef = useRef<THREE.InstancedMesh>(null);
   const trunkInstRef = useRef<THREE.InstancedMesh>(null);
+  const branchInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    carraraMarbleMap,
-    carraraTileRunnerMap,
-  } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { carraraMarbleMap, carraraTileRunnerMap } = useMemo(
+    () => getWeddingProceduralTextures(),
+    [],
+  );
+  const { floralCoreGeo, treeCanopyGeo } = useMemo(() => getFloral3DGeometries(), []);
+  const { denseCoreMap, blossomCanopyMap } = useFloralCutoutTextures();
 
   const jetDroplets = useMemo(() => {
     const items: { angle: number; phase: number }[] = [];
@@ -65,7 +68,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     return items;
   }, []);
 
-  const { balusters, blueBushes, whiteBushes, geo } = useMemo(() => {
+  const stepDepth = (STAIR_END_Z - STAIR_START_Z) / STAIR_COUNT;
+  const stepDrop = Math.abs(LOWER_PLAZA_Y) / STAIR_COUNT;
+
+  const { balusters, bouquets, treeCrowns, branches, geo } = useMemo(() => {
     const bList: [number, number, number][] = [];
     [-1, 1].forEach((side) => {
       for (let bIdx = 0; bIdx < 18; bIdx++) {
@@ -73,62 +79,81 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       }
     });
 
-    const blues: [number, number, number, number][] = [];
-    const whites: [number, number, number, number][] = [];
+    const bqList: FloralPlacement[] = [];
 
-    // 1. Fountain Outer Hydrangea & White Rose Floral Ring
-    for (let fIdx = 0; fIdx < 20; fIdx++) {
-      const ang = (fIdx * Math.PI * 2) / 20;
-      const item: [number, number, number, number] = [
-        Math.cos(ang) * 6.55,
-        LOWER_PLAZA_Y + 0.48,
-        68.5 + Math.sin(ang) * 6.55,
-        0.54,
-      ];
-      if (fIdx % 2 === 0) blues.push(item);
-      else whites.push(item);
+    // 1. 28 Dense Hydrangea, Ivory Rose & Baby's Breath Clusters encircling Fountain Rim
+    for (let fIdx = 0; fIdx < 28; fIdx++) {
+      const ang = (fIdx * Math.PI * 2) / 28;
+      bqList.push({
+        x: Math.cos(ang) * 6.52,
+        y: LOWER_PLAZA_Y + 0.56,
+        z: 68.5 + Math.sin(ang) * 6.52,
+        s: 0.62,
+        ry: fIdx * 0.9,
+      });
     }
 
-    // 2. 6 French Parterre Flower Beds
-    PARTERRE_BEDS.forEach(([bx, bz], bIdx) => {
-      [-2.8, 0, 2.8].forEach((gx, gi) => {
-        [-2.2, 0, 2.2].forEach((gz, gj) => {
-          const s = gi === 1 && gj === 1 ? 0.94 : 0.68;
-          const item: [number, number, number, number] = [bx + gx, LOWER_PLAZA_Y + 0.56, bz + gz, s];
-          if ((gi + gj + bIdx) % 2 === 0) blues.push(item);
-          else whites.push(item);
+    // 2. 6 Overflowing French Parterre Flower Gardens (13 lush bushes per bed!)
+    PARTERRE_BEDS.forEach(([bx, bz], bedIdx) => {
+      [-3.0, -1.0, 1.0, 3.0].forEach((gx, gi) => {
+        [-2.3, 0, 2.3].forEach((gz, gj) => {
+          const isCenter = (gi === 1 || gi === 2) && gj === 1;
+          bqList.push({
+            x: bx + gx,
+            y: LOWER_PLAZA_Y + (isCenter ? 0.78 : 0.62),
+            z: bz + gz,
+            s: isCenter ? 0.92 : 0.72,
+            ry: (bedIdx + gi * 3 + gj) * 1.1,
+          });
         });
       });
     });
 
-    // 3. 14 Lush Organic Blossom Tree Canopies
-    BLOSSOM_TREES.forEach(([tx, tz]) => {
-      whites.push([tx, LOWER_PLAZA_Y + 4.15, tz, 1.55]);
-      blues.push([tx + 0.82, LOWER_PLAZA_Y + 3.75, tz + 0.42, 1.12]);
-      whites.push([tx - 0.78, LOWER_PLAZA_Y + 3.8, tz - 0.38, 1.08]);
-      blues.push([tx, LOWER_PLAZA_Y + 3.65, tz + 0.72, 0.98]);
-    });
-
-    // 4. Low Royal Staircase Floral Urns
+    // 3. Cascading Floral Garlands down BOTH sides of the Grand 8-Step Marble Staircase & Terrace Balustrade!
     [-5.1, 5.1].forEach((sx) => {
-      blues.push([sx, 1.48, STAIR_START_Z, 0.58]);
-      whites.push([sx + (sx < 0 ? 0.22 : -0.22), 1.38, STAIR_START_Z + 0.18, 0.42]);
-      whites.push([sx, LOWER_PLAZA_Y + 1.52, STAIR_END_Z, 0.58]);
-      blues.push([sx + (sx < 0 ? 0.22 : -0.22), LOWER_PLAZA_Y + 1.42, STAIR_END_Z + 0.18, 0.42]);
+      bqList.push({ x: sx, y: 1.5, z: STAIR_START_Z, s: 0.72 });
+      bqList.push({ x: sx, y: LOWER_PLAZA_Y + 1.52, z: STAIR_END_Z, s: 0.72 });
+      for (let s = 1; s < STAIR_COUNT; s += 2) {
+        bqList.push({
+          x: sx,
+          y: -s * stepDrop + 0.45,
+          z: STAIR_START_Z + (s + 0.5) * stepDepth,
+          s: 0.54,
+          ry: s * 0.8,
+        });
+      }
+    });
+    for (let tx = -24; tx <= 24; tx += 4.0) {
+      if (Math.abs(tx) < 6.0) continue;
+      bqList.push({ x: tx, y: 1.15, z: STAIR_START_Z, s: 0.48, ry: tx });
+    }
+
+    // 4. 14 Spreading Flowering Blossom Trees (Core + Zero-Halo Outward Bough Shells)
+    const crowns: [number, number, number, number, number][] = [];
+    const boughList: { x: number; y: number; z: number; rx: number; rz: number }[] = [];
+
+    BLOSSOM_TREES.forEach(([tx, tz], idx) => {
+      crowns.push([tx, LOWER_PLAZA_Y + 4.35, tz, 1.55, idx * 0.8]);
+      crowns.push([tx + 1.05, LOWER_PLAZA_Y + 3.75, tz + 0.45, 1.12, idx * 1.3 + 0.9]);
+      crowns.push([tx - 1.02, LOWER_PLAZA_Y + 3.82, tz - 0.42, 1.1, idx * 1.1 + 2.1]);
+
+      boughList.push({ x: tx + 0.42, y: LOWER_PLAZA_Y + 2.95, z: tz + 0.18, rx: 0.22, rz: -0.48 });
+      boughList.push({ x: tx - 0.42, y: LOWER_PLAZA_Y + 3.0, z: tz - 0.16, rx: -0.2, rz: 0.46 });
     });
 
     return {
       balusters: bList,
-      blueBushes: blues,
-      whiteBushes: whites,
+      bouquets: bqList,
+      treeCrowns: crowns,
+      branches: boughList,
       geo: {
         baluster: new THREE.CylinderGeometry(0.06, 0.08, 0.68, 8),
-        bush: new THREE.SphereGeometry(1.0, 14, 12),
-        trunk: new THREE.CylinderGeometry(0.14, 0.24, 3.8, 10),
-        droplet: new THREE.SphereGeometry(0.11, 6, 6),
+        trunk: new THREE.CylinderGeometry(0.11, 0.23, 2.9, 10),
+        branch: new THREE.CylinderGeometry(0.045, 0.095, 1.45, 8),
+        droplet: new THREE.SphereGeometry(0.1, 6, 6),
       },
     };
-  }, []);
+  }, [stepDepth, stepDrop]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -141,42 +166,48 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       balusterInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
-    blueBushes.forEach(([x, y, z, s], idx) => {
+    treeCrowns.forEach(([x, y, z, s, ry], idx) => {
       dummy.position.set(x, y, z);
-      dummy.rotation.set(0, idx * 0.65, 0);
-      dummy.scale.set(s * 1.08, s * 0.84, s * 1.04);
-      dummy.updateMatrix();
-      bushBlueInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
+      dummy.rotation.set(0, ry, 0);
 
-    whiteBushes.forEach(([x, y, z, s], idx) => {
-      dummy.position.set(x, y, z);
-      dummy.rotation.set(0, idx * 0.55, 0);
-      dummy.scale.set(s * 1.08, s * 0.84, s * 1.04);
+      dummy.scale.set(s * 0.88, s * 0.72, s * 0.88);
       dummy.updateMatrix();
-      bushWhiteInstRef.current?.setMatrixAt(idx, dummy.matrix);
+      treeCoreInstRef.current?.setMatrixAt(idx, dummy.matrix);
+
+      dummy.scale.set(s * 1.12, s * 0.95, s * 1.12);
+      dummy.updateMatrix();
+      treeCanopyInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
     BLOSSOM_TREES.forEach(([tx, tz], idx) => {
-      dummy.position.set(tx, LOWER_PLAZA_Y + 1.9, tz);
-      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(tx, LOWER_PLAZA_Y + 1.45, tz);
+      dummy.rotation.set(0, idx * 0.5, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       trunkInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
+    branches.forEach((b, idx) => {
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(b.rx, 0, b.rz);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      branchInstRef.current?.setMatrixAt(idx, dummy.matrix);
+    });
+
     [
       balusterInstRef.current,
-      bushBlueInstRef.current,
-      bushWhiteInstRef.current,
+      treeCoreInstRef.current,
+      treeCanopyInstRef.current,
       trunkInstRef.current,
+      branchInstRef.current,
     ].forEach((inst) => {
       if (inst) {
         inst.instanceMatrix.needsUpdate = true;
         inst.computeBoundingSphere();
       }
     });
-  }, [balusters, blueBushes, whiteBushes]);
+  }, [balusters, treeCrowns, branches]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -187,7 +218,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         const cycle = (t * 0.65 + meta.phase) % 1;
         const r = THREE.MathUtils.lerp(4.8, 1.35, cycle);
         const y = Math.sin(cycle * Math.PI) * 2.35 + 1.0;
-        const s = 0.75 + Math.sin(cycle * Math.PI) * 0.55;
+        const s = 0.75 + Math.sin(cycle * Math.PI) * 0.5;
         dummyJet.position.set(Math.cos(meta.angle) * r, y, Math.sin(meta.angle) * r);
         dummyJet.scale.setScalar(s);
         dummyJet.updateMatrix();
@@ -209,12 +240,58 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     }
   });
 
-  const stepDepth = (STAIR_END_Z - STAIR_START_Z) / STAIR_COUNT;
-  const stepDrop = Math.abs(LOWER_PLAZA_Y) / STAIR_COUNT;
-
   return (
     <group>
-      {/* Batched Balusters, Textured Hydrangea/Rose Gardens & Blossom Trees */}
+      {/* Zero-Halo, Fairy-Lit Garden Flower Beds, Fountain Rim & Staircase Cascades! */}
+      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights />
+
+      {/* Solid Core + Zero-Halo Outward Blossom Tree Canopies */}
+      <instancedMesh
+        ref={treeCoreInstRef}
+        args={[floralCoreGeo, undefined, treeCrowns.length]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshBasicMaterial
+          map={denseCoreMap}
+          color={BRIGHT_NATURAL_TINT}
+          toneMapped={false}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={treeCanopyInstRef}
+        args={[treeCanopyGeo, undefined, treeCrowns.length]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshBasicMaterial
+          map={blossomCanopyMap}
+          color={BRIGHT_NATURAL_TINT}
+          alphaTest={0.55}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={trunkInstRef}
+        args={[geo.trunk, undefined, BLOSSOM_TREES.length]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#8b837a" roughness={0.78} wireframe={wireframe} />
+      </instancedMesh>
+      <instancedMesh
+        ref={branchInstRef}
+        args={[geo.branch, undefined, branches.length]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#7d756c" roughness={0.8} wireframe={wireframe} />
+      </instancedMesh>
+
       <instancedMesh
         ref={balusterInstRef}
         args={[geo.baluster, undefined, balusters.length]}
@@ -223,56 +300,12 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       >
         <meshStandardMaterial color="#ffffff" roughness={0.25} wireframe={wireframe} />
       </instancedMesh>
-      <instancedMesh
-        ref={bushBlueInstRef}
-        args={[geo.bush, undefined, blueBushes.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#e4f4ff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={bushWhiteInstRef}
-        args={[geo.bush, undefined, whiteBushes.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={whiteRoseBabyMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.045}
-          color="#ffffff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={trunkInstRef}
-        args={[geo.trunk, undefined, BLOSSOM_TREES.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#e2e8f0" roughness={0.48} wireframe={wireframe} />
-      </instancedMesh>
 
-      {/* Upper Terrace Calacatta Marble Balustrade Rails & Retaining Wall */}
       {[-1, 1].map((side) => (
         <group key={side}>
           <mesh position={[side * 15.9, 0.92, STAIR_START_Z]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[21.8, 0.14, 0.36]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              color="#ffffff"
-              roughness={0.22}
-              wireframe={wireframe}
-            />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
           </mesh>
           <mesh position={[side * 15.9, 0.12, STAIR_START_Z]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[21.8, 0.24, 0.42]} />
@@ -280,12 +313,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           </mesh>
           <mesh position={[side * 15.9, LOWER_PLAZA_Y / 2, STAIR_START_Z + 0.18]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[21.8, Math.abs(LOWER_PLAZA_Y), 0.36]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              color="#f2f8ff"
-              roughness={0.3}
-              wireframe={wireframe}
-            />
+            <meshStandardMaterial map={carraraMarbleMap} color="#eef5fc" roughness={0.3} wireframe={wireframe} />
           </mesh>
         </group>
       ))}
@@ -310,7 +338,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
               </mesh>
               <mesh position={[0, stepTopY + 0.012, zCenter]} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
                 <planeGeometry args={[5.4, stepDepth + 0.02]} />
-                <meshStandardMaterial color="#f0f9ff" roughness={0.22} />
+                <meshBasicMaterial color="#f5fbff" toneMapped={false} />
               </mesh>
               {[-2.72, 2.72].map((rx, rIdx) => (
                 <mesh
@@ -331,21 +359,11 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           <group key={idx}>
             <mesh position={[sideX, 0.55, STAIR_START_Z]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.94, 1.1, 0.94]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                color="#ffffff"
-                roughness={0.22}
-                wireframe={wireframe}
-              />
+              <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
             </mesh>
             <mesh position={[sideX, LOWER_PLAZA_Y + 0.58, STAIR_END_Z]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.94, 1.16, 0.94]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                color="#ffffff"
-                roughness={0.22}
-                wireframe={wireframe}
-              />
+              <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
             </mesh>
           </group>
         ))}
@@ -355,12 +373,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       <group position={[0, LOWER_PLAZA_Y, 0]}>
         <mesh rotation-x={-Math.PI / 2} position={[0, 0, 71.0]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[78, 54]} />
-          <meshStandardMaterial
-            map={carraraMarbleMap}
-            color="#f2f8ff"
-            roughness={0.28}
-            wireframe={wireframe}
-          />
+          <meshStandardMaterial map={carraraMarbleMap} color="#eef6fd" roughness={0.28} wireframe={wireframe} />
         </mesh>
 
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 68.0]} raycast={NOOP_RAYCAST}>
@@ -377,21 +390,16 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         <group position={[0, 0, 68.5]}>
           <mesh position={[0, 0.38, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[6.2, 6.5, 0.76, 36]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              color="#ffffff"
-              roughness={0.2}
-              wireframe={wireframe}
-            />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, 0.68, 0]} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
             <circleGeometry args={[5.95, 36]} />
             <meshPhysicalMaterial
-              color="#7dd3fc"
-              emissive="#38bdf8"
-              emissiveIntensity={0.26}
-              roughness={0.04}
-              metalness={0.15}
+              color="#59b8f5"
+              emissive="#0284c7"
+              emissiveIntensity={0.16}
+              roughness={0.05}
+              metalness={0.12}
               clearcoat={1}
             />
           </mesh>
@@ -431,21 +439,21 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           </mesh>
 
           <mesh ref={centralPlumeRef} position={[0, 4.85, 0]} raycast={NOOP_RAYCAST}>
-            <coneGeometry args={[0.38, 1.85, 14]} />
-            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.82} />
+            <coneGeometry args={[0.36, 1.8, 14]} />
+            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.82} toneMapped={false} />
           </mesh>
 
           <mesh position={[0, 3.35, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.76, 0.84, 0.95, 18, 1, true]} />
-            <meshBasicMaterial color="#bae6fd" transparent opacity={0.44} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#bae6fd" transparent opacity={0.4} side={THREE.DoubleSide} toneMapped={false} />
           </mesh>
           <mesh position={[0, 2.15, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[1.52, 1.68, 1.15, 20, 1, true]} />
-            <meshBasicMaterial color="#bae6fd" transparent opacity={0.4} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#bae6fd" transparent opacity={0.36} side={THREE.DoubleSide} toneMapped={false} />
           </mesh>
           <mesh position={[0, 1.15, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[2.62, 2.85, 1.0, 24, 1, true]} />
-            <meshBasicMaterial color="#bae6fd" transparent opacity={0.36} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#bae6fd" transparent opacity={0.34} side={THREE.DoubleSide} toneMapped={false} />
           </mesh>
 
           <instancedMesh
@@ -454,7 +462,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
             frustumCulled={false}
             raycast={NOOP_RAYCAST}
           >
-            <meshBasicMaterial color="#f0f9ff" transparent opacity={0.88} />
+            <meshBasicMaterial color="#f0f9ff" transparent opacity={0.88} toneMapped={false} />
           </instancedMesh>
         </group>
 
@@ -462,16 +470,11 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           <group key={bIdx} position={[bx, 0, bz]}>
             <mesh position={[0, 0.14, 0]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[9.4, 0.28, 8.2]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                color="#ffffff"
-                roughness={0.24}
-                wireframe={wireframe}
-              />
+              <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.24} wireframe={wireframe} />
             </mesh>
             <mesh position={[0, 0.29, 0]} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[8.8, 7.6]} />
-              <meshStandardMaterial color="#dbeafe" roughness={0.75} />
+              <meshStandardMaterial color="#86b097" roughness={0.85} />
             </mesh>
           </group>
         ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text, useTexture } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,13 +8,18 @@ import { playClickChime } from "@/audio/weddingSound";
 import { HOTSPOTS } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import {
+  type FloralPlacement,
+  LushCeilingCloudBatch,
+  LushFloralBatch,
+} from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
   wireframe: boolean;
 }
 
-const ARCH_ANGLES = Array.from({ length: 19 }, (_, i) => (Math.PI * i) / 18);
+const ARCH_ANGLES = Array.from({ length: 27 }, (_, i) => (Math.PI * i) / 26);
 const tmpGiftScale = new THREE.Vector3(1, 1, 1);
 const NOOP_RAYCAST = () => null;
 
@@ -23,106 +28,80 @@ export function EntranceZone({ wireframe }: ZoneProps) {
   const giftBoxGroupRef = useRef<THREE.Group>(null);
   const giftBoxMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
 
-  const archBlueInstRef = useRef<THREE.InstancedMesh>(null);
-  const archWhiteInstRef = useRef<THREE.InstancedMesh>(null);
-
   const [welcomeTex, coupleTex] = useTexture([
     "/assets/01b-welcome-sign-board.png",
     "/assets/07-couple-portrait-sample.jpg",
   ]);
 
-  const {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    carraraMarbleMap,
-    pleatedSilkMap,
-    pleatedSilkBumpMap,
-  } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { carraraMarbleMap, pleatedSilkMap, pleatedSilkBumpMap } = useMemo(
+    () => getWeddingProceduralTextures(),
+    [],
+  );
 
-  const { bluePuffs, whitePuffs, puffGeo } = useMemo(() => {
-    const blues: { x: number; y: number; z: number; sx: number; sy: number; sz: number }[] = [];
-    const whites: { x: number; y: number; z: number; sx: number; sy: number; sz: number }[] = [];
+  const { archBouquets, archClouds } = useMemo(() => {
+    const bouquets: FloralPlacement[] = [];
+    const clouds: FloralPlacement[] = [];
 
-    // Multi-layered Hydrangea, White Rose & Baby's Breath Billows along the Grand Arch
+    // 1. Overflowing Multi-Ring Hydrangea, Ivory Rose & Baby's Breath Archway
     ARCH_ANGLES.forEach((ang, idx) => {
       const rx = Math.cos(ang) * 3.38;
-      const ry = 2.85 + Math.sin(ang) * 2.98;
-      const isBlue = idx % 2 === 0;
-      const main = { x: rx, y: ry, z: 0.15, sx: 0.62, sy: 0.54, sz: 0.56 };
-      const inner = { x: rx * 0.91, y: ry - 0.16, z: 0.36, sx: 0.44, sy: 0.4, sz: 0.42 };
-      const back = { x: rx * 1.03, y: ry + 0.1, z: -0.14, sx: 0.5, sy: 0.46, sz: 0.46 };
-
-      if (isBlue) {
-        blues.push(main, back);
-        whites.push(inner);
-      } else {
-        whites.push(main, back);
-        blues.push(inner);
-      }
+      const ry = 2.82 + Math.sin(ang) * 3.0;
+      bouquets.push({ x: rx, y: ry, z: 0.16, s: 0.72, rz: (ang - Math.PI / 2) * 0.25 });
+      bouquets.push({ x: rx * 0.9, y: ry - 0.18, z: 0.35, s: 0.56, ry: idx * 1.4 });
+      bouquets.push({ x: rx * 1.04, y: ry + 0.16, z: -0.15, s: 0.62, ry: idx * 0.9 });
     });
 
-    // Lower Cascading Floral Pillar Sides & Base Mounds
-    [-3.38, 3.38].forEach((xSide, sideIdx) => {
-      [0.62, 1.18, 1.74, 2.32].forEach((yPos, yIdx) => {
-        const main = { x: xSide, y: yPos, z: 0.16, sx: 0.58, sy: 0.5, sz: 0.54 };
-        const sub = {
-          x: xSide + (xSide < 0 ? 0.25 : -0.25),
-          y: yPos + 0.12,
-          z: 0.36,
-          sx: 0.4,
-          sy: 0.36,
-          sz: 0.38,
-        };
-        if ((sideIdx + yIdx) % 2 === 0) {
-          blues.push(main);
-          whites.push(sub);
-        } else {
-          whites.push(main);
-          blues.push(sub);
-        }
+    // Billowing Floral Crown Clouds atop the Arch
+    [-2.4, 0, 2.4].forEach((cx, idx) => {
+      clouds.push({ x: cx, y: idx === 1 ? 6.05 : 5.55, z: 0.18, s: idx === 1 ? 0.82 : 0.68 });
+    });
+
+    // 2. Thick Floor-to-Arch Floral Columns & Lush Sweeping Entrance Meadow Wings!
+    [-3.38, 3.38].forEach((xSide) => {
+      const dir = xSide < 0 ? -1 : 1;
+      [0.45, 0.92, 1.4, 1.88, 2.36, 2.8].forEach((yPos, yIdx) => {
+        bouquets.push({ x: xSide, y: yPos, z: 0.18, s: 0.72, ry: yIdx * 0.9 });
+        bouquets.push({ x: xSide - dir * 0.25, y: yPos + 0.12, z: 0.36, s: 0.56, ry: yIdx * 1.5 });
+        bouquets.push({ x: xSide + dir * 0.22, y: yPos + 0.08, z: -0.14, s: 0.58, ry: yIdx * 2.1 });
       });
-      // Lush Floral Cascade at Plinth Foot
-      blues.push({ x: xSide + (xSide < 0 ? -0.45 : 0.45), y: 0.34, z: 0.42, sx: 0.52, sy: 0.38, sz: 0.48 });
-      whites.push({ x: xSide, y: 0.38, z: 0.58, sx: 0.44, sy: 0.34, sz: 0.42 });
-    });
 
-    // Reception Table & Easel Accent Bouquets
-    blues.push({ x: 3.25, y: 1.15, z: 1.54, sx: 0.32, sy: 0.26, sz: 0.3 });
-    whites.push({ x: 3.48, y: 1.12, z: 1.62, sx: 0.26, sy: 0.22, sz: 0.26 });
-    blues.push({ x: -3.75, y: 2.22, z: 1.28, sx: 0.26, sy: 0.2, sz: 0.22 });
-    whites.push({ x: -5.6, y: 2.16, z: 1.78, sx: 0.28, sy: 0.2, sz: 0.22 });
-
-    return {
-      bluePuffs: blues,
-      whitePuffs: whites,
-      puffGeo: new THREE.SphereGeometry(1.0, 14, 12),
-    };
-  }, []);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    bluePuffs.forEach((p, idx) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(idx * 0.4, idx * 0.85, idx * 0.2);
-      dummy.scale.set(p.sx, p.sy, p.sz);
-      dummy.updateMatrix();
-      archBlueInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-    whitePuffs.forEach((p, idx) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(idx * 0.5, idx * 0.7, idx * 0.25);
-      dummy.scale.set(p.sx, p.sy, p.sz);
-      dummy.updateMatrix();
-      archWhiteInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-    [archBlueInstRef.current, archWhiteInstRef.current].forEach((inst) => {
-      if (inst) {
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
+      // Lush Overflowing Floor Floral Meadow extending outward past Easels & QR Table!
+      for (let step = 0; step < 6; step++) {
+        bouquets.push({
+          x: xSide + dir * (step * 0.58),
+          y: 0.42 + (step % 2) * 0.1,
+          z: 0.55 + step * 0.28,
+          s: 0.64 - step * 0.04,
+          ry: step * 1.3,
+        });
+      }
+      // Walkway Lead-in Floral Runner from Terrace (z = +2.2 to +7.0)
+      for (let wz = 1.6; wz <= 7.2; wz += 1.1) {
+        bouquets.push({
+          x: dir * 3.55,
+          y: 0.38,
+          z: wz,
+          s: 0.52,
+          ry: wz * 1.1,
+        });
       }
     });
-  }, [bluePuffs, whitePuffs]);
+
+    // 3. Lavish Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table!
+    bouquets.push({ x: -3.75, y: 2.26, z: 1.28, s: 0.42 });
+    bouquets.push({ x: -4.15, y: 0.36, z: 1.42, s: 0.48 });
+    bouquets.push({ x: -5.6, y: 2.2, z: 1.78, s: 0.44 });
+    bouquets.push({ x: -5.6, y: 0.38, z: 1.92, s: 0.52 });
+
+    // Reception QR Table Front & Top Floral Cascade
+    bouquets.push({ x: 3.18, y: 1.18, z: 1.56, s: 0.44 });
+    bouquets.push({ x: 4.72, y: 1.16, z: 1.56, s: 0.42 });
+    bouquets.push({ x: 3.35, y: 0.38, z: 2.02, s: 0.5 });
+    bouquets.push({ x: 3.95, y: 0.36, z: 2.05, s: 0.52 });
+    bouquets.push({ x: 4.55, y: 0.38, z: 2.02, s: 0.5 });
+
+    return { archBouquets: bouquets, archClouds: clouds };
+  }, []);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -148,19 +127,31 @@ export function EntranceZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, 36.0]}>
-      {/* Sculpted Calacatta Marble Arch Plinths + Romantic Sheer White Silk Drapes */}
+      {/* Graceful Neo-Classical Fluted Twin Columns Right Next to the Floral Arch (matching 01-arch-gate-pastel-blue.jpg!) */}
+      {[-4.55, 4.55].map((colX, idx) => (
+        <group key={idx} position={[colX, 0, -0.1]}>
+          <mesh position={[0, 0.28, 0]} raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[0.88, 0.56, 0.88]} />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 2.95, 0]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.28, 0.33, 4.8, 20]} />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 5.48, 0]} raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[0.82, 0.32, 0.82]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.24} wireframe={wireframe} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Sculpted Marble Arch Plinths + Sheer White Silk Drapes */}
       {[-3.38, 3.38].map((x, idx) => (
         <group key={idx} position={[x, 0, 0.15]}>
           <mesh position={[0, 0.32, 0]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.98, 0.64, 0.98]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              color="#ffffff"
-              roughness={0.2}
-              wireframe={wireframe}
-            />
+            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
           </mesh>
-          {/* Flowing Sheer Chiffon Silk Curtain tied back along the Floral Arch */}
           <mesh
             position={[x < 0 ? 0.32 : -0.32, 2.35, -0.06]}
             rotation-z={x < 0 ? -0.14 : 0.14}
@@ -173,48 +164,20 @@ export function EntranceZone({ wireframe }: ZoneProps) {
               bumpScale={0.02}
               color="#ffffff"
               transparent
-              opacity={0.86}
-              roughness={0.35}
+              opacity={0.88}
+              roughness={0.32}
               wireframe={wireframe}
             />
           </mesh>
         </group>
       ))}
 
-      {/* Multi-Layered Textured Hydrangea & White Rose Floral Archway (2 Draw Calls!) */}
-      <instancedMesh
-        ref={archBlueInstRef}
-        args={[puffGeo, undefined, bluePuffs.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={hydrangeaBlueMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.04}
-          color="#e4f4ff"
-          roughness={0.58}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={archWhiteInstRef}
-        args={[puffGeo, undefined, whitePuffs.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={whiteRoseBabyMap}
-          bumpMap={floralBumpMap}
-          bumpScale={0.04}
-          color="#ffffff"
-          roughness={0.56}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      {/* Zero-Halo, Fairy-Lit Overflowing 3D Floral Arch & Meadow Cascades! */}
+      <LushFloralBatch items={archBouquets} wireframe={wireframe} withFairyLights />
+      <LushCeilingCloudBatch items={archClouds} wireframe={wireframe} />
 
       {/* Brushed-Silver Circular Monogram Crest "H & M" (Double-sided!) */}
-      <group position={[0, 4.88, 0.3]}>
+      <group position={[0, 4.88, 0.34]}>
         <mesh
           onClick={(e) => {
             if (e.delta > 6 || liveTourState.isDraggingLook) return;
@@ -239,11 +202,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           rotation-x={Math.PI / 2}
         >
           <cylinderGeometry args={[0.74, 0.74, 0.08, 28]} />
-          <meshPhysicalMaterial color="#f5fbff" roughness={0.18} clearcoat={0.8} />
+          <meshBasicMaterial color="#f8fcff" toneMapped={false} />
         </mesh>
         <mesh raycast={NOOP_RAYCAST}>
           <torusGeometry args={[0.76, 0.045, 14, 40]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.16} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.16} />
         </mesh>
         <Text fontSize={0.4} color="#1e3a5f" anchorX="center" anchorY="middle" position={[0, 0, 0.05]}>
           H & M
@@ -302,7 +265,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 1.42, 0.032]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[0.98, 1.38]} />
-          <meshBasicMaterial map={welcomeTex} />
+          <meshBasicMaterial map={welcomeTex} toneMapped={false} />
         </mesh>
       </group>
 
@@ -310,12 +273,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       <group position={[-5.6, 0, 1.75]} rotation-y={0.34}>
         <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[0.1, 0.28, 1.44, 16]} />
-          <meshStandardMaterial
-            map={carraraMarbleMap}
-            color="#ffffff"
-            roughness={0.22}
-            wireframe={wireframe}
-          />
+          <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
         </mesh>
         <mesh
           position={[0, 1.58, 0]}
@@ -345,11 +303,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 1.58, 0.035]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[1.4, 0.9]} />
-          <meshBasicMaterial map={coupleTex} />
+          <meshBasicMaterial map={coupleTex} toneMapped={false} />
         </mesh>
       </group>
 
-      {/* Right: Pleated Satin Silk Reception Table & 3D Pearl-Azure Wedding Gift Box (QR) */}
+      {/* Right: Pleated Satin Silk Reception Table & 3D Gift Box (QR) */}
       <group position={[3.95, 0, 1.45]}>
         <mesh position={[0, 0.5, 0]} raycast={NOOP_RAYCAST}>
           <boxGeometry args={[1.88, 1.0, 0.96]} />
@@ -364,12 +322,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 0.51, 0]} raycast={NOOP_RAYCAST}>
           <boxGeometry args={[0.58, 1.02, 0.99]} />
-          <meshStandardMaterial
-            map={pleatedSilkMap}
-            color="#bae6fd"
-            roughness={0.4}
-            wireframe={wireframe}
-          />
+          <meshStandardMaterial map={pleatedSilkMap} color="#bae6fd" roughness={0.4} wireframe={wireframe} />
         </mesh>
 
         <group ref={giftBoxGroupRef} position={[0, 1.25, 0]}>
@@ -436,9 +389,8 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </group>
       </group>
 
-      {/* Zone 1 Interactive 3D Hotspot Beacons */}
       <HotspotMarker3D
-        position={[-3.75, 2.48, 1.25]}
+        position={[-3.75, 2.75, 1.25]}
         label="Thông Tin & Bản Đồ"
         badgeText="LỊCH TRÌNH • MAPS"
         onActivate={() =>
@@ -449,7 +401,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         }
       />
       <HotspotMarker3D
-        position={[-5.6, 2.4, 1.75]}
+        position={[-5.6, 2.68, 1.75]}
         label="Album Ảnh Cưới"
         badgeText="XEM BỘ ẢNH HD"
         onActivate={() =>
@@ -460,7 +412,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         }
       />
       <HotspotMarker3D
-        position={[3.95, 2.1, 1.45]}
+        position={[3.95, 2.15, 1.45]}
         label="Hòm Phong Bì Mã QR"
         badgeText="NHÀ TRAI • NHÀ GÁI"
         accentColor="#0284c7"
