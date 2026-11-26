@@ -4,11 +4,6 @@ import * as THREE from "three";
 import { heightCanvasToNormalTexture } from "@/world/materials/pbrMaterialHelpers";
 
 export interface WeddingProceduralTextures {
-  hydrangeaBlueMap: THREE.CanvasTexture;
-  whiteRoseBabyMap: THREE.CanvasTexture;
-  floralBumpMap: THREE.CanvasTexture;
-  floralNormalMap: THREE.CanvasTexture;
-  floralRoughnessMap: THREE.CanvasTexture;
   carraraMarbleMap: THREE.CanvasTexture;
   carraraNormalMap: THREE.CanvasTexture;
   carraraRoughnessMap: THREE.CanvasTexture;
@@ -17,7 +12,6 @@ export interface WeddingProceduralTextures {
   carraraRunnerNormalMap: THREE.CanvasTexture;
   carraraRunnerRoughnessMap: THREE.CanvasTexture;
   pleatedSilkMap: THREE.CanvasTexture;
-  pleatedSilkBumpMap: THREE.CanvasTexture;
   pleatedSilkNormalMap: THREE.CanvasTexture;
   mistCloudMap: THREE.CanvasTexture;
   petalSpriteMap: THREE.CanvasTexture;
@@ -25,18 +19,12 @@ export interface WeddingProceduralTextures {
   cumulusCloudMap: THREE.CanvasTexture;
   sunRayBeamMap: THREE.CanvasTexture;
   limestoneAshlarMap: THREE.CanvasTexture;
-  limestoneBumpMap: THREE.CanvasTexture;
   limestoneNormalMap: THREE.CanvasTexture;
   limestoneRoughnessMap: THREE.CanvasTexture;
   limestoneAoMap: THREE.CanvasTexture;
   royalSlateRoofMap: THREE.CanvasTexture;
-  royalSlateBumpMap: THREE.CanvasTexture;
   royalSlateNormalMap: THREE.CanvasTexture;
   royalSlateRoughnessMap: THREE.CanvasTexture;
-  treeBarkMap: THREE.CanvasTexture;
-  treeBarkNormalMap: THREE.CanvasTexture;
-  treeBarkRoughnessMap: THREE.CanvasTexture;
-  treeBarkAoMap: THREE.CanvasTexture;
   metalRoughnessMap: THREE.CanvasTexture;
   metalNormalMap: THREE.CanvasTexture;
   cofferCeilingPanelMap: THREE.CanvasTexture;
@@ -176,229 +164,14 @@ function createArchedWallAlphaTexture(
   return tex;
 }
 
-function drawFourPetalFloret(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  rot: number,
-  petalColor: string,
-  centerColor: string,
-) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
-
-  ctx.fillStyle = "rgba(30, 58, 95, 0.14)";
-  ctx.beginPath();
-  ctx.arc(1.5, 2.0, radius * 0.95, 0, Math.PI * 2);
-  ctx.fill();
-
-  for (let p = 0; p < 4; p++) {
-    const ang = (p * Math.PI) / 2;
-    const px = Math.cos(ang) * radius * 0.46;
-    const py = Math.sin(ang) * radius * 0.46;
-    const grad = ctx.createRadialGradient(px, py, radius * 0.05, px, py, radius * 0.58);
-    grad.addColorStop(0, "#f8fbff");
-    grad.addColorStop(0.55, petalColor);
-    grad.addColorStop(1, petalColor);
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(px, py, radius * 0.52, radius * 0.42, ang, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = centerColor;
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1.4, radius * 0.15), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawRoseBloom(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  tint: string,
-) {
-  ctx.save();
-  ctx.translate(cx, cy);
-
-  ctx.fillStyle = "rgba(100, 140, 180, 0.15)";
-  ctx.beginPath();
-  ctx.arc(1.8, 2.2, radius * 1.02, 0, Math.PI * 2);
-  ctx.fill();
-
-  for (let ring = 4; ring >= 0; ring--) {
-    const r = radius * (0.28 + ring * 0.18);
-    const count = 5 + ring;
-    for (let i = 0; i < count; i++) {
-      const a = (i * Math.PI * 2) / count + ring * 0.55;
-      const ox = Math.cos(a) * r * 0.34;
-      const oy = Math.sin(a) * r * 0.34;
-      const g = ctx.createRadialGradient(ox, oy, 1, ox, oy, r * 0.75);
-      g.addColorStop(0, "#fbfdff");
-      g.addColorStop(0.7, ring % 2 === 0 ? "#f3f8fd" : tint);
-      g.addColorStop(1, "rgba(186, 230, 253, 0.55)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(ox, oy, r * 0.65, r * 0.5, a + 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-}
-
 export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   if (cachedTextures) return cachedTextures;
 
   // =========================================================================
-  // 1. PASTEL BABY-BLUE HYDRANGEA & BABY'S BREATH BOUQUET TEXTURE (512x512)
-  // =========================================================================
-  const blueCanvas = document.createElement("canvas");
-  blueCanvas.width = 512;
-  blueCanvas.height = 512;
-  const bCtx = blueCanvas.getContext("2d")!;
-  bCtx.fillStyle = "#b8dffb";
-  bCtx.fillRect(0, 0, 512, 512);
-
-  const rand1 = mulberry32(20261220);
-  const bluePalette = ["#b4e0fb", "#8fc1f8", "#daeffe", "#c9e7fe", "#f5f9fe", "#7acbf8"];
-  for (let i = 0; i < 45; i++) {
-    bCtx.fillStyle = "rgba(128, 168, 188, 0.32)";
-    bCtx.beginPath();
-    bCtx.ellipse(rand1() * 512, rand1() * 512, 22, 11, rand1() * Math.PI, 0, Math.PI * 2);
-    bCtx.fill();
-  }
-  for (let i = 0; i < 340; i++) {
-    const x = rand1() * 512;
-    const y = rand1() * 512;
-    const r = 13 + rand1() * 14;
-    const rot = rand1() * Math.PI;
-    const col = bluePalette[Math.floor(rand1() * bluePalette.length)];
-    drawFourPetalFloret(bCtx, x, y, r, rot, col, "#e0f2fe");
-    if (x < 32) drawFourPetalFloret(bCtx, x + 512, y, r, rot, col, "#e0f2fe");
-    if (y < 32) drawFourPetalFloret(bCtx, x, y + 512, r, rot, col, "#e0f2fe");
-  }
-  for (let i = 0; i < 220; i++) {
-    bCtx.fillStyle = "#f8fbff";
-    bCtx.beginPath();
-    bCtx.arc(rand1() * 512, rand1() * 512, 2.2 + rand1() * 2.6, 0, Math.PI * 2);
-    bCtx.fill();
-  }
-
-  const hydrangeaBlueMap = new THREE.CanvasTexture(blueCanvas);
-  hydrangeaBlueMap.colorSpace = THREE.SRGBColorSpace;
-  hydrangeaBlueMap.wrapS = THREE.RepeatWrapping;
-  hydrangeaBlueMap.wrapT = THREE.RepeatWrapping;
-  hydrangeaBlueMap.anisotropy = 8;
-
-  // =========================================================================
-  // 2. PEARL-WHITE ENGLISH ROSE, PEONY & BABY'S BREATH TEXTURE (512x512)
-  // =========================================================================
-  const whiteCanvas = document.createElement("canvas");
-  whiteCanvas.width = 512;
-  whiteCanvas.height = 512;
-  const wCtx = whiteCanvas.getContext("2d")!;
-  wCtx.fillStyle = "#e8f3fc";
-  wCtx.fillRect(0, 0, 512, 512);
-
-  const rand2 = mulberry32(888899);
-  for (let i = 0; i < 68; i++) {
-    const x = rand2() * 512;
-    const y = rand2() * 512;
-    const r = 24 + rand2() * 18;
-    const tint = i % 4 === 0 ? "#dbeefe" : "#eff7fe";
-    drawRoseBloom(wCtx, x, y, r, tint);
-    if (x < 44) drawRoseBloom(wCtx, x + 512, y, r, tint);
-    if (y < 44) drawRoseBloom(wCtx, x, y + 512, r, tint);
-  }
-  for (let i = 0; i < 420; i++) {
-    wCtx.fillStyle = i % 5 === 0 ? "#dbeefe" : "#f8fbff";
-    wCtx.beginPath();
-    wCtx.arc(rand2() * 512, rand2() * 512, 2.5 + rand2() * 3.8, 0, Math.PI * 2);
-    wCtx.fill();
-  }
-
-  const whiteRoseBabyMap = new THREE.CanvasTexture(whiteCanvas);
-  whiteRoseBabyMap.colorSpace = THREE.SRGBColorSpace;
-  whiteRoseBabyMap.wrapS = THREE.RepeatWrapping;
-  whiteRoseBabyMap.wrapT = THREE.RepeatWrapping;
-  whiteRoseBabyMap.anisotropy = 8;
-
-  // =========================================================================
-  // 3. ORGANIC FLORAL PETAL BUMP, NORMAL & ROUGHNESS MAPS (256x256 Linear)
-  // =========================================================================
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = 256;
-  bumpCanvas.height = 256;
-  const bmpCtx = bumpCanvas.getContext("2d")!;
-  bmpCtx.fillStyle = "#5c5c5c";
-  bmpCtx.fillRect(0, 0, 256, 256);
-
-  const floralRoughCanvas = document.createElement("canvas");
-  floralRoughCanvas.width = 256;
-  floralRoughCanvas.height = 256;
-  const frCtx = floralRoughCanvas.getContext("2d")!;
-  frCtx.fillStyle = "rgb(172,172,172)"; // ~0.67 base organic matte petal roughness
-  frCtx.fillRect(0, 0, 256, 256);
-
-  const rand3 = mulberry32(13579);
-  for (let i = 0; i < 560; i++) {
-    const x = rand3() * 256;
-    const y = rand3() * 256;
-    const r = 5 + rand3() * 12;
-    const g = bmpCtx.createRadialGradient(x, y, 0.5, x, y, r);
-    g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.55, "#c6c6c6");
-    g.addColorStop(0.85, "#787878");
-    g.addColorStop(1, "rgba(56,56,56,0)");
-    bmpCtx.fillStyle = g;
-    bmpCtx.beginPath();
-    bmpCtx.arc(x, y, r, 0, Math.PI * 2);
-    bmpCtx.fill();
-    if (x < 16) {
-      bmpCtx.beginPath();
-      bmpCtx.arc(x + 256, y, r, 0, Math.PI * 2);
-      bmpCtx.fill();
-    }
-    if (y < 16) {
-      bmpCtx.beginPath();
-      bmpCtx.arc(x, y + 256, r, 0, Math.PI * 2);
-      bmpCtx.fill();
-    }
-
-    // Velvety petal ridges slightly smoother (~0.48), crevices rougher (~0.82)
-    const rg = frCtx.createRadialGradient(x, y, 0.5, x, y, r);
-    rg.addColorStop(0, "rgb(122,122,122)");
-    rg.addColorStop(0.75, "rgb(162,162,162)");
-    rg.addColorStop(1, "rgba(205,205,205,0)");
-    frCtx.fillStyle = rg;
-    frCtx.beginPath();
-    frCtx.arc(x, y, r, 0, Math.PI * 2);
-    frCtx.fill();
-  }
-
-  const floralBumpMap = new THREE.CanvasTexture(bumpCanvas);
-  floralBumpMap.colorSpace = THREE.NoColorSpace;
-  floralBumpMap.wrapS = THREE.RepeatWrapping;
-  floralBumpMap.wrapT = THREE.RepeatWrapping;
-
-  const floralNormalMap = heightCanvasToNormalTexture(bumpCanvas, 1.85, 1, 1);
-
-  const floralRoughnessMap = new THREE.CanvasTexture(floralRoughCanvas);
-  floralRoughnessMap.colorSpace = THREE.NoColorSpace;
-  floralRoughnessMap.wrapS = THREE.RepeatWrapping;
-  floralRoughnessMap.wrapT = THREE.RepeatWrapping;
-  floralRoughnessMap.anisotropy = 4;
-
-  // =========================================================================
-  // 4. ITALIAN CALACATTA MARBLE FLOOR PBR SUITE (512x512 Seamless Domain-Warped)
+  // 1. ITALIAN CALACATTA MARBLE FLOOR PBR SUITE (256x256 Seamless Domain-Warped)
   //    Base Color (sRGB) + Normal + Roughness + AO (NoColorSpace)
   // =========================================================================
-  const mSize = 512;
+  const mSize = 256;
   const marbleCanvas = document.createElement("canvas");
   marbleCanvas.width = mSize;
   marbleCanvas.height = mSize;
@@ -605,12 +378,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     sbCtx.fillStyle = `rgb(${v},${v},${v})`;
     sbCtx.fillRect(x, 0, 1, 64);
   }
-  const pleatedSilkBumpMap = new THREE.CanvasTexture(silkBumpCanvas);
-  pleatedSilkBumpMap.colorSpace = THREE.NoColorSpace;
-  pleatedSilkBumpMap.wrapS = THREE.RepeatWrapping;
-  pleatedSilkBumpMap.wrapT = THREE.RepeatWrapping;
-  pleatedSilkBumpMap.repeat.set(3, 1);
-
   const pleatedSilkNormalMap = heightCanvasToNormalTexture(silkBumpCanvas, 1.4, 3, 1);
 
   // =========================================================================
@@ -838,12 +605,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   limestoneAshlarMap.repeat.set(3, 3);
   limestoneAshlarMap.anisotropy = 8;
 
-  const limestoneBumpMap = new THREE.CanvasTexture(stoneBumpCanvas);
-  limestoneBumpMap.colorSpace = THREE.NoColorSpace;
-  limestoneBumpMap.wrapS = THREE.RepeatWrapping;
-  limestoneBumpMap.wrapT = THREE.RepeatWrapping;
-  limestoneBumpMap.repeat.set(3, 3);
-
   const limestoneNormalMap = heightCanvasToNormalTexture(stoneBumpCanvas, 1.8, 3, 3);
 
   const limestoneRoughnessMap = new THREE.CanvasTexture(stoneRoughCanvas);
@@ -921,12 +682,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   royalSlateRoofMap.repeat.set(6, 5);
   royalSlateRoofMap.anisotropy = 8;
 
-  const royalSlateBumpMap = new THREE.CanvasTexture(slateBumpCanvas);
-  royalSlateBumpMap.colorSpace = THREE.NoColorSpace;
-  royalSlateBumpMap.wrapS = THREE.RepeatWrapping;
-  royalSlateBumpMap.wrapT = THREE.RepeatWrapping;
-  royalSlateBumpMap.repeat.set(6, 5);
-
   const royalSlateNormalMap = heightCanvasToNormalTexture(slateBumpCanvas, 1.9, 6, 5);
 
   const royalSlateRoughnessMap = new THREE.CanvasTexture(slateRoughCanvas);
@@ -935,119 +690,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   royalSlateRoughnessMap.wrapT = THREE.RepeatWrapping;
   royalSlateRoughnessMap.repeat.set(6, 5);
   royalSlateRoughnessMap.anisotropy = 8;
-
-  // =========================================================================
-  // 13. ORNAMENTAL CHERRY / ASH TREE BARK PBR SUITE (512x512 Seamless)
-  // =========================================================================
-  const barkSize = 512;
-  const barkCanvas = document.createElement("canvas");
-  barkCanvas.width = barkSize;
-  barkCanvas.height = barkSize;
-  const bkCtx = barkCanvas.getContext("2d")!;
-
-  const barkHeightCanvas = document.createElement("canvas");
-  barkHeightCanvas.width = barkSize;
-  barkHeightCanvas.height = barkSize;
-  const bkhCtx = barkHeightCanvas.getContext("2d")!;
-
-  const barkRoughCanvas = document.createElement("canvas");
-  barkRoughCanvas.width = barkSize;
-  barkRoughCanvas.height = barkSize;
-  const bkrCtx = barkRoughCanvas.getContext("2d")!;
-
-  const barkAoCanvas = document.createElement("canvas");
-  barkAoCanvas.width = barkSize;
-  barkAoCanvas.height = barkSize;
-  const bkaoCtx = barkAoCanvas.getContext("2d")!;
-
-  const bkImg = bkCtx.createImageData(barkSize, barkSize);
-  const bkhImg = bkhCtx.createImageData(barkSize, barkSize);
-  const bkrImg = bkrCtx.createImageData(barkSize, barkSize);
-  const bkaoImg = bkaoCtx.createImageData(barkSize, barkSize);
-
-  const bkNoise = createPeriodicNoise2D(552288);
-  const bkNoise2 = createPeriodicNoise2D(119944);
-
-  for (let py = 0; py < barkSize; py++) {
-    const v = py / barkSize;
-    for (let px = 0; px < barkSize; px++) {
-      const u = px / barkSize;
-
-      // Elongated vertical bark fissures + characteristic horizontal ornamental cherry lenticels
-      const warpU = (bkNoise.fbm(u, v, 3, 2, 3) - 0.5) * 0.08;
-      const fissure = bkNoise.fbm(u + warpU, v, 14, 3, 4);
-      const fineGrain = bkNoise2.fbm(u, v, 28, 8, 3);
-      const lenticel = Math.pow(Math.max(0, bkNoise2.fbm(u, v, 4, 24, 3) - 0.62) / 0.38, 2.0);
-
-      const ridge = Math.max(0, Math.min(1, (fissure - 0.28) / 0.52));
-      const crevice = 1.0 - ridge;
-
-      // Natural warm ash-brown / cherry wood bark tones (#56483e in fissures -> #8e7e70 on sunlit plates)
-      let r = 84 + ridge * 58 + (fineGrain - 0.5) * 18 - lenticel * 22;
-      let g = 71 + ridge * 51 + (fineGrain - 0.5) * 15 - lenticel * 18;
-      let b = 61 + ridge * 44 + (fineGrain - 0.5) * 13 - lenticel * 14;
-
-      // Subtle pale silver-lichen highlights on outer bark plates
-      if (ridge > 0.78 && fineGrain > 0.56) {
-        const moss = (ridge - 0.78) * 1.4;
-        r += moss * 26;
-        g += moss * 28;
-        b += moss * 24;
-      }
-
-      const hVal = Math.round(Math.max(0, Math.min(255, 55 + ridge * 175 + (fineGrain - 0.5) * 28 - lenticel * 45)));
-      const roughVal = Math.round(Math.max(165, Math.min(250, 185 + crevice * 58 + lenticel * 25)));
-      const aoVal = Math.round(Math.max(105, Math.min(255, 252 - crevice * 125 - lenticel * 30)));
-
-      const idx = (py * barkSize + px) * 4;
-      bkImg.data[idx] = Math.max(0, Math.min(255, Math.round(r)));
-      bkImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
-      bkImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
-      bkImg.data[idx + 3] = 255;
-
-      bkhImg.data[idx] = hVal;
-      bkhImg.data[idx + 1] = hVal;
-      bkhImg.data[idx + 2] = hVal;
-      bkhImg.data[idx + 3] = 255;
-
-      bkrImg.data[idx] = roughVal;
-      bkrImg.data[idx + 1] = roughVal;
-      bkrImg.data[idx + 2] = roughVal;
-      bkrImg.data[idx + 3] = 255;
-
-      bkaoImg.data[idx] = aoVal;
-      bkaoImg.data[idx + 1] = aoVal;
-      bkaoImg.data[idx + 2] = aoVal;
-      bkaoImg.data[idx + 3] = 255;
-    }
-  }
-
-  bkCtx.putImageData(bkImg, 0, 0);
-  bkhCtx.putImageData(bkhImg, 0, 0);
-  bkrCtx.putImageData(bkrImg, 0, 0);
-  bkaoCtx.putImageData(bkaoImg, 0, 0);
-
-  const treeBarkMap = new THREE.CanvasTexture(barkCanvas);
-  treeBarkMap.colorSpace = THREE.SRGBColorSpace;
-  treeBarkMap.wrapS = THREE.RepeatWrapping;
-  treeBarkMap.wrapT = THREE.RepeatWrapping;
-  treeBarkMap.repeat.set(2, 2);
-  treeBarkMap.anisotropy = 8;
-
-  const treeBarkNormalMap = heightCanvasToNormalTexture(barkHeightCanvas, 2.4, 2, 2);
-
-  const treeBarkRoughnessMap = new THREE.CanvasTexture(barkRoughCanvas);
-  treeBarkRoughnessMap.colorSpace = THREE.NoColorSpace;
-  treeBarkRoughnessMap.wrapS = THREE.RepeatWrapping;
-  treeBarkRoughnessMap.wrapT = THREE.RepeatWrapping;
-  treeBarkRoughnessMap.repeat.set(2, 2);
-  treeBarkRoughnessMap.anisotropy = 8;
-
-  const treeBarkAoMap = new THREE.CanvasTexture(barkAoCanvas);
-  treeBarkAoMap.colorSpace = THREE.NoColorSpace;
-  treeBarkAoMap.wrapS = THREE.RepeatWrapping;
-  treeBarkAoMap.wrapT = THREE.RepeatWrapping;
-  treeBarkAoMap.repeat.set(2, 2);
 
   // =========================================================================
   // 14. BRUSHED ARCHITECTURAL METAL ROUGHNESS & MICRO-NORMAL MAPS (256x256)
@@ -1314,11 +956,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const extSideAlphaMinusX = createArchedWallAlphaTexture(83.6, 13.6, -5.5, sideBayZ, 8.24, 1.45, 9.55, 2.75, true);
 
   cachedTextures = {
-    hydrangeaBlueMap,
-    whiteRoseBabyMap,
-    floralBumpMap,
-    floralNormalMap,
-    floralRoughnessMap,
     carraraMarbleMap,
     carraraNormalMap,
     carraraRoughnessMap,
@@ -1327,7 +964,6 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     carraraRunnerNormalMap,
     carraraRunnerRoughnessMap,
     pleatedSilkMap,
-    pleatedSilkBumpMap,
     pleatedSilkNormalMap,
     mistCloudMap,
     petalSpriteMap,
@@ -1335,18 +971,12 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     cumulusCloudMap,
     sunRayBeamMap,
     limestoneAshlarMap,
-    limestoneBumpMap,
     limestoneNormalMap,
     limestoneRoughnessMap,
     limestoneAoMap,
     royalSlateRoofMap,
-    royalSlateBumpMap,
     royalSlateNormalMap,
     royalSlateRoughnessMap,
-    treeBarkMap,
-    treeBarkNormalMap,
-    treeBarkRoughnessMap,
-    treeBarkAoMap,
     metalRoughnessMap,
     metalNormalMap,
     cofferCeilingPanelMap,

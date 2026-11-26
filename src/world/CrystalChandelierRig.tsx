@@ -320,14 +320,12 @@ function GrandCrystalChandelier({
           </mesh>
           <mesh position={[0, t.y - 0.22, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[t.r, t.r * 0.86, 0.5, 56, 1, true]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               color="#fffaf0"
               emissive="#ffe2a3"
               emissiveIntensity={0.34}
               roughness={0.04}
               metalness={0.0}
-              ior={1.56}
-              clearcoat={1}
               envMapIntensity={2.2}
               transparent
               opacity={0.42}
@@ -368,14 +366,12 @@ function GrandCrystalChandelier({
 
       {/* Faceted warm champagne crystal drops */}
       <CrystalDrops geometry={dropGeo} drops={drops}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffbf2"
           emissive="#ffe2a6"
           emissiveIntensity={0.32}
           roughness={0.03}
           metalness={0.0}
-          ior={1.65}
-          clearcoat={1}
           envMapIntensity={2.6}
           transparent
           opacity={0.78}
@@ -455,14 +451,12 @@ export function CrystalChandelierRig({
   return (
     <group>
       <CrystalDrops geometry={dropGeo} drops={smallDrops}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffaf0"
           emissive="#ffe2a3"
           emissiveIntensity={0.38}
           roughness={0.02}
           metalness={0.0}
-          ior={1.62}
-          clearcoat={1}
           envMapIntensity={2.4}
           transparent
           opacity={0.86}

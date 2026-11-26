@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Preload } from "@react-three/drei";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
 import { CameraRig } from "@/world/CameraRig";
@@ -43,18 +42,27 @@ export function WeddingWorldCanvas() {
         <QualityScaler />
         <CameraRig />
 
-        <Suspense fallback={null}>
-          <LightingAndPost />
-          <HallArchitecture wireframe={wireframeMode} />
-          <RoyalForecourtGarden wireframe={wireframeMode} />
-          <EntranceZone wireframe={wireframeMode} />
-          <BanquetZone wireframe={wireframeMode} />
-          <AisleZone wireframe={wireframeMode} />
-          <StageZone wireframe={wireframeMode} />
-          <GroundMist />
-          <SparkleParticles />
+        {/* Immediate procedural sky, lighting, palace architecture & atmosphere */}
+        <LightingAndPost />
+        <HallArchitecture wireframe={wireframeMode} />
+        <GroundMist />
+        <SparkleParticles />
 
-          <Preload all />
+        {/* All 5 zones mount directly in parallel with zero blocking preload gate */}
+        <Suspense fallback={null}>
+          <RoyalForecourtGarden wireframe={wireframeMode} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <EntranceZone wireframe={wireframeMode} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <BanquetZone wireframe={wireframeMode} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AisleZone wireframe={wireframeMode} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StageZone wireframe={wireframeMode} />
         </Suspense>
       </Canvas>
     </div>

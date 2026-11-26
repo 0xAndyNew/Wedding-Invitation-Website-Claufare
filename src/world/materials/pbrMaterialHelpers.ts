@@ -14,8 +14,8 @@ let cachedHdriTexture: THREE.DataTexture | null = null;
 export function getWeddingHDRITexture(sunWorldDir: THREE.Vector3): THREE.DataTexture {
   if (cachedHdriTexture) return cachedHdriTexture;
 
-  const width = 512;
-  const height = 256;
+  const width = 256;
+  const height = 128;
   const data = new Uint16Array(width * height * 4);
   const sun = sunWorldDir.clone().normalize();
   const dir = new THREE.Vector3();
@@ -150,39 +150,36 @@ export function heightCanvasToNormalTexture(
   const outImg = outCtx.createImageData(w, h);
   const dst = outImg.data;
 
-  const sampleH = (x: number, y: number): number => {
-    const wx = ((x % w) + w) % w;
-    const wy = ((y % h) + h) % h;
-    return srcData[(wy * w + wx) * 4] / 255;
-  };
+  const inv255 = 1 / 255;
+  const scale = strength * inv255;
 
   for (let y = 0; y < h; y++) {
+    const row = y * w;
+    const rowPrev = (y === 0 ? h - 1 : y - 1) * w;
+    const rowNext = (y === h - 1 ? 0 : y + 1) * w;
+
     for (let x = 0; x < w; x++) {
-      const tl = sampleH(x - 1, y - 1);
-      const t = sampleH(x, y - 1);
-      const tr = sampleH(x + 1, y - 1);
-      const l = sampleH(x - 1, y);
-      const r = sampleH(x + 1, y);
-      const bl = sampleH(x - 1, y + 1);
-      const b = sampleH(x, y + 1);
-      const br = sampleH(x + 1, y + 1);
+      const xm1 = x === 0 ? w - 1 : x - 1;
+      const xp1 = x === w - 1 ? 0 : x + 1;
 
-      const dX = tr + 2 * r + br - (tl + 2 * l + bl);
+      const tl = srcData[(rowPrev + xm1) << 2];
+      const t = srcData[(rowPrev + x) << 2];
+      const tr = srcData[(rowPrev + xp1) << 2];
+      const l = srcData[(row + xm1) << 2];
+      const r = srcData[(row + xp1) << 2];
+      const bl = srcData[(rowNext + xm1) << 2];
+      const b = srcData[(rowNext + x) << 2];
+      const br = srcData[(rowNext + xp1) << 2];
+
+      const nx = -(tr + (r << 1) + br - (tl + (l << 1) + bl)) * scale;
       // Canvas Y points down whereas OpenGL UV V points up -> invert dY for +Y normal map
-      const dY = tl + 2 * t + tr - (bl + 2 * b + br);
+      const ny = -(tl + (t << 1) + tr - (bl + (b << 1) + br)) * scale;
+      const invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + 1.0);
 
-      let nx = -dX * strength;
-      let ny = -dY * strength;
-      let nz = 1.0;
-      const invLen = 1.0 / (Math.hypot(nx, ny, nz) || 1.0);
-      nx *= invLen;
-      ny *= invLen;
-      nz *= invLen;
-
-      const idx = (y * w + x) * 4;
-      dst[idx] = Math.round((nx * 0.5 + 0.5) * 255);
-      dst[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
-      dst[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      const idx = (row + x) << 2;
+      dst[idx] = ((nx * invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
+      dst[idx + 1] = ((ny * invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
+      dst[idx + 2] = ((invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
       dst[idx + 3] = 255;
     }
   }

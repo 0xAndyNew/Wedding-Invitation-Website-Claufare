@@ -8,25 +8,21 @@ import { playClickChime } from "@/audio/weddingSound";
 import { HOTSPOTS } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
-import {
-  type FloralPlacement,
-  LushCeilingCloudBatch,
-  LushFloralBatch,
-} from "@/world/materials/LushFloralBatch";
+import { DragonPhoenixGate } from "@/world/entrance/DragonPhoenixGate";
+import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
   wireframe: boolean;
 }
 
-const ARCH_ANGLES = Array.from({ length: 27 }, (_, i) => (Math.PI * i) / 26);
 const tmpGiftScale = new THREE.Vector3(1, 1, 1);
 const NOOP_RAYCAST = () => null;
 
 export function EntranceZone({ wireframe }: ZoneProps) {
   const giftHoveredRef = useRef(false);
   const giftBoxGroupRef = useRef<THREE.Group>(null);
-  const giftBoxMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const giftBoxMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const [welcomeTex, coupleTex] = useTexture([
     "/assets/01b-welcome-sign-board.png",
@@ -51,45 +47,14 @@ export function EntranceZone({ wireframe }: ZoneProps) {
     metalNormalMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const { archBouquets, archClouds } = useMemo(() => {
+  const propBouquets = useMemo<FloralPlacement[]>(() => {
     const bouquets: FloralPlacement[] = [];
-    const clouds: FloralPlacement[] = [];
 
-    // 1. Overflowing Multi-Ring Hydrangea, Ivory Rose & Baby's Breath Archway
-    ARCH_ANGLES.forEach((ang, idx) => {
-      const rx = Math.cos(ang) * 3.38;
-      const ry = 2.82 + Math.sin(ang) * 3.0;
-      bouquets.push({ x: rx, y: ry, z: 0.16, s: 0.72, rz: (ang - Math.PI / 2) * 0.25 });
-      bouquets.push({ x: rx * 0.9, y: ry - 0.18, z: 0.35, s: 0.56, ry: idx * 1.4 });
-      bouquets.push({ x: rx * 1.04, y: ry + 0.16, z: -0.15, s: 0.62, ry: idx * 0.9 });
-    });
-
-    // Billowing Floral Crown Clouds atop the Arch
-    [-2.4, 0, 2.4].forEach((cx, idx) => {
-      clouds.push({ x: cx, y: idx === 1 ? 6.05 : 5.55, z: 0.18, s: idx === 1 ? 0.82 : 0.68 });
-    });
-
-    // 2. Thick Floor-to-Arch Floral Columns & Lush Sweeping Entrance Meadow Wings
-    [-3.38, 3.38].forEach((xSide) => {
-      const dir = xSide < 0 ? -1 : 1;
-      [0.45, 0.92, 1.4, 1.88, 2.36, 2.8].forEach((yPos, yIdx) => {
-        bouquets.push({ x: xSide, y: yPos, z: 0.18, s: 0.72, ry: yIdx * 0.9 });
-        bouquets.push({ x: xSide - dir * 0.25, y: yPos + 0.12, z: 0.36, s: 0.56, ry: yIdx * 1.5 });
-        bouquets.push({ x: xSide + dir * 0.22, y: yPos + 0.08, z: -0.14, s: 0.58, ry: yIdx * 2.1 });
-      });
-
-      for (let step = 0; step < 6; step++) {
+    // 1. Subtle Forecourt Aisle Border Florals leading into the Entrance Terrace (behind reception props)
+    [-3.55, 3.55].forEach((xSide) => {
+      for (let wz = 2.7; wz <= 7.2; wz += 1.12) {
         bouquets.push({
-          x: xSide + dir * (step * 0.58),
-          y: 0.42 + (step % 2) * 0.1,
-          z: 0.55 + step * 0.28,
-          s: 0.64 - step * 0.04,
-          ry: step * 1.3,
-        });
-      }
-      for (let wz = 1.6; wz <= 7.2; wz += 1.1) {
-        bouquets.push({
-          x: dir * 3.55,
+          x: xSide,
           y: 0.38,
           z: wz,
           s: 0.52,
@@ -98,10 +63,8 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       }
     });
 
-    // 3. Lavish Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table
-    bouquets.push({ x: -3.75, y: 2.26, z: 1.28, s: 0.42 });
+    // 2. Preserved Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table (base only)
     bouquets.push({ x: -4.15, y: 0.36, z: 1.42, s: 0.48 });
-    bouquets.push({ x: -5.6, y: 2.2, z: 1.78, s: 0.44 });
     bouquets.push({ x: -5.6, y: 0.38, z: 1.92, s: 0.52 });
 
     bouquets.push({ x: 3.18, y: 1.18, z: 1.56, s: 0.44 });
@@ -110,7 +73,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
     bouquets.push({ x: 3.95, y: 0.36, z: 2.05, s: 0.52 });
     bouquets.push({ x: 4.55, y: 0.38, z: 2.02, s: 0.5 });
 
-    return { archBouquets: bouquets, archClouds: clouds };
+    return bouquets;
   }, []);
 
   useFrame((state, delta) => {
@@ -137,65 +100,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, 36.0]}>
-      {/* PBR Lit & Shadow-Casting 3D Floral Arch & Meadow Cascades */}
-      <LushFloralBatch items={archBouquets} wireframe={wireframe} withFairyLights castShadows />
-      <LushCeilingCloudBatch items={archClouds} wireframe={wireframe} />
+      {/* Option B: Royal Palace Sculpted 3D Dragon & Phoenix Wedding Gate ("LỄ TÂN HÔN") */}
+      <DragonPhoenixGate position={[0, 0, -0.18]} wireframe={wireframe} />
 
-      {/* Brushed-Platinum Circular Monogram Crest "H & M" */}
-      <group position={[0, 4.88, 0.34]}>
-        <mesh
-          castShadow
-          receiveShadow
-          onClick={(e) => {
-            if (e.delta > 6 || liveTourState.isDraggingLook) return;
-            e.stopPropagation();
-            const s = useWeddingStore.getState();
-            playClickChime(s.soundEnabled);
-            s.openHotspotModal(
-              { kind: "welcome_info" },
-              { standPos: welcomeHs.cameraStandPos, lookAt: welcomeHs.lookAtTarget },
-            );
-          }}
-          onPointerOver={(e) => {
-            if (liveTourState.isDraggingLook) return;
-            e.stopPropagation();
-            useWeddingStore.getState().setHoveredLabel("Cổng Hoa H & M • Click xem Thông tin & Lịch trình");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            useWeddingStore.getState().setHoveredLabel(null);
-            document.body.style.cursor = "grab";
-          }}
-          rotation-x={Math.PI / 2}
-        >
-          <cylinderGeometry args={[0.74, 0.74, 0.08, 28]} />
-          <meshPhysicalMaterial color="#f5f9fd" roughness={0.22} clearcoat={0.85} />
-        </mesh>
-        <mesh castShadow raycast={NOOP_RAYCAST}>
-          <torusGeometry args={[0.76, 0.045, 14, 40]} />
-          <meshStandardMaterial
-            color="#e6ecf2"
-            metalness={0.96}
-            roughness={0.88}
-            roughnessMap={metalRoughnessMap}
-            normalMap={metalNormalMap}
-            envMapIntensity={1.4}
-          />
-        </mesh>
-        <Text fontSize={0.4} color="#1e3a5f" anchorX="center" anchorY="middle" position={[0, 0, 0.05]}>
-          H & M
-        </Text>
-        <Text
-          fontSize={0.4}
-          color="#1e3a5f"
-          anchorX="center"
-          anchorY="middle"
-          position={[0, 0, -0.05]}
-          rotation-y={Math.PI}
-        >
-          H & M
-        </Text>
-      </group>
+      {/* Preserved Reception Prop & Terrace Border Florals */}
+      <LushFloralBatch items={propBouquets} wireframe={wireframe} withFairyLights castShadows />
 
       {/* Left 1: Brushed-Silver Welcome Sign Easel */}
       <group position={[-3.75, 0, 1.25]} rotation-y={0.26}>
@@ -322,26 +231,22 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       <group position={[3.95, 0, 1.45]}>
         <mesh position={[0, 0.5, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[1.88, 1.0, 0.96]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             map={pleatedSilkMap}
             normalMap={pleatedSilkNormalMap}
             normalScale={[0.45, 0.45]}
             color="#f5f8fc"
             roughness={0.44}
-            sheen={0.55}
-            sheenColor="#ffffff"
             wireframe={wireframe}
           />
         </mesh>
         <mesh position={[0, 0.51, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[0.58, 1.02, 0.99]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             map={pleatedSilkMap}
             normalMap={pleatedSilkNormalMap}
             color="#b4dcfb"
             roughness={0.42}
-            sheen={0.55}
-            sheenColor="#e0f2fe"
             wireframe={wireframe}
           />
         </mesh>
@@ -376,24 +281,22 @@ export function EntranceZone({ wireframe }: ZoneProps) {
             }}
           >
             <boxGeometry args={[0.54, 0.46, 0.48]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               ref={giftBoxMatRef}
               color="#f6f9fd"
               emissive="#7dd3fc"
               emissiveIntensity={0.06}
               roughness={0.14}
-              clearcoat={1}
-              clearcoatRoughness={0.06}
               wireframe={wireframe}
             />
           </mesh>
           <mesh raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.11, 0.47, 0.49]} />
-            <meshPhysicalMaterial color="#7ac6f8" roughness={0.28} sheen={0.6} sheenColor="#ffffff" />
+            <meshStandardMaterial color="#7ac6f8" roughness={0.28} />
           </mesh>
           <mesh raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.55, 0.47, 0.11]} />
-            <meshPhysicalMaterial color="#7ac6f8" roughness={0.28} sheen={0.6} sheenColor="#ffffff" />
+            <meshStandardMaterial color="#7ac6f8" roughness={0.28} />
           </mesh>
           <mesh position={[0, 0.235, 0]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.26, 0.015, 0.04]} />
@@ -401,11 +304,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           </mesh>
           <mesh position={[-0.09, 0.27, 0]} rotation-z={0.35} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshPhysicalMaterial color="#8dc5fa" roughness={0.28} sheen={0.65} sheenColor="#ffffff" />
+            <meshStandardMaterial color="#8dc5fa" roughness={0.28} />
           </mesh>
           <mesh position={[0.09, 0.27, 0]} rotation-z={-0.35} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshPhysicalMaterial color="#8dc5fa" roughness={0.28} sheen={0.65} sheenColor="#ffffff" />
+            <meshStandardMaterial color="#8dc5fa" roughness={0.28} />
           </mesh>
           <Text position={[0, 0.02, 0.25]} fontSize={0.092} color="#1e3a5f" anchorX="center" anchorY="middle">
             QR MỪNG CƯỚI

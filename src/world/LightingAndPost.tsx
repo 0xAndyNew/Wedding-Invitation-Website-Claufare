@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
 import { ContactShadowsRig } from "@/world/ContactShadowsRig";
@@ -32,17 +33,11 @@ const HALO_POSITIONS: [number, number, number, number, string][] = [
   [0, 10.6, -42.9, 2.5, "#ffe8ad"],
 ];
 
-// Physically-attenuated warm champagne interior lights balanced with bright natural arched-window daylight
+// Consolidated warm champagne interior lights (3 main fixtures -> 4 total daytime point lights for rapid shader compile)
 const INTERIOR_CHANDELIER_LIGHTS: { pos: [number, number, number]; intensity: number; distance: number; color: string }[] = [
-  { pos: [0, 7.2, 27.0], intensity: 56, distance: 40, color: "#ffebd0" },
-  { pos: [0, 7.2, 11.0], intensity: 56, distance: 40, color: "#ffebd0" },
-  { pos: [0, 7.2, -9.5], intensity: 56, distance: 40, color: "#ffebd0" },
-  { pos: [0, 7.2, -26.0], intensity: 52, distance: 38, color: "#fff0d6" },
-  { pos: [0, 7.5, -37.2], intensity: 64, distance: 38, color: "#fff2db" },
-  { pos: [-16.5, 6.8, 8.0], intensity: 36, distance: 32, color: "#fff6e5" },
-  { pos: [16.5, 6.8, 8.0], intensity: 36, distance: 32, color: "#fff6e5" },
-  { pos: [-15.5, 6.8, -36.5], intensity: 34, distance: 30, color: "#fff0d6" },
-  { pos: [15.5, 6.8, -36.5], intensity: 34, distance: 30, color: "#fff0d6" },
+  { pos: [0, 8.2, 22.0], intensity: 105, distance: 56, color: "#ffebd0" },
+  { pos: [0, 8.2, -10.0], intensity: 112, distance: 58, color: "#fff1dc" },
+  { pos: [0, 8.2, -36.5], intensity: 118, distance: 52, color: "#fff2db" },
 ];
 
 const NOOP_RAYCAST = () => null;
@@ -74,13 +69,13 @@ export function LightingAndPost() {
     return obj;
   }, []);
   const shadowBakedFramesRef = useRef(0);
+  const wasLoadingRef = useRef(false);
 
-  const hasEntered = useWeddingStore((s) => s.hasEntered);
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
   const nightMode = useWeddingStore((s) => s.nightMode);
 
   const shadowRes = useMemo(
-    () => (typeof window !== "undefined" && window.innerWidth < 768 ? 2048 : 4096),
+    () => (typeof window !== "undefined" && window.innerWidth < 768 ? 1024 : 2048),
     [],
   );
 
@@ -100,7 +95,7 @@ export function LightingAndPost() {
     };
   }, [scene, hdriEnvTexture]);
 
-  // Configure & bake crisp 4K architectural + garden tree/floral PCF shadow map
+  // Configure & bake crisp 2K architectural + garden PCF shadow map (only 2 frames, never re-baked on click!)
   useEffect(() => {
     shadowBakedFramesRef.current = 0;
     const sun = sunLightRef.current;
@@ -115,34 +110,24 @@ export function LightingAndPost() {
     cam.updateProjectionMatrix();
     sun.shadow.autoUpdate = true;
     sun.shadow.needsUpdate = true;
-
-    // Secondary delayed refresh ensures async GLB botanical meshes are baked into static shadows
-    const timer1 = window.setTimeout(() => {
-      if (sunLightRef.current) {
-        shadowBakedFramesRef.current = 0;
-        sunLightRef.current.shadow.autoUpdate = true;
-        sunLightRef.current.shadow.needsUpdate = true;
-      }
-    }, 900);
-    const timer2 = window.setTimeout(() => {
-      if (sunLightRef.current) {
-        shadowBakedFramesRef.current = 0;
-        sunLightRef.current.shadow.autoUpdate = true;
-        sunLightRef.current.shadow.needsUpdate = true;
-      }
-    }, 2200);
-
-    return () => {
-      window.clearTimeout(timer1);
-      window.clearTimeout(timer2);
-    };
-  }, [wireframeMode, hasEntered]);
+  }, [wireframeMode]);
 
   useFrame((state, delta) => {
-    // Freeze static architectural shadow map after initial settle -> 0ms per-frame shadow GPU cost
-    if (sunLightRef.current && shadowBakedFramesRef.current < 24) {
+    // Poll drei's Zustand loading state outside React render to refresh static shadows once GLBs finish loading
+    const loadingNow = useProgress.getState().active;
+    if (loadingNow) {
+      wasLoadingRef.current = true;
+    } else if (wasLoadingRef.current && sunLightRef.current) {
+      wasLoadingRef.current = false;
+      shadowBakedFramesRef.current = 0;
+      sunLightRef.current.shadow.autoUpdate = true;
+      sunLightRef.current.shadow.needsUpdate = true;
+    }
+
+    // Freeze static architectural shadow map after 2 frames -> 0ms per-frame shadow GPU cost
+    if (sunLightRef.current && shadowBakedFramesRef.current < 2) {
       shadowBakedFramesRef.current += 1;
-      if (shadowBakedFramesRef.current === 24) {
+      if (shadowBakedFramesRef.current === 2) {
         sunLightRef.current.shadow.autoUpdate = false;
       }
     }

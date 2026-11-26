@@ -2218,6 +2218,387 @@ function appendSculpted3DRoseLeafSprig(stemPart, leafPart, anchor, growDir, scal
   });
 }
 
+/**
+ * Authentic Multi-Tone Watercolor Ombre Hydrangea Mophead Palettes (Hydrangea macrophylla),
+ * modeled directly after real sunlit pastel garden hydrangeas:
+ *  0: Butter-Cream Yellow -> Soft Pastel Blush-Pink ombre
+ *  1: Creamy Ivory-Mint -> Dreamy Powder Sky-Blue / Periwinkle ombre
+ *  2: Sweet Candy Pastel Pink -> Soft Lilac-Blush ombre
+ *  3: Dreamy Lilac-Lavender -> Crystal Sky-Blue ombre
+ *  4: Vivid Sky-Blue -> Fresh Chartreuse-Cream Heart ombre
+ */
+const HYDRANGEA_PALETTE = [
+  // 0. Butter-Cream Yellow -> Soft Pastel Pink (iconic warm pastel ombre!)
+  {
+    core: hexToLinearRGB("#ebd988"),
+    aBase: hexToLinearRGB("#f2ea86"),
+    aMid: hexToLinearRGB("#faf4ae"),
+    aTip: hexToLinearRGB("#fffcd8"),
+    bBase: hexToLinearRGB("#eb8ab5"),
+    bMid: hexToLinearRGB("#f9b2d0"),
+    bTip: hexToLinearRGB("#ffe2f0"),
+    eye: hexToLinearRGB("#f5ee98"),
+  },
+  // 1. Ivory White-Mint -> Soft Powder Sky-Blue / Periwinkle
+  {
+    core: hexToLinearRGB("#c8dcf0"),
+    aBase: hexToLinearRGB("#e6f2c8"),
+    aMid: hexToLinearRGB("#f4fae2"),
+    aTip: hexToLinearRGB("#ffffff"),
+    bBase: hexToLinearRGB("#7eaef2"),
+    bMid: hexToLinearRGB("#a8cbf9"),
+    bTip: hexToLinearRGB("#dfeeff"),
+    eye: hexToLinearRGB("#e4f2a8"),
+  },
+  // 2. Sweet Pastel Pink -> Soft Blush-Lilac
+  {
+    core: hexToLinearRGB("#de72a0"),
+    aBase: hexToLinearRGB("#ea76a8"),
+    aMid: hexToLinearRGB("#faaccf"),
+    aTip: hexToLinearRGB("#ffe3f0"),
+    bBase: hexToLinearRGB("#df8fd4"),
+    bMid: hexToLinearRGB("#f4bce9"),
+    bTip: hexToLinearRGB("#fce8fa"),
+    eye: hexToLinearRGB("#fff2c2"),
+  },
+  // 3. Dreamy Soft Lilac-Lavender -> Crystal Sky-Blue
+  {
+    core: hexToLinearRGB("#8c92e0"),
+    aBase: hexToLinearRGB("#a49cf0"),
+    aMid: hexToLinearRGB("#cac4fa"),
+    aTip: hexToLinearRGB("#eceaff"),
+    bBase: hexToLinearRGB("#6ea8f2"),
+    bMid: hexToLinearRGB("#9cc7fb"),
+    bTip: hexToLinearRGB("#daf0ff"),
+    eye: hexToLinearRGB("#f5f5c6"),
+  },
+  // 4. Vivid Cornflower Sky-Blue -> Fresh Chartreuse-Cream Inner Florets
+  {
+    core: hexToLinearRGB("#76a4dc"),
+    aBase: hexToLinearRGB("#d6ec8c"),
+    aMid: hexToLinearRGB("#edf7be"),
+    aTip: hexToLinearRGB("#fafee6"),
+    bBase: hexToLinearRGB("#5c98ee"),
+    bMid: hexToLinearRGB("#8abbf8"),
+    bTip: hexToLinearRGB("#cde4ff"),
+    eye: hexToLinearRGB("#d8ee8c"),
+  },
+];
+
+const _hX = new THREE.Vector3();
+const _hY = new THREE.Vector3();
+const _hZ = new THREE.Vector3();
+const _fN = new THREE.Vector3();
+const _fU = new THREE.Vector3();
+const _fV = new THREE.Vector3();
+const _fPos = new THREE.Vector3();
+const _sRad = new THREE.Vector3();
+const _sTan = new THREE.Vector3();
+const _hPt = new THREE.Vector3();
+const _hNorm = new THREE.Vector3();
+const _ombreDir = new THREE.Vector3();
+
+/**
+ * Sculpts a soft, dense, pillowy 3D Hydrangea Mophead ("Hoa Cẩm Tú Cầu 3D") matching real
+ * Hydrangea macrophylla clusters:
+ *  - Solid luminous pastel inner cushion dome (eliminates any see-through dark holes!)
+ *  - 36–48 densely overlapping 4-petal florets with broad, softly rounded obovate sepals (6 tris/petal)
+ *  - Organic multi-lobe billowing dome silhouette + natural two-tone watercolor ombre transitions
+ *  - Emerald pedicel/calyx cup underneath
+ */
+function appendSculpted3DHydrangea(
+  petalPart,
+  leafPart,
+  center,
+  aimDir,
+  diameter,
+  rand,
+  paletteSpec,
+  densityTier = "hero",
+) {
+  _hY.copy(aimDir).normalize();
+  _hX.crossVectors(_upY, _hY);
+  if (_hX.lengthSq() < 1e-5) _hX.crossVectors(_upZ, _hY);
+  _hX.normalize();
+  _hZ.crossVectors(_hX, _hY).normalize();
+
+  const rad = diameter * 0.5;
+  const rH = rad * 0.98;
+  const rV = rad * 0.86;
+  const spin0 = rand() * Math.PI * 2;
+
+  // Dome center lifted above stem tip so the spherical flower head rests cleanly on its stem
+  const domeOrigin = center.clone().addScaledVector(_hY, rad * 0.36);
+
+  // Natural ombre axis: either radial crown-outward or gently tilted across the sun-kissed dome
+  const ombreAng = rand() * Math.PI * 2;
+  const isRadialOmbre = rand() < 0.45;
+  _ombreDir
+    .set(0, 0, 0)
+    .addScaledVector(_hX, Math.cos(ombreAng) * 0.82)
+    .addScaledVector(_hZ, Math.sin(ombreAng) * 0.82)
+    .addScaledVector(_hY, 0.57)
+    .normalize();
+
+  // 1. Emerald pedicel/calyx cushion cradling the underside of the mophead
+  appendSculptedRoseCalyx(leafPart, center, _hX, _hY, _hZ, rad * 0.24, rad * 0.5, false, spin0, rand);
+
+  // 2. Soft Luminous Pastel Inner Petal Cushion Dome (ZERO empty dark holes between florets!)
+  const coreSegLon = 10;
+  const coreSegLat = 5;
+  const coreBaseIdx = petalPart.positions.length / 3;
+  const coreColShadow = [
+    paletteSpec.core[0] * 0.82,
+    paletteSpec.core[1] * 0.82,
+    paletteSpec.core[2] * 0.82,
+  ];
+  const coreColTop = lerpRGB(paletteSpec.aMid, paletteSpec.bMid, 0.45);
+  for (let iy = 0; iy <= coreSegLat; iy++) {
+    const ty = iy / coreSegLat; // 0 = top pole, 1 = lower base
+    const theta = ty * Math.PI * 0.68;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const rowCol = lerpRGB(coreColTop, coreColShadow, Math.pow(ty, 0.85));
+    for (let ix = 0; ix <= coreSegLon; ix++) {
+      const tx = ix / coreSegLon;
+      const phi = tx * Math.PI * 2;
+      const ca = Math.cos(phi);
+      const sa = Math.sin(phi);
+      const bump = 0.77 + 0.04 * Math.sin(phi * 3.0 + spin0) * sinT;
+
+      _hPt
+        .copy(domeOrigin)
+        .addScaledVector(_hX, ca * sinT * rH * bump)
+        .addScaledVector(_hZ, sa * sinT * rH * bump)
+        .addScaledVector(_hY, cosT * rV * bump);
+      _hNorm
+        .set(0, 0, 0)
+        .addScaledVector(_hX, ca * sinT)
+        .addScaledVector(_hZ, sa * sinT)
+        .addScaledVector(_hY, cosT)
+        .normalize();
+
+      petalPart.positions.push(_hPt.x, _hPt.y, _hPt.z);
+      petalPart.normals.push(_hNorm.x, _hNorm.y, _hNorm.z);
+      petalPart.uvs.push(0.5, 0.75);
+      petalPart.colors.push(rowCol[0], rowCol[1], rowCol[2]);
+    }
+  }
+  const coreStride = coreSegLon + 1;
+  for (let iy = 0; iy < coreSegLat; iy++) {
+    for (let ix = 0; ix < coreSegLon; ix++) {
+      const a = coreBaseIdx + iy * coreStride + ix;
+      const b = coreBaseIdx + (iy + 1) * coreStride + ix;
+      const c = coreBaseIdx + (iy + 1) * coreStride + (ix + 1);
+      const d = coreBaseIdx + iy * coreStride + (ix + 1);
+      petalPart.indices.push(a, d, c, a, c, b);
+    }
+  }
+
+  // 3. Dense, Pillowy Fibonacci-Sphere Cloud of Rounded 4-Petal Hydrangea Florets
+  const floretCount = densityTier === "hero" ? 48 : densityTier === "mid" ? 42 : 36;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < floretCount; i++) {
+    const f = (i + 0.5) / floretCount;
+    // Wrap from crown apex (cosT=0.985) smoothly past equator (cosT=-0.28) for plump 360° ball volume
+    const cosT = THREE.MathUtils.lerp(0.985, -0.28, Math.pow(f, 0.94));
+    const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
+    const phi = i * goldenAngle + spin0 + (rand() - 0.5) * 0.24;
+
+    // Organic billowing multi-lobe cyme clusters + radial depth layering so florets nestle over each other!
+    const lobeWave =
+      0.08 * Math.sin(phi * 3.0 + spin0) * sinT +
+      0.055 * Math.cos(phi * 5.0 - spin0 * 1.4) * sinT;
+    const depthLayer = 0.9 + rand() * 0.2;
+    const rFactor = (1.0 + lobeWave) * depthLayer;
+
+    const ca = Math.cos(phi);
+    const sa = Math.sin(phi);
+    const rx = _hX.x * ca + _hZ.x * sa;
+    const ry = _hX.y * ca + _hZ.y * sa;
+    const rz = _hX.z * ca + _hZ.z * sa;
+
+    _fPos
+      .copy(domeOrigin)
+      .addScaledVector(_hX, ca * sinT * rH * rFactor)
+      .addScaledVector(_hZ, sa * sinT * rH * rFactor)
+      .addScaledVector(_hY, cosT * rV * rFactor);
+
+    // Outward dome normal + playful natural floret tilt so petals ruffle organically like the photo
+    const domeNx = rx * sinT + _hY.x * cosT;
+    const domeNy = ry * sinT + _hY.y * cosT;
+    const domeNz = rz * sinT + _hY.z * cosT;
+    _fN
+      .set(
+        domeNx + (rand() - 0.5) * 0.34,
+        domeNy + (rand() - 0.5) * 0.34,
+        domeNz + (rand() - 0.5) * 0.34,
+      )
+      .normalize();
+
+    _fU.crossVectors(_hY, _fN);
+    if (_fU.lengthSq() < 1e-5) _fU.crossVectors(_hX, _fN);
+    _fU.normalize();
+    _fV.crossVectors(_fN, _fU).normalize();
+
+    // Smooth two-tone watercolor ombre across each hydrangea mophead
+    const domeDirDot = domeNx * _ombreDir.x + domeNy * _ombreDir.y + domeNz * _ombreDir.z;
+    const rawOmbre = isRadialOmbre
+      ? THREE.MathUtils.clamp((1.0 - Math.max(0, cosT)) * 0.95 + (rand() - 0.5) * 0.25, 0, 1)
+      : THREE.MathUtils.clamp(0.5 + domeDirDot * 0.65 + (rand() - 0.5) * 0.26, 0, 1);
+
+    const sunGrad = THREE.MathUtils.clamp((cosT + 0.3) / 1.28, 0, 1);
+    // Slight shadow in deeper inner florets, luminous glow on outer raised florets
+    const depthBright = THREE.MathUtils.clamp(0.84 + (depthLayer - 0.9) * 0.8 + sunGrad * 0.12, 0.78, 1.06);
+
+    const baseRaw = lerpRGB(paletteSpec.aBase, paletteSpec.bBase, rawOmbre);
+    const midRaw = lerpRGB(paletteSpec.aMid, paletteSpec.bMid, rawOmbre);
+    const tipRaw = lerpRGB(paletteSpec.aTip, paletteSpec.bTip, rawOmbre);
+
+    const baseCol = [
+      Math.min(1, baseRaw[0] * depthBright * 0.92),
+      Math.min(1, baseRaw[1] * depthBright * 0.92),
+      Math.min(1, baseRaw[2] * depthBright * 0.92),
+    ];
+    const midCol = [
+      Math.min(1, midRaw[0] * depthBright),
+      Math.min(1, midRaw[1] * depthBright),
+      Math.min(1, midRaw[2] * depthBright),
+    ];
+    const tipCol = [
+      Math.min(1, tipRaw[0] * Math.min(1.06, depthBright * 1.04)),
+      Math.min(1, tipRaw[1] * Math.min(1.06, depthBright * 1.04)),
+      Math.min(1, tipRaw[2] * Math.min(1.06, depthBright * 1.04)),
+    ];
+
+    const floretSpin = rand() * Math.PI * 2;
+    // Generous wide overlapping florets (~2.5x surface coverage -> ZERO gaps, lush cloud feel!)
+    const sepalLen = rad * (0.34 + 0.06 * Math.max(0, cosT)) * (0.86 + rand() * 0.26);
+
+    // 4 Broad Softly-Rounded Obovate Hydrangea Sepals per Floret (7 verts -> 6 smooth cupped tris/sepal!)
+    for (let k = 0; k < 4; k++) {
+      const a = floretSpin + (k * Math.PI) / 2 + (rand() - 0.5) * 0.16;
+      const cA = Math.cos(a);
+      const sA = Math.sin(a);
+      _sRad.set(_fU.x * cA + _fV.x * sA, _fU.y * cA + _fV.y * sA, _fU.z * cA + _fV.z * sA).normalize();
+      _sTan.set(-_fU.x * sA + _fV.x * cA, -_fU.y * sA + _fV.y * cA, -_fU.z * sA + _fV.z * cA).normalize();
+
+      const L = sepalLen * (0.9 + rand() * 0.18);
+      // Very broad rounded spoon/fan width (width ≈ 1.04 * length -> ZERO sharp diamond corners!)
+      const halfW = L * (0.5 + rand() * 0.07);
+      const yLift = (k % 2) * 0.0045;
+      const cupMid = L * 0.17;
+      const cupUpper = L * 0.15;
+      const tipArch = L * 0.08;
+
+      const bIdx = petalPart.positions.length / 3;
+      const pushSepV = (rOff, tOff, nOff, u, v, rgb, locNx, locNy, locNz) => {
+        _hPt
+          .copy(_fPos)
+          .addScaledVector(_sRad, rOff)
+          .addScaledVector(_sTan, tOff)
+          .addScaledVector(_fN, nOff + yLift);
+        // Smooth blend (62% spherical mophead normal + 38% cupped sepal normal) for silky translucent petals
+        _hNorm
+          .set(0, 0, 0)
+          .addScaledVector(_sRad, locNx)
+          .addScaledVector(_sTan, locNz)
+          .addScaledVector(_fN, locNy)
+          .normalize();
+        _hNorm.lerp(_fN, 0.62).normalize();
+
+        petalPart.positions.push(_hPt.x, _hPt.y, _hPt.z);
+        petalPart.normals.push(_hNorm.x, _hNorm.y, _hNorm.z);
+        petalPart.uvs.push(u, v);
+        petalPart.colors.push(rgb[0], rgb[1], rgb[2]);
+      };
+
+      // 7 vertices forming a plump, softly rounded obovate hydrangea petal (wide shoulders + soft round apex!)
+      pushSepV(L * 0.03, 0, 0, 0.5, 0.05, baseCol, -0.15, 0.98, 0); // 0: base claw
+      pushSepV(L * 0.48, -halfW, cupMid, 0.05, 0.48, midCol, 0.02, 0.92, -0.36); // 1: wide left cheek
+      pushSepV(L * 0.5, 0, cupMid * 0.25, 0.5, 0.5, midCol, 0.05, 0.99, 0); // 2: cupped petal center
+      pushSepV(L * 0.48, halfW, cupMid, 0.95, 0.48, midCol, 0.02, 0.92, 0.36); // 3: wide right cheek
+      pushSepV(L * 0.88, -halfW * 0.74, cupUpper, 0.16, 0.84, tipCol, 0.18, 0.93, -0.26); // 4: rounded upper-left shoulder
+      pushSepV(L, 0, tipArch, 0.5, 0.91, tipCol, 0.28, 0.96, 0); // 5: soft rounded outer arc apex
+      pushSepV(L * 0.88, halfW * 0.74, cupUpper, 0.84, 0.84, tipCol, 0.18, 0.93, 0.26); // 6: rounded upper-right shoulder
+
+      petalPart.indices.push(
+        bIdx + 0, bIdx + 1, bIdx + 2,
+        bIdx + 0, bIdx + 2, bIdx + 3,
+        bIdx + 1, bIdx + 4, bIdx + 2,
+        bIdx + 2, bIdx + 4, bIdx + 5,
+        bIdx + 2, bIdx + 5, bIdx + 6,
+        bIdx + 2, bIdx + 6, bIdx + 3,
+      );
+    }
+
+    // Tiny luminous central floret eye/bud (2 crossed micro-triangles)
+    const eyeR = sepalLen * 0.12;
+    const eyeH = sepalLen * 0.12;
+    const eIdx = petalPart.positions.length / 3;
+    const eyeCol = paletteSpec.eye;
+    const pushEye = (uOff, vOff, nOff) => {
+      _hPt
+        .copy(_fPos)
+        .addScaledVector(_fU, uOff)
+        .addScaledVector(_fV, vOff)
+        .addScaledVector(_fN, nOff);
+      petalPart.positions.push(_hPt.x, _hPt.y, _hPt.z);
+      petalPart.normals.push(_fN.x, _fN.y, _fN.z);
+      petalPart.uvs.push(0.5, 0.97);
+      petalPart.colors.push(eyeCol[0], eyeCol[1], eyeCol[2]);
+    };
+    pushEye(-eyeR, 0, 0.005);
+    pushEye(eyeR, 0, 0.005);
+    pushEye(0, 0, eyeH);
+    pushEye(0, -eyeR, 0.005);
+    pushEye(0, eyeR, 0.005);
+    pushEye(0, 0, eyeH);
+    petalPart.indices.push(eIdx, eIdx + 1, eIdx + 2, eIdx + 3, eIdx + 4, eIdx + 5);
+  }
+}
+
+/**
+ * Sculpts an opposite pair of broad, lush ovate-cordate 3D hydrangea leaves framing the stem beneath a mophead.
+ */
+function appendSculpted3DHydrangeaLeafPair(stemPart, leafPart, anchor, stemYaw, scale, rand) {
+  const stemRGB = hexToLinearRGB("#3c6e2c");
+  const hydraLeafPalette = [
+    hexToLinearRGB("#e6f6da"),
+    hexToLinearRGB("#d4ecc4"),
+    hexToLinearRGB("#effbe4"),
+  ];
+  const leafCol = hydraLeafPalette[Math.floor(rand() * hydraLeafPalette.length)];
+
+  [-1, 1].forEach((side) => {
+    const yaw = stemYaw + side * (Math.PI * 0.5) + (rand() - 0.5) * 0.34;
+    const dir = new THREE.Vector3(
+      Math.cos(yaw) * 0.92,
+      0.14 + (rand() - 0.35) * 0.22,
+      Math.sin(yaw) * 0.92,
+    ).normalize();
+
+    const petioleEnd = anchor.clone().addScaledVector(dir, 0.045 * scale);
+    appendTaperedLimb(stemPart, [anchor, petioleEnd], 0.0065 * scale, 0.004 * scale, 1, 4, 1, 1, stemRGB, stemRGB, false);
+
+    // Broad ovate-cordate hydrangea leaf proportions (~80% width-to-length ratio!)
+    const lLen = (0.175 + rand() * 0.048) * scale;
+    const lWid = lLen * (0.76 + rand() * 0.1);
+    appendSculpted3DRoseLeaflet(
+      leafPart,
+      petioleEnd,
+      dir,
+      lLen,
+      lWid,
+      lLen * 0.28,
+      lWid * 0.14,
+      side * 0.16 + (rand() - 0.5) * 0.22,
+      leafCol,
+    );
+  });
+}
+
 function buildPhotorealistic3DFlowerClump(seed, variantIdx = 0) {
   const rand = mulberry32(seed);
   const stems = createPart();
@@ -2227,110 +2608,197 @@ function buildPhotorealistic3DFlowerClump(seed, variantIdx = 0) {
   const stemBaseRGB = hexToLinearRGB("#42742d");
   const stemTipRGB = hexToLinearRGB("#6ba647");
 
-  // Romantic ~60% Multi-Shade Pastel Pink & Blush-White (4: Baby-Blush, 5: Sweet Rose-Pink, 6: Blush-Rim White, 7: Peach-Blush)
-  // + ~40% Tasteful Crystal-Sky Blue & Lime Accents (0: Sky-Blue, 1: White-Blue-Rim, 2: Ice Baby-Blue, 3: Lime-Green)
-  // 9/15 pink-family (incl. prominent hero crown & foreground blooms!) + 6/15 all 4 blue/green accent shades
-  const shadeOrderA = [5, 4, 1, 7, 0, 4, 5, 2, 6, 3, 4, 1, 5, 2, 7];
-  const shadeOrderB = [4, 5, 2, 6, 3, 7, 1, 4, 0, 5, 7, 0, 4, 1, 6];
-  const shadeOrder = variantIdx === 0 ? shadeOrderA : shadeOrderB;
+  // ==========================================================================
+  // CLEANLY SEPARATED BOTANICAL CLUMPS (zero jumbled mixing inside one bush!):
+  //  - variantIdx === 0 (`floral-clump-a.glb`): 100% PURE 3D ROSE BUSH
+  //  - variantIdx === 1 (`floral-clump-b.glb`): 100% PURE 3D HYDRANGEA BUSH
+  // ==========================================================================
 
-  // Airy, multi-height staggered rose stems growing gracefully upward & outward (zero dense packed ball!)
-  // Base stems anchor at y = -0.34, rising to y = 0.08..0.68 with open air & fresh green foliage between stems
-  const roseStems = [
-    // 2 Tall Hero Full-Bloom Focal Roses rising gracefully above the bush
-    { r: 0.13, y: 0.62, ang: 0.45 + variantIdx * 1.1, diam: 0.34, tilt: 0.22, kind: "full" },
-    { r: 0.24, y: 0.52, ang: 3.35 + variantIdx * 0.9, diam: 0.31, tilt: 0.36, kind: "full" },
-    // 4 Lush Mid-Tier Roses (mix of full-bloom & classic cupped half-open BVLGARI roses)
-    { r: 0.34, y: 0.38, ang: 1.48 + variantIdx * 0.5, diam: 0.29, tilt: 0.52, kind: "full" },
-    { r: 0.38, y: 0.32, ang: 2.52 + variantIdx * 0.5, diam: 0.25, tilt: 0.48, kind: "half" },
-    { r: 0.36, y: 0.36, ang: 4.42 + variantIdx * 0.5, diam: 0.3, tilt: 0.54, kind: "full" },
-    { r: 0.35, y: 0.3, ang: 5.58 + variantIdx * 0.5, diam: 0.24, tilt: 0.46, kind: "half" },
-    // 4 Lower-Tier Sweeping Perimeter Roses opening outward above the meadow grass
-    { r: 0.52, y: 0.14, ang: 0.18 + variantIdx * 0.4, diam: 0.28, tilt: 0.74, kind: "full" },
-    { r: 0.5, y: 0.17, ang: 1.98 + variantIdx * 0.4, diam: 0.24, tilt: 0.68, kind: "half" },
-    { r: 0.53, y: 0.12, ang: 3.78 + variantIdx * 0.4, diam: 0.28, tilt: 0.78, kind: "full" },
-    { r: 0.49, y: 0.18, ang: 5.05 + variantIdx * 0.4, diam: 0.23, tilt: 0.65, kind: "half" },
-    // 5 Graceful Rising Pointed Pink Rosebuds with Tall Emerald Sepals (iconic BVLGARI silhouette!)
-    { r: 0.26, y: 0.7, ang: 1.85 + variantIdx * 0.7, diam: 0.135, tilt: 0.25, kind: "bud" },
-    { r: 0.32, y: 0.64, ang: 4.95 + variantIdx * 0.7, diam: 0.13, tilt: 0.32, kind: "bud" },
-    { r: 0.46, y: 0.44, ang: 0.88 + variantIdx * 0.7, diam: 0.125, tilt: 0.48, kind: "bud" },
-    { r: 0.48, y: 0.4, ang: 2.95 + variantIdx * 0.7, diam: 0.125, tilt: 0.52, kind: "bud" },
-    { r: 0.56, y: 0.28, ang: 4.18 + variantIdx * 0.7, diam: 0.12, tilt: 0.64, kind: "bud" },
-  ];
+  if (variantIdx === 0) {
+    // 100% PURE 3D BRIDAL GARDEN ROSE BUSH (21 stems: 15 full/half roses + 6 rising buds + compound rose leaves)
+    // Romantic pastel pink, rose-pink, blush-peach & pearl-white palette so Rose drifts read distinctly from Hydrangeas!
+    const roseShadeOrder = [5, 4, 7, 6, 4, 5, 7, 4, 6, 5, 4, 7, 5, 6, 4, 5, 7, 4, 6, 5, 4];
 
-  roseStems.forEach((st, idx) => {
-    const ang = st.ang + (rand() - 0.5) * 0.22;
-    const rad = st.r * (0.92 + rand() * 0.16);
-    const yTip = st.y + (rand() - 0.5) * 0.05;
-    const cx = Math.cos(ang) * rad;
-    const cz = Math.sin(ang) * rad;
+    const roseStems = [
+      // Tier 1: 3 Tall Hero Full-Bloom Focal Roses crowning the bouquet
+      { r: 0.11, y: 0.66, ang: 0.35, diam: 0.35, tilt: 0.18, kind: "full" },
+      { r: 0.22, y: 0.58, ang: 2.45, diam: 0.33, tilt: 0.28, kind: "full" },
+      { r: 0.24, y: 0.54, ang: 4.55, diam: 0.31, tilt: 0.32, kind: "full" },
+      // Tier 2: 6 Lush Mid-Tier Roses weaving a vibrant romantic dome
+      { r: 0.34, y: 0.42, ang: 0.92, diam: 0.3, tilt: 0.46, kind: "full" },
+      { r: 0.38, y: 0.38, ang: 1.95, diam: 0.27, tilt: 0.48, kind: "half" },
+      { r: 0.36, y: 0.4, ang: 3.05, diam: 0.3, tilt: 0.5, kind: "full" },
+      { r: 0.39, y: 0.34, ang: 4.08, diam: 0.26, tilt: 0.52, kind: "half" },
+      { r: 0.35, y: 0.39, ang: 5.15, diam: 0.29, tilt: 0.48, kind: "full" },
+      { r: 0.37, y: 0.33, ang: 6.08, diam: 0.26, tilt: 0.5, kind: "half" },
+      // Tier 3: 6 Generous Lower-Perimeter Roses opening warmly outward all around 360°
+      { r: 0.52, y: 0.18, ang: 0.45, diam: 0.28, tilt: 0.72, kind: "full" },
+      { r: 0.51, y: 0.2, ang: 1.52, diam: 0.25, tilt: 0.66, kind: "half" },
+      { r: 0.54, y: 0.15, ang: 2.58, diam: 0.28, tilt: 0.76, kind: "full" },
+      { r: 0.5, y: 0.21, ang: 3.62, diam: 0.25, tilt: 0.68, kind: "half" },
+      { r: 0.53, y: 0.16, ang: 4.68, diam: 0.28, tilt: 0.74, kind: "full" },
+      { r: 0.51, y: 0.19, ang: 5.72, diam: 0.24, tilt: 0.68, kind: "half" },
+      // Tier 4: 6 Graceful Rising Pointed Rosebuds dancing above the crown
+      { r: 0.24, y: 0.74, ang: 1.55, diam: 0.135, tilt: 0.22, kind: "bud" },
+      { r: 0.3, y: 0.68, ang: 3.75, diam: 0.13, tilt: 0.28, kind: "bud" },
+      { r: 0.32, y: 0.64, ang: 5.65, diam: 0.13, tilt: 0.32, kind: "bud" },
+      { r: 0.46, y: 0.48, ang: 0.65, diam: 0.125, tilt: 0.46, kind: "bud" },
+      { r: 0.48, y: 0.44, ang: 2.78, diam: 0.125, tilt: 0.5, kind: "bud" },
+      { r: 0.55, y: 0.32, ang: 4.35, diam: 0.12, tilt: 0.62, kind: "bud" },
+    ];
 
-    const root = new THREE.Vector3(Math.cos(ang) * (0.04 + rand() * 0.06), -0.34, Math.sin(ang) * (0.04 + rand() * 0.06));
-    const tip = new THREE.Vector3(cx, yTip, cz);
-    // Graceful organic stem bow outward before lifting up to the flower head
-    const mid = new THREE.Vector3(
-      cx * 0.68 + Math.sin(ang) * (rand() - 0.5) * 0.08,
-      THREE.MathUtils.lerp(-0.34, yTip, 0.48),
-      cz * 0.68 - Math.cos(ang) * (rand() - 0.5) * 0.08,
-    );
-    const stemCurve = new THREE.CatmullRomCurve3([root, mid, tip]);
+    roseStems.forEach((st, idx) => {
+      const ang = st.ang + (rand() - 0.5) * 0.22;
+      const rad = st.r * (0.92 + rand() * 0.16);
+      const yTip = st.y + (rand() - 0.5) * 0.05;
+      const cx = Math.cos(ang) * rad;
+      const cz = Math.sin(ang) * rad;
 
-    appendTaperedLimb(
-      stems,
-      [root, mid, tip],
-      st.kind === "bud" ? 0.011 : 0.015,
-      st.kind === "bud" ? 0.0055 : 0.008,
-      5,
-      5,
-      1.0,
-      1.0,
-      stemBaseRGB,
-      stemTipRGB,
-      false,
-    );
-
-    const aim = new THREE.Vector3(
-      Math.cos(ang) * Math.sin(st.tilt),
-      Math.cos(st.tilt),
-      Math.sin(ang) * Math.sin(st.tilt),
-    ).normalize();
-
-    const paletteSpec = BRIDAL_ROSE_PALETTE[shadeOrder[idx % shadeOrder.length]];
-
-    if (st.kind === "bud") {
-      appendSculpted3DRoseBud(roses, leaves, tip, aim, st.diam * (0.92 + rand() * 0.16), rand, paletteSpec);
-    } else {
-      appendSculpted3DRose(roses, leaves, tip, aim, st.diam * (0.94 + rand() * 0.12), st.kind, rand, paletteSpec);
-    }
-
-    // Sprout 1-2 fresh 3D compound rose leaf sprigs along the upper & mid stem nodes (zero crowded clutter!)
-    const sprigNodes = st.kind === "bud" ? [0.58] : [0.44, 0.72];
-    sprigNodes.forEach((tNode, sIdx) => {
-      const nodePt = stemCurve.getPointAt(tNode);
-      const leafYaw = ang + (sIdx === 0 ? 0.75 : -0.82) + (rand() - 0.5) * 0.35;
-      const leafDir = new THREE.Vector3(
-        Math.cos(leafYaw) * 0.9,
-        0.24 + (rand() - 0.3) * 0.25,
-        Math.sin(leafYaw) * 0.9,
-      ).normalize();
-      appendSculpted3DRoseLeafSprig(
-        stems,
-        leaves,
-        nodePt,
-        leafDir,
-        0.95 + rand() * 0.28,
-        sIdx === 0 && idx % 2 === 0,
-        rand,
+      const root = new THREE.Vector3(Math.cos(ang) * (0.04 + rand() * 0.06), -0.34, Math.sin(ang) * (0.04 + rand() * 0.06));
+      const tip = new THREE.Vector3(cx, yTip, cz);
+      const mid = new THREE.Vector3(
+        cx * 0.68 + Math.sin(ang) * (rand() - 0.5) * 0.08,
+        THREE.MathUtils.lerp(-0.34, yTip, 0.48),
+        cz * 0.68 - Math.cos(ang) * (rand() - 0.5) * 0.08,
       );
-    });
-  });
+      const stemCurve = new THREE.CatmullRomCurve3([root, mid, tip]);
 
-  // 4 Low Base Arching Foliage Shoots framing the grass transition cleanly
-  for (let b = 0; b < 4; b++) {
-    const ba = (b * Math.PI * 2) / 4 + 0.4 + variantIdx * 0.5;
-    const basePt = new THREE.Vector3(Math.cos(ba) * 0.14, -0.14, Math.sin(ba) * 0.14);
-    const outDir = new THREE.Vector3(Math.cos(ba) * 0.94, 0.26, Math.sin(ba) * 0.94).normalize();
-    appendSculpted3DRoseLeafSprig(stems, leaves, basePt, outDir, 1.18 + rand() * 0.2, true, rand);
+      appendTaperedLimb(
+        stems,
+        [root, mid, tip],
+        st.kind === "bud" ? 0.011 : 0.015,
+        st.kind === "bud" ? 0.0055 : 0.008,
+        5,
+        5,
+        1.0,
+        1.0,
+        stemBaseRGB,
+        stemTipRGB,
+        false,
+      );
+
+      const aim = new THREE.Vector3(
+        Math.cos(ang) * Math.sin(st.tilt),
+        Math.cos(st.tilt),
+        Math.sin(ang) * Math.sin(st.tilt),
+      ).normalize();
+
+      const paletteSpec = BRIDAL_ROSE_PALETTE[roseShadeOrder[idx % roseShadeOrder.length]];
+      if (st.kind === "bud") {
+        appendSculpted3DRoseBud(roses, leaves, tip, aim, st.diam * (0.92 + rand() * 0.16), rand, paletteSpec);
+      } else {
+        appendSculpted3DRose(roses, leaves, tip, aim, st.diam * (0.94 + rand() * 0.12), st.kind, rand, paletteSpec);
+      }
+
+      const sprigNodes = st.kind === "bud" || idx >= 11 ? [0.56] : [0.44, 0.72];
+      sprigNodes.forEach((tNode, sIdx) => {
+        const nodePt = stemCurve.getPointAt(tNode);
+        const leafYaw = ang + (sIdx === 0 ? 0.75 : -0.82) + (rand() - 0.5) * 0.35;
+        const leafDir = new THREE.Vector3(
+          Math.cos(leafYaw) * 0.9,
+          0.24 + (rand() - 0.3) * 0.25,
+          Math.sin(leafYaw) * 0.9,
+        ).normalize();
+        appendSculpted3DRoseLeafSprig(
+          stems,
+          leaves,
+          nodePt,
+          leafDir,
+          0.95 + rand() * 0.28,
+          sIdx === 0 && idx % 2 === 0,
+          rand,
+        );
+      });
+    });
+
+    // 4 Low Base Arching Rose Foliage Shoots
+    for (let b = 0; b < 4; b++) {
+      const ba = (b * Math.PI * 2) / 4 + 0.4;
+      const basePt = new THREE.Vector3(Math.cos(ba) * 0.14, -0.14, Math.sin(ba) * 0.14);
+      const outDir = new THREE.Vector3(Math.cos(ba) * 0.94, 0.26, Math.sin(ba) * 0.94).normalize();
+      appendSculpted3DRoseLeafSprig(stems, leaves, basePt, outDir, 1.18 + rand() * 0.2, true, rand);
+    }
+  } else {
+    // 100% PURE 3D HYDRANGEA BUSH ("Bụi Hoa Cẩm Tú Cầu 3D")
+    // 10 lush multi-tiered pillowy ombre hydrangea mopheads + broad sunlit emerald foliage collar
+    const hydraShadeOrder = [1, 0, 3, 2, 4, 1, 3, 0, 2, 4];
+    const hydraStems = [
+      // Tier 1: 3 Large Hero Crowning Hydrangea Mopheads
+      { r: 0.13, y: 0.62, ang: 0.45, diam: 0.48, tilt: 0.16, tier: "hero" },
+      { r: 0.28, y: 0.54, ang: 2.55, diam: 0.45, tilt: 0.26, tier: "hero" },
+      { r: 0.27, y: 0.52, ang: 4.65, diam: 0.44, tilt: 0.28, tier: "hero" },
+      // Tier 2: 4 Plump Mid-Tier Hydrangea Mopheads wrapping cleanly around the bush
+      { r: 0.41, y: 0.37, ang: 1.48, diam: 0.41, tilt: 0.42, tier: "mid" },
+      { r: 0.42, y: 0.35, ang: 3.55, diam: 0.4, tilt: 0.44, tier: "mid" },
+      { r: 0.4, y: 0.38, ang: 5.58, diam: 0.41, tilt: 0.42, tier: "mid" },
+      { r: 0.43, y: 0.34, ang: 0.15, diam: 0.39, tilt: 0.46, tier: "mid" },
+      // Tier 3: 3 Generous Lower-Perimeter Hydrangea Mopheads nesting into broad emerald leaves
+      { r: 0.53, y: 0.19, ang: 0.92, diam: 0.37, tilt: 0.56, tier: "low" },
+      { r: 0.54, y: 0.18, ang: 2.98, diam: 0.37, tilt: 0.58, tier: "low" },
+      { r: 0.52, y: 0.2, ang: 5.05, diam: 0.36, tilt: 0.56, tier: "low" },
+    ];
+
+    hydraStems.forEach((st, idx) => {
+      const ang = st.ang + (rand() - 0.5) * 0.18;
+      const rad = st.r * (0.94 + rand() * 0.12);
+      const yTip = st.y + (rand() - 0.5) * 0.04;
+      const cx = Math.cos(ang) * rad;
+      const cz = Math.sin(ang) * rad;
+
+      const root = new THREE.Vector3(Math.cos(ang) * (0.05 + rand() * 0.06), -0.34, Math.sin(ang) * (0.05 + rand() * 0.06));
+      const tip = new THREE.Vector3(cx, yTip, cz);
+      const mid = new THREE.Vector3(
+        cx * 0.66 + Math.sin(ang) * (rand() - 0.5) * 0.07,
+        THREE.MathUtils.lerp(-0.34, yTip, 0.48),
+        cz * 0.66 - Math.cos(ang) * (rand() - 0.5) * 0.07,
+      );
+      const stemCurve = new THREE.CatmullRomCurve3([root, mid, tip]);
+
+      appendTaperedLimb(
+        stems,
+        [root, mid, tip],
+        0.019,
+        0.011,
+        5,
+        5,
+        1.0,
+        1.0,
+        stemBaseRGB,
+        stemTipRGB,
+        false,
+      );
+
+      const aim = new THREE.Vector3(
+        Math.cos(ang) * Math.sin(st.tilt),
+        Math.cos(st.tilt),
+        Math.sin(ang) * Math.sin(st.tilt),
+      ).normalize();
+
+      const hydraSpec = HYDRANGEA_PALETTE[hydraShadeOrder[idx % hydraShadeOrder.length]];
+      appendSculpted3DHydrangea(
+        roses,
+        leaves,
+        tip,
+        aim,
+        st.diam * (0.95 + rand() * 0.1),
+        rand,
+        hydraSpec,
+        st.tier,
+      );
+
+      // Lush broad opposite hydrangea leaf pairs framing directly beneath every mophead (like the reference photo!)
+      const upperLeafNode = stemCurve.getPointAt(0.78);
+      appendSculpted3DHydrangeaLeafPair(stems, leaves, upperLeafNode, ang, 1.04 + rand() * 0.2, rand);
+      const lowerLeafNode = stemCurve.getPointAt(0.46);
+      appendSculpted3DHydrangeaLeafPair(stems, leaves, lowerLeafNode, ang + Math.PI * 0.48, 1.14 + rand() * 0.2, rand);
+    });
+
+    // 6 Broad Sunlit Basal Hydrangea Leaves forming a lush green collar around the bush perimeter
+    for (let b = 0; b < 6; b++) {
+      const ba = (b * Math.PI * 2) / 6 + 0.32;
+      const basePt = new THREE.Vector3(Math.cos(ba) * 0.2, -0.06, Math.sin(ba) * 0.2);
+      appendSculpted3DHydrangeaLeafPair(stems, leaves, basePt, ba + Math.PI * 0.5, 1.24 + rand() * 0.18, rand);
+    }
   }
 
   return {

@@ -3,14 +3,76 @@
 let audioCtx: AudioContext | null = null;
 let ambientTimer: number | null = null;
 let noteIndex = 0;
+let currentTrackIndex = 0;
 
-// Gentle romantic harp/piano arpeggio notes (Fmaj7 - Cmaj7 - Dm9 - Bbmaj7)
-const ROMANTIC_NOTES_HZ = [
-  349.23, 440.0, 523.25, 659.25,
-  261.63, 329.63, 392.0, 493.88,
-  293.66, 349.23, 440.0, 523.25,
-  233.08, 293.66, 349.23, 440.0,
+interface WeddingTrack {
+  name: string;
+  intervalMs: number;
+  notesHz: number[];
+}
+
+const WEDDING_TRACKS: WeddingTrack[] = [
+  {
+    name: "Dạ Khúc Pha Lê (Romantic Arpeggio)",
+    intervalMs: 680,
+    // Fmaj7 - Cmaj7 - Dm9 - Bbmaj7
+    notesHz: [
+      349.23, 440.0, 523.25, 659.25,
+      261.63, 329.63, 392.0, 493.88,
+      293.66, 349.23, 440.0, 523.25,
+      233.08, 293.66, 349.23, 440.0,
+    ],
+  },
+  {
+    name: "Khúc Hôn Lễ (Canon in D)",
+    intervalMs: 620,
+    // D - A - Bm - F#m - G - D - G - A
+    notesHz: [
+      587.33, 440.0, 369.99, 587.33,
+      554.37, 440.0, 329.63, 554.37,
+      493.88, 369.99, 293.66, 493.88,
+      440.0, 369.99, 277.18, 440.0,
+      392.0, 293.66, 493.88, 392.0,
+      369.99, 293.66, 440.0, 369.99,
+      392.0, 493.88, 587.33, 493.88,
+      440.0, 554.37, 659.25, 554.37,
+    ],
+  },
+  {
+    name: "Trăm Năm Viên Mãn (Pastel Waltz)",
+    intervalMs: 720,
+    // Cmaj9 - Am7 - Fmaj7 - G6
+    notesHz: [
+      523.25, 659.25, 783.99, 987.77,
+      440.0, 523.25, 659.25, 783.99,
+      349.23, 440.0, 523.25, 659.25,
+      392.0, 493.88, 587.33, 659.25,
+    ],
+  },
 ];
+
+export function getCurrentTrackName(): string {
+  return WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length].name;
+}
+
+export function playPianoFlourish(enabled: boolean) {
+  if (!enabled) return;
+  const flourish = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+  flourish.forEach((hz, idx) => {
+    window.setTimeout(() => playSoftTone(hz, 1.35, 0.046), idx * 70);
+  });
+}
+
+export function cycleWeddingTrack(): string {
+  currentTrackIndex = (currentTrackIndex + 1) % WEDDING_TRACKS.length;
+  noteIndex = 0;
+  if (ambientTimer !== null) {
+    window.clearInterval(ambientTimer);
+    ambientTimer = null;
+  }
+  syncAmbientMusic(true);
+  return getCurrentTrackName();
+}
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -83,12 +145,14 @@ export function syncAmbientMusic(shouldPlay: boolean) {
   getCtx();
   if (ambientTimer !== null) return;
 
-  playSoftTone(ROMANTIC_NOTES_HZ[noteIndex % ROMANTIC_NOTES_HZ.length], 2.1, 0.032);
+  const track = WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length];
+  playSoftTone(track.notesHz[noteIndex % track.notesHz.length], 2.1, 0.032);
   noteIndex += 1;
 
   ambientTimer = window.setInterval(() => {
-    const hz = ROMANTIC_NOTES_HZ[noteIndex % ROMANTIC_NOTES_HZ.length];
+    const activeTrack = WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length];
+    const hz = activeTrack.notesHz[noteIndex % activeTrack.notesHz.length];
     playSoftTone(hz, 2.2, 0.03);
     noteIndex += 1;
-  }, 680);
+  }, track.intervalMs);
 }

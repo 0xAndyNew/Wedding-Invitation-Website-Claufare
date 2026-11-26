@@ -28,7 +28,7 @@ export function IntroInvitationOverlay() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-sky-950/25 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-sky-950/32 p-4">
       <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-sky-200/90 bg-white/92 p-7 text-center shadow-[0_24px_70px_rgba(30,58,95,0.18)] sm:p-10">
         {/* Soft Pastel Baby-Blue Decorative Glows */}
         <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-sky-200/50 blur-3xl" />

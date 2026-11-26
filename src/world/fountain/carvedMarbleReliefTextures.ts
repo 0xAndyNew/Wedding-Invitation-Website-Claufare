@@ -101,7 +101,8 @@ function buildTierReliefTextures(): {
 } {
   const w = 1024;
   const h = 512;
-  const { heightCanvas, hCtx, colorCanvas, roughCanvas } = createHeightAndColorCanvases(w, h);
+  const { heightCanvas, hCtx, colorCanvas, roughCanvas } = createHeightAndColorCanvases(w / 2, h / 2);
+  hCtx.scale(0.5, 0.5);
 
   // Neutral mid-stone elevation baseline
   hCtx.fillStyle = "rgb(142,142,142)";
@@ -298,7 +299,8 @@ function buildBasinReliefTextures(): {
 } {
   const w = 1024;
   const h = 512;
-  const { heightCanvas, hCtx, colorCanvas, roughCanvas } = createHeightAndColorCanvases(w, h);
+  const { heightCanvas, hCtx, colorCanvas, roughCanvas } = createHeightAndColorCanvases(w / 2, h / 2);
+  hCtx.scale(0.5, 0.5);
 
   hCtx.fillStyle = "rgb(176,176,176)";
   hCtx.fillRect(0, 0, w, h);

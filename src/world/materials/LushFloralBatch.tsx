@@ -14,6 +14,8 @@ export interface FloralPlacement {
   s: number;
   ry?: number;
   rz?: number;
+  /** Explicitly choose pure 3D Rose bush (`clumpA`) or pure 3D Hydrangea bush (`clumpB`). Defaults to alternating even/odd. */
+  variant?: "rose" | "hydrangea";
 }
 
 interface BatchProps {
@@ -35,11 +37,11 @@ function hashIdx(i: number, salt: number): number {
 }
 
 /**
- * Renders 2 Distinct Embedded-PBR 100% Sculpted 3D BVLGARI Pastel-Pink Rose Bushes
- * (`floral-clump-a.glb` & `floral-clump-b.glb`) loaded via `useGLTF` and batched via `InstancedMesh`:
- * - True multi-ring sculpted 3D cupped pastel-pink garden roses (full-bloom, half-open & pointed buds)
- * - 3D emerald calyx receptacles & 5 pointed sepals + graceful arching green stems
- * - Sculpted 3D V-creased serrated compound rose leaves (100% solid opaque PBR, ZERO alpha-card seams!)
+ * Renders 2 Cleanly Separated Embedded-PBR 100% Sculpted 3D Botanical Bushes
+ * (`floral-clump-a.glb` = pure 3D Rose Bush, `floral-clump-b.glb` = pure 3D Hydrangea Bush)
+ * loaded via `useGLTF` and batched via `InstancedMesh`:
+ * - Pure Rose bushes: multi-ring cupped pastel garden roses, pointed buds & compound rose leaves
+ * - Pure Hydrangea bushes: plump ombre rounded-petal 3D hydrangea mopheads & broad emerald leaves
  */
 export function LushFloralBatch({
   items,
@@ -62,7 +64,8 @@ export function LushFloralBatch({
     const a: { item: FloralPlacement; origIdx: number }[] = [];
     const b: { item: FloralPlacement; origIdx: number }[] = [];
     items.forEach((item, idx) => {
-      if (idx % 2 === 0) a.push({ item, origIdx: idx });
+      const isHydra = item.variant ? item.variant === "hydrangea" : idx % 2 === 1;
+      if (!isHydra) a.push({ item, origIdx: idx });
       else b.push({ item, origIdx: idx });
     });
     return { groupA: a, groupB: b };
@@ -117,7 +120,7 @@ export function LushFloralBatch({
 
   const fairyPointsGeo = useMemo(() => {
     if (!withFairyLights || items.length === 0) return null;
-    const perCluster = 2;
+    const perCluster = 3;
     const total = items.length * perCluster;
     const positions = new Float32Array(total * 3);
     const colors = new Float32Array(total * 3);
@@ -125,17 +128,27 @@ export function LushFloralBatch({
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       for (let k = 0; k < perCluster; k++) {
-        const ang = i * 1.9 + k * 2.7;
-        const r = it.s * 0.42;
+        const ang = i * 1.9 + k * 2.15;
+        const r = it.s * (0.34 + (k % 2) * 0.22);
         const idx3 = (i * perCluster + k) * 3;
         positions[idx3] = it.x + Math.cos(ang) * r;
-        positions[idx3 + 1] = it.y + (k * 0.22 - 0.04) * it.s;
+        positions[idx3 + 1] = it.y + (k * 0.22 + 0.04) * it.s;
         positions[idx3 + 2] = it.z + Math.sin(ang) * r;
 
-        // Warm champagne garden glow nestled softly inside the rose stems (like BVLGARI uplighting)
-        colors[idx3] = 1.0;
-        colors[idx3 + 1] = 0.91;
-        colors[idx3 + 2] = 0.68;
+        // Shimmering warm champagne, pearl-white & soft rose-gold starlight dewdrops
+        if ((i + k) % 3 === 0) {
+          colors[idx3] = 1.0;
+          colors[idx3 + 1] = 0.92;
+          colors[idx3 + 2] = 0.66;
+        } else if ((i + k) % 3 === 1) {
+          colors[idx3] = 1.0;
+          colors[idx3 + 1] = 0.96;
+          colors[idx3 + 2] = 0.98;
+        } else {
+          colors[idx3] = 1.0;
+          colors[idx3 + 1] = 0.86;
+          colors[idx3 + 2] = 0.92;
+        }
       }
     }
 
@@ -329,14 +342,11 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
       cacheKeySuffix: "glb-v5-cloud-garlands",
     });
 
-    const rbMat = new THREE.MeshPhysicalMaterial({
+    const rbMat = new THREE.MeshStandardMaterial({
       map: pleatedSilkMap,
       color: "#fdf6f8",
       roughness: 0.34,
       metalness: 0.0,
-      sheen: 0.6,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color("#fffcf5"),
       transparent: true,
       opacity: 0.72,
       side: THREE.DoubleSide,

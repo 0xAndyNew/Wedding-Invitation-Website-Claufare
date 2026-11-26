@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   Box,
   ChevronDown,
+  ChevronUp,
   Compass,
   Gift,
   HeartHandshake,
+  MapPin,
   Moon,
   Pause,
   Play,
@@ -103,132 +105,19 @@ export function VideoTourHud() {
     <>
       {/* TOP BAR (No costly backdrop-blur over live WebGL framebuffer!) */}
       <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5">
-        {/* Couple Brand Pill + Collapsible Tour Dropdown */}
-        <div ref={menuContainerRef} className="pointer-events-auto relative">
-          <div className="flex items-center gap-2 rounded-2xl border border-sky-200 bg-white/95 px-2.5 py-2 shadow-sm sm:gap-2.5 sm:px-3.5 sm:py-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                playClickChime(soundEnabled);
-                togglePlayPause();
-              }}
-              aria-label={tourMode === "playing" ? "Tạm dừng Video 3D" : "Phát tiếp Video 3D"}
-              title={tourMode === "playing" ? "Tạm dừng Video 3D" : "Phát tiếp Video 3D"}
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#1e3a5f] text-white shadow-sm transition hover:bg-sky-800 sm:h-9 sm:w-9"
-            >
-              {tourMode === "playing" ? (
-                <Pause className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
-              ) : (
-                <Play className="h-3.5 w-3.5 translate-x-0.5 fill-current sm:h-4 sm:w-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playClickChime(soundEnabled);
-                setIsMenuOpen((prev) => !prev);
-              }}
-              aria-expanded={isMenuOpen}
-              aria-haspopup="menu"
-              title="Mở menu chọn khu vực & tiến trình tour"
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-1 py-0.5 text-left transition hover:bg-sky-50/80"
-            >
-              <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-100 font-serif text-xs font-bold italic text-[#1e3a5f] sm:flex">
-                {WEDDING_INFO.monogram}
-              </div>
-              <div>
-                <div className="text-xs font-bold text-[#1e3a5f] sm:text-sm">
-                  {WEDDING_INFO.groomName} &amp; {WEDDING_INFO.brideName}
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-sky-700">
-                  <span>Đang ở:</span>
-                  <strong className="max-w-[140px] truncate sm:max-w-[190px]">
-                    {currentStationMeta.label}
-                  </strong>
-                </div>
-              </div>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-sky-600 transition-transform duration-200 ${
-                  isMenuOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
+        {/* Couple Brand Pill */}
+        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-sky-200 bg-white/95 px-4 py-2.5 shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-100 font-serif text-sm font-bold italic text-[#1e3a5f]">
+            {WEDDING_INFO.monogram}
           </div>
-
-          {isMenuOpen && (
-            <div
-              role="menu"
-              className="absolute top-full left-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-sky-200 bg-white/95 p-3 shadow-[0_12px_36px_rgba(30,58,95,0.16)]"
-            >
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold tracking-wide text-sky-700 uppercase">
-                  Chuyển nhanh khu vực
-                </span>
-                <span className="text-[11px] font-medium text-slate-500">
-                  {tourMode === "playing" ? "Đang dẫn tour" : "Đang tạm dừng"}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                {STATIONS.map((st) => {
-                  const isCurrent = activeStation === st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        playClickChime(soundEnabled);
-                        jumpToStation(st.id);
-                        setIsMenuOpen(false);
-                      }}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                        isCurrent
-                          ? "bg-[#1e3a5f] text-white shadow-sm"
-                          : "bg-sky-50/70 text-[#1e3a5f] hover:bg-sky-100"
-                      }`}
-                    >
-                      <span>{st.label}</span>
-                      {isCurrent && (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-sky-300" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Compact Timeline Scrubber */}
-              <div className="mt-3 border-t border-sky-100 pt-2.5">
-                <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-600">
-                  <span>Tiến trình tham quan</span>
-                  <span ref={percentTextRef} className="font-semibold text-sky-800">
-                    {Math.round(initialPermille / 10)}%
-                  </span>
-                </div>
-                <input
-                  ref={rangeInputRef}
-                  type="range"
-                  min={0}
-                  max={1000}
-                  defaultValue={initialPermille}
-                  onPointerDown={() => {
-                    isScrubbingRef.current = true;
-                  }}
-                  onPointerUp={() => {
-                    isScrubbingRef.current = false;
-                  }}
-                  onChange={(e) => scrubToProgress(Number(e.target.value) / 1000, true)}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-sky-100 accent-[#1e3a5f]"
-                />
-              </div>
-
-              {/* Controls Hint */}
-              <p className="mt-2.5 border-t border-sky-100 pt-2 text-[11px] leading-relaxed text-slate-500">
-                🖱️ Lăn chuột: Tiến/lùi • Kéo trái: Xoay 360° • Kéo phải: Tiến/lùi &amp; rẽ lái • WASD: Đi 4 hướng
-              </p>
+          <div>
+            <div className="text-xs font-bold text-[#1e3a5f] sm:text-sm">
+              {WEDDING_INFO.groomName} &amp; {WEDDING_INFO.brideName}
             </div>
-          )}
+            <div className="text-[11px] text-sky-700">
+              Đang ở: <strong>{currentStationMeta.label}</strong>
+            </div>
+          </div>
         </div>
 
         {/* Dynamic Hover Prompt Pill */}
@@ -326,6 +215,141 @@ export function VideoTourHud() {
           </button>
         </div>
       </header>
+
+      {/* BOTTOM-LEFT COLLAPSIBLE TOUR AREA MENU (Minimized by default) */}
+      <div
+        ref={menuContainerRef}
+        className="fixed bottom-3 left-3 z-20 flex flex-col items-start sm:bottom-5 sm:left-5"
+      >
+        {isMenuOpen && (
+          <div
+            role="menu"
+            className="mb-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-sky-200 bg-white/95 p-3 shadow-[0_12px_36px_rgba(30,58,95,0.16)]"
+          >
+            <div className="mb-2 flex items-center justify-between px-1">
+              <div>
+                <div className="text-[11px] font-bold tracking-wide text-sky-700 uppercase">
+                  Khu vực tham quan
+                </div>
+                <div className="text-[10px] font-medium text-slate-500">
+                  {tourMode === "playing" ? "Đang dẫn tour 3D" : "Đang tạm dừng"}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClickChime(soundEnabled);
+                  setIsMenuOpen(false);
+                }}
+                title="Thu nhỏ menu"
+                aria-label="Thu nhỏ menu"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-[#1e3a5f] transition hover:bg-sky-100"
+              >
+                <span>Thu nhỏ</span>
+                <ChevronDown className="h-3.5 w-3.5 text-sky-600" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              {STATIONS.map((st) => {
+                const isCurrent = activeStation === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      playClickChime(soundEnabled);
+                      jumpToStation(st.id);
+                      setIsMenuOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                      isCurrent
+                        ? "bg-[#1e3a5f] text-white shadow-sm"
+                        : "bg-sky-50/70 text-[#1e3a5f] hover:bg-sky-100"
+                    }`}
+                  >
+                    <span>{st.label}</span>
+                    {isCurrent && (
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-sky-300" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Compact Timeline Scrubber */}
+            <div className="mt-3 border-t border-sky-100 pt-2.5">
+              <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-600">
+                <span>Tiến trình tham quan</span>
+                <span ref={percentTextRef} className="font-semibold text-sky-800">
+                  {Math.round(initialPermille / 10)}%
+                </span>
+              </div>
+              <input
+                ref={rangeInputRef}
+                type="range"
+                min={0}
+                max={1000}
+                defaultValue={initialPermille}
+                onPointerDown={() => {
+                  isScrubbingRef.current = true;
+                }}
+                onPointerUp={() => {
+                  isScrubbingRef.current = false;
+                }}
+                onChange={(e) => scrubToProgress(Number(e.target.value) / 1000, true)}
+                className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-sky-100 accent-[#1e3a5f]"
+              />
+            </div>
+
+            {/* Controls Hint */}
+            <p className="mt-2.5 border-t border-sky-100 pt-2 text-[11px] leading-relaxed text-slate-500">
+              🖱️ Lăn chuột: Tiến/lùi • Kéo trái: Xoay 360° • Kéo phải: Tiến/lùi &amp; rẽ lái • WASD: Đi 4 hướng
+            </p>
+          </div>
+        )}
+
+        {/* Minimized Corner Pill: Play/Pause + Khu vực ▲ */}
+        <div className="flex items-center gap-1.5 rounded-full border border-sky-200 bg-white/95 p-1.5 pr-3 shadow-[0_8px_24px_rgba(30,58,95,0.14)]">
+          <button
+            type="button"
+            onClick={() => {
+              playClickChime(soundEnabled);
+              togglePlayPause();
+            }}
+            aria-label={tourMode === "playing" ? "Tạm dừng Video 3D" : "Phát tiếp Video 3D"}
+            title={tourMode === "playing" ? "Tạm dừng Video 3D" : "Phát tiếp Video 3D"}
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#1e3a5f] text-white shadow-sm transition hover:bg-sky-800 sm:h-9 sm:w-9"
+          >
+            {tourMode === "playing" ? (
+              <Pause className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
+            ) : (
+              <Play className="h-3.5 w-3.5 translate-x-0.5 fill-current sm:h-4 sm:w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playClickChime(soundEnabled);
+              setIsMenuOpen((prev) => !prev);
+            }}
+            aria-expanded={isMenuOpen}
+            aria-haspopup="menu"
+            title={isMenuOpen ? "Thu nhỏ menu khu vực" : "Mở menu chọn khu vực tham quan"}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-semibold text-[#1e3a5f] transition hover:bg-sky-50"
+          >
+            <MapPin className="h-3.5 w-3.5 text-sky-600" />
+            <span>Khu vực</span>
+            <ChevronUp
+              className={`h-3.5 w-3.5 text-sky-600 transition-transform duration-200 ${
+                isMenuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </div>
+      </div>
     </>
   );
 }

@@ -47,6 +47,8 @@ export function resetCameraLookAngle() {
 }
 
 export function stationFromProgress(p: number): StationId {
+  if (liveTourState.freeRoamActive && liveTourState.freeTargetPos[2] > 64.5) return "courtyard";
+  if (p <= 0.01 && liveTourState.targetProgress <= 0.01) return "courtyard";
   if (p < 0.16) return "garden";
   if (p < 0.33) return "entrance";
   if (p < 0.63) return "banquet";
@@ -145,7 +147,29 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   jumpToStation: (stationId) => {
     const found = STATIONS.find((s) => s.id === stationId);
     if (!found) return;
+
+    if (stationId === "courtyard") {
+      liveTourState.freeRoamActive = true;
+      liveTourState.manualFocusActive = false;
+      liveTourState.freeTargetPos = [0, 0.62, 83.0];
+      liveTourState.freeBaseTheta = Math.PI;
+      liveTourState.freeBasePhi = Math.PI / 2;
+      liveTourState.yawOffset = 0;
+      liveTourState.targetYawOffset = 0;
+      liveTourState.pitchOffset = 0;
+      liveTourState.targetPitchOffset = 0;
+      liveTourState.progress = 0;
+      liveTourState.targetProgress = 0;
+      set({
+        activeStation: "courtyard",
+        activeModal: null,
+        tourMode: "paused",
+      });
+      return;
+    }
+
     const targetMap: Record<StationId, number> = {
+      courtyard: 0.0,
       garden: 0.02,
       entrance: 0.24,
       banquet: 0.48,

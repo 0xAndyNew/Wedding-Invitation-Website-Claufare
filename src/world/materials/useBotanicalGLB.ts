@@ -6,9 +6,9 @@ import * as THREE from "three";
 
 const TREE_A_GLB = "/models/blossom-tree-a.glb?v=11";
 const TREE_B_GLB = "/models/blossom-tree-b.glb?v=11";
-const CLUMP_A_GLB = "/models/floral-clump-a.glb?v=9";
-const CLUMP_B_GLB = "/models/floral-clump-b.glb?v=9";
-const CEILING_CLOUD_GLB = "/models/ceiling-floral-cloud.glb?v=9";
+const CLUMP_A_GLB = "/models/floral-clump-a.glb?v=12";
+const CLUMP_B_GLB = "/models/floral-clump-b.glb?v=12";
+const CEILING_CLOUD_GLB = "/models/ceiling-floral-cloud.glb?v=10";
 
 export interface ExtractedGLBMesh {
   geometry: THREE.BufferGeometry;

@@ -90,7 +90,6 @@ export function AisleZone({ wireframe }: ZoneProps) {
 
     LOVE_STORY_MILESTONES.forEach((m, idx) => {
       const [mx, , mz] = m.position;
-      bList.push({ x: mx, y: 2.38, z: mz, s: 0.34, ry: idx });
       bList.push({ x: mx, y: 0.38, z: mz, s: 0.52, ry: idx + 1.2 });
     });
 
@@ -193,7 +192,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fff6df"
           emissive="#ffcf6e"
           emissiveIntensity={1.05}
@@ -224,15 +223,12 @@ export function AisleZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffdf8"
           transparent
           opacity={0.32}
           roughness={0.03}
           metalness={0.0}
-          ior={1.52}
-          clearcoat={1.0}
-          specularIntensity={1.0}
           envMapIntensity={1.75}
           side={THREE.DoubleSide}
           depthWrite={false}

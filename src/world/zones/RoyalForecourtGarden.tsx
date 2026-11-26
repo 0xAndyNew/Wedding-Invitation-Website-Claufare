@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
+import { GardenButterflies } from "@/world/effects/GardenButterflies";
 import { EuropeanRoyalFountain } from "@/world/fountain/EuropeanRoyalFountain";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import {
@@ -293,31 +294,38 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     const bqList: FloralPlacement[] = [];
     const grassObsList: MeadowGrassObstacle[] = [];
 
-    // 1. 6 Lush Balanced Rose Parterre Gardens (13 gracefully staggered airy rose bushes per bed:
-    //    rich fullness across foreground, heart & corners while still preserving flowing 3D green meadow grass between bushes!)
+    // 1. 6 Royal Parterre Gardens with Cleanly Separated Rose Drifts & Hydrangea Drifts
+    //    (each bed is partitioned into 4 distinct botanical quadrants: 2 pure Rose patches + 2 pure Hydrangea patches
+    //     arranged in an alternating checkerboard so every flower type reads unmistakably at a glance!)
     const bedOffsets: [number, number, number][] = [
-      // Back tier — 4 spaced rose clusters framing the rear lawn
-      [-3.15, -2.35, 1.14],
-      [-1.05, -2.55, 1.2],
-      [1.25, -2.4, 1.16],
-      [3.2, -2.15, 1.12],
-      // Mid-heart tier — 5 taller lush focal rose islands with natural meadow breathing gaps
-      [-2.95, -0.35, 1.22],
-      [-1.15, -0.55, 1.3],
-      [0.85, -0.25, 1.28],
-      [2.95, -0.15, 1.2],
-      [-0.1, 0.95, 1.26],
-      // Foreground tier — 4 welcoming corner & front-edge rose clusters (no bare front meadow void!)
-      [-3.1, 1.95, 1.1],
-      [-1.35, 2.35, 1.16],
-      [1.35, 2.25, 1.15],
-      [3.05, 1.9, 1.08],
+      // Lush central floral heart (5 tall layered hero clusters, cleanly offset from quadrant dividers)
+      [-1.15, -0.58, 1.32],
+      [1.02, -0.52, 1.32],
+      [-0.65, 0.62, 1.28],
+      [-0.68, -1.52, 1.24],
+      [0.72, 1.38, 1.24],
+      // Sweeping mid-tier drifts radiating outward into distinct Rose vs Hydrangea mounds (8 clusters)
+      [-2.45, -1.25, 1.22],
+      [-2.75, 0.45, 1.2],
+      [-2.15, 1.48, 1.18],
+      [2.35, -1.15, 1.22],
+      [2.75, 0.48, 1.2],
+      [2.1, 1.55, 1.18],
+      [-1.55, -2.45, 1.16],
+      [1.45, -2.35, 1.16],
+      // Welcoming border & corner clusters framing the meadow margins (6 clusters)
+      [-3.35, -2.35, 1.08],
+      [3.3, -2.15, 1.08],
+      [-3.25, 2.15, 1.06],
+      [-1.18, 2.52, 1.14],
+      [1.28, 2.48, 1.12],
+      [3.2, 2.1, 1.06],
     ];
     PARTERRE_BEDS.forEach(([bx, bz], bedIdx) => {
       const flip = bedIdx % 2 === 0 ? 1 : -1;
       bedOffsets.forEach(([ox, oz, scale], k) => {
-        const jx = Math.sin(bedIdx * 7.3 + k * 2.9) * 0.22;
-        const jz = Math.cos(bedIdx * 5.1 + k * 3.7) * 0.2;
+        const jx = Math.sin(bedIdx * 7.3 + k * 2.9) * 0.16;
+        const jz = Math.cos(bedIdx * 5.1 + k * 3.7) * 0.15;
         let wx = bx + ox * flip + jx;
         let wz = bz + oz + jz;
         // Gently nudge away if a bush falls right on top of a parterre tree trunk collar
@@ -334,7 +342,17 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         // Keep nudged bushes neatly inside the 8.8m x 7.6m inner lawn
         wx = THREE.MathUtils.clamp(wx, bx - 3.65, bx + 3.65);
         wz = THREE.MathUtils.clamp(wz, bz - 3.05, bz + 3.05);
-        // Anchor rose stems snugly inside the meadow turf (y = 0.288) so tall stems & buds rise cleanly above grass
+        // Clean quadrant checkerboard per bed: 2 pure Rose drifts alternating with 2 pure Hydrangea drifts!
+        const sameQuadSign = (ox >= 0) === (oz >= 0);
+        const variant: "rose" | "hydrangea" =
+          bedIdx % 2 === 0
+            ? sameQuadSign
+              ? "rose"
+              : "hydrangea"
+            : sameQuadSign
+              ? "hydrangea"
+              : "rose";
+        // Anchor stems snugly inside the meadow turf (y = 0.288) so blooms rise cleanly above grass
         const yOff = 0.288 + scale * 0.31;
         bqList.push({
           x: wx,
@@ -342,6 +360,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           z: wz,
           s: scale,
           ry: bedIdx * 1.9 + k * 1.37,
+          variant,
         });
         grassObsList.push({ x: wx, z: wz, radius: scale * 0.56 });
       });
@@ -742,6 +761,14 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       {/* PBR Lit & Shadow-Casting Garden Flower Beds, Fountain Rim & Staircase Cascades */}
       <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows />
 
+      {/* Animated Multi-Color 3D Butterflies fluttering gracefully around all 6 Parterre Rose Gardens */}
+      <GardenButterflies
+        beds={PARTERRE_BEDS}
+        baseY={LOWER_PLAZA_Y + 0.288}
+        qualityTier={qualityTier}
+        wireframe={wireframe}
+      />
+
       {/* 3D Natural Wild Meadow Grass Blades (15-22cm, GPU breeze & backlit sunlight) across all 6 Parterre Beds */}
       <instancedMesh
         key={`meadow-grass-${meadowGrassData.count}`}
@@ -762,25 +789,25 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         raycast={NOOP_RAYCAST}
       />
 
-      {/* LOD0: Hybrid AAA Full-Bloom Sakura Trees (1K Bark + Volumetric Sakura Cloud + Individual 3D Flowers/Stamens + 3D Spring Leaves) */}
+      {/* LOD0: Hybrid AAA Full-Bloom Sakura Trees (Wood + Volumetric Cloud cast full canopy shadow; 65K flower petals skip shadow pass) */}
       <instancedMesh ref={treeWoodA0Ref} args={[treeVarA.wood.geometry, barkMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeCloudA0Ref} args={[treeVarA.cloud.geometry, treeCloudMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeCanopyA0Ref} args={[treeVarA.canopy.geometry, treeCanopyMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeLeavesA0Ref} args={[treeVarA.leaves.geometry, treeLeafMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeCanopyA0Ref} args={[treeVarA.canopy.geometry, treeCanopyMat, treeListA.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeLeavesA0Ref} args={[treeVarA.leaves.geometry, treeLeafMat, treeListA.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeWoodB0Ref} args={[treeVarB.wood.geometry, barkMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeCloudB0Ref} args={[treeVarB.cloud.geometry, treeCloudMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeCanopyB0Ref} args={[treeVarB.canopy.geometry, treeCanopyMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeLeavesB0Ref} args={[treeVarB.leaves.geometry, treeLeafMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeCanopyB0Ref} args={[treeVarB.canopy.geometry, treeCanopyMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeLeavesB0Ref} args={[treeVarB.leaves.geometry, treeLeafMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
 
       {/* LOD1: Distance & Mobile Optimized Hybrid Full-Bloom Sakura Trees (Seamless Lush Silhouette & Wind Sync) */}
       <instancedMesh ref={treeWoodA1Ref} args={[treeVarA.woodLod1.geometry, barkMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeCloudA1Ref} args={[treeVarA.cloudLod1.geometry, treeCloudMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeCanopyA1Ref} args={[treeVarA.canopyLod1.geometry, treeCanopyMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeLeavesA1Ref} args={[treeVarA.leavesLod1.geometry, treeLeafMat, treeListA.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeCanopyA1Ref} args={[treeVarA.canopyLod1.geometry, treeCanopyMat, treeListA.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeLeavesA1Ref} args={[treeVarA.leavesLod1.geometry, treeLeafMat, treeListA.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeWoodB1Ref} args={[treeVarB.woodLod1.geometry, barkMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeCloudB1Ref} args={[treeVarB.cloudLod1.geometry, treeCloudMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeCanopyB1Ref} args={[treeVarB.canopyLod1.geometry, treeCanopyMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
-      <instancedMesh ref={treeLeavesB1Ref} args={[treeVarB.leavesLod1.geometry, treeLeafMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeCanopyB1Ref} args={[treeVarB.canopyLod1.geometry, treeCanopyMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
+      <instancedMesh ref={treeLeavesB1Ref} args={[treeVarB.leavesLod1.geometry, treeLeafMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
 
       {/* Classical Molded Carrara Marble Tree Planter Curbs & Loamy Soil Mounds (8 Plaza Trees + 6 Parterre Tree Collars) */}
       <instancedMesh
@@ -791,7 +818,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={carraraMarbleMap}
           normalMap={carraraNormalMap}
           normalScale={[0.32, 0.32]}
@@ -800,8 +827,6 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           aoMapIntensity={0.65}
           color="#f4f0e9"
           roughness={0.95}
-          clearcoat={0.28}
-          clearcoatRoughness={0.26}
           envMapIntensity={0.85}
           wireframe={wireframe}
         />
@@ -933,7 +958,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
             <group key={sIdx}>
               <mesh position={[0, LOWER_PLAZA_Y + boxH / 2, zCenter]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
                 <boxGeometry args={[9.6, boxH, stepDepth + 0.04]} />
-                <meshPhysicalMaterial
+                <meshStandardMaterial
                   map={carraraMarbleMap}
                   normalMap={carraraNormalMap}
                   normalScale={[0.32, 0.32]}
@@ -942,8 +967,6 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
                   aoMapIntensity={0.6}
                   color="#f5f8fc"
                   roughness={0.95}
-                  clearcoat={0.55}
-                  clearcoatRoughness={0.14}
                   wireframe={wireframe}
                 />
               </mesh>
@@ -1025,7 +1048,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       <group position={[0, LOWER_PLAZA_Y, 0]}>
         <mesh rotation-x={-Math.PI / 2} position={[0, 0, 71.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[78, 54]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             map={carraraMarbleMap}
             normalMap={carraraNormalMap}
             normalScale={[0.42, 0.42]}
@@ -1034,8 +1057,6 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
             aoMapIntensity={0.7}
             color="#eef3f8"
             roughness={1.05}
-            clearcoat={0.4}
-            clearcoatRoughness={0.18}
             envMapIntensity={0.88}
             wireframe={wireframe}
           />
@@ -1043,15 +1064,13 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
 
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 68.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[9.6, 36]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             map={carraraTileRunnerMap}
             normalMap={carraraRunnerNormalMap}
             normalScale={[0.25, 0.25]}
             roughnessMap={carraraRunnerRoughnessMap}
             color="#f4f8fc"
             roughness={0.85}
-            clearcoat={0.72}
-            clearcoatRoughness={0.1}
             envMapIntensity={1.05}
             wireframe={wireframe}
           />

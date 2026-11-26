@@ -362,7 +362,7 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
   // Crisp bright daylight-clear architectural glass for the 12 Arched French Gallery Windows
   const galleryGlassMat = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: "#fffdf8",
         emissive: "#fff8eb",
         emissiveIntensity: 0.18,
@@ -370,11 +370,6 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
         roughness: 0.03,
         transparent: true,
         opacity: 0.2,
-        ior: 1.52,
-        reflectivity: 0.95,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.02,
-        specularIntensity: 1.0,
         envMapIntensity: 1.65,
         depthWrite: false,
       }),
@@ -427,7 +422,7 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
       {/* Indoor Ballroom + Upper Entrance Terrace Warm Cream Italian Calacatta Marble Floor */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, -1.25]} receiveShadow raycast={NOOP_RAYCAST}>
         <planeGeometry args={[56, 91.5, 1, 1]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={carraraMarbleMap}
           normalMap={carraraNormalMap}
           normalScale={[0.28, 0.28]}
@@ -437,8 +432,6 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
           color="#faf6ee"
           roughness={0.46}
           metalness={0.03}
-          clearcoat={0.82}
-          clearcoatRoughness={0.09}
           envMapIntensity={1.2}
           wireframe={wireframe}
         />
@@ -450,8 +443,8 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
         {qualityTier === "high" && !wireframe ? (
           <MeshReflectorMaterial
             mirror={0.46}
-            blur={[260, 90]}
-            resolution={512}
+            blur={[200, 70]}
+            resolution={256}
             mixBlur={0.86}
             mixStrength={0.62}
             mixContrast={1.04}
@@ -467,7 +460,7 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             metalness={0.06}
           />
         ) : (
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             map={carraraTileRunnerMap}
             normalMap={carraraRunnerNormalMap}
             normalScale={[0.14, 0.14]}
@@ -477,9 +470,6 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             color="#faf6ee"
             roughness={0.18}
             metalness={0.05}
-            reflectivity={0.95}
-            clearcoat={1.0}
-            clearcoatRoughness={0.03}
             envMapIntensity={1.65}
             wireframe={wireframe}
           />
@@ -494,12 +484,10 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             {/* Dark antique bronze-onyx band matching the luxury runway border */}
             <mesh rotation-x={-Math.PI / 2} position={[x, 0.013, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
               <planeGeometry args={[0.2, 86]} />
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#2e2418"
                 roughness={0.18}
                 metalness={0.62}
-                clearcoat={0.9}
-                clearcoatRoughness={0.08}
                 envMapIntensity={1.5}
               />
             </mesh>

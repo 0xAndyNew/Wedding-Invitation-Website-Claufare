@@ -142,32 +142,22 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
     });
 
     // Single-pass Architectural Glass: deep chateau interior tint + crisp sky/cloud Fresnel reflections
-    const palaceGlass = new THREE.MeshPhysicalMaterial({
+    const palaceGlass = new THREE.MeshStandardMaterial({
       color: "#2b4b6e",
       metalness: 0.08,
       roughness: 0.025,
       transparent: true,
       opacity: 0.82,
-      ior: 1.52,
-      reflectivity: 0.98,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      specularIntensity: 1.0,
       envMapIntensity: 2.05,
     });
 
     // Clear Clerestory Dome Glass for the high Imperial Cupola Tambour (sky & sun visible through!)
-    const domeClerestoryGlass = new THREE.MeshPhysicalMaterial({
+    const domeClerestoryGlass = new THREE.MeshStandardMaterial({
       color: "#d8eeff",
       metalness: 0.04,
       roughness: 0.03,
       transparent: true,
       opacity: 0.32,
-      ior: 1.52,
-      reflectivity: 0.95,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.025,
-      specularIntensity: 1.0,
       envMapIntensity: 1.85,
       depthWrite: false,
     });
@@ -435,12 +425,11 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
             <group position={[0, 4.15, 1.18]}>
               <mesh castShadow raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.24, 0.16, 0.56, 6]} />
-                <meshPhysicalMaterial
+                <meshStandardMaterial
                   color="#fff5d6"
                   emissive="#ffdf9a"
                   emissiveIntensity={1.25}
                   roughness={0.12}
-                  clearcoat={1}
                 />
               </mesh>
               <mesh position={[0, 0.36, 0]} castShadow raycast={NOOP_RAYCAST}>

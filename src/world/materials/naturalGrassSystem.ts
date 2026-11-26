@@ -98,7 +98,7 @@ function createPeriodicValueNoise(seed: number) {
 export function getNaturalMeadowTurfPBR(): MeadowTurfPBRSuite {
   if (cachedTurfPBR) return cachedTurfPBR;
 
-  const size = 512;
+  const size = 256;
   const colCanvas = document.createElement("canvas");
   colCanvas.width = size;
   colCanvas.height = size;
@@ -218,17 +218,17 @@ export function getNaturalMeadowTurfPBR(): MeadowTurfPBRSuite {
     }
   };
 
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 1400; i++) {
     const x0 = rand() * size;
     const y0 = rand() * size;
     const ang = rand() * Math.PI * 2;
-    const len = 6 + rand() * 14;
-    const bend = (rand() - 0.5) * 6;
+    const len = 3 + rand() * 7;
+    const bend = (rand() - 0.5) * 3;
     const x1 = x0 + Math.cos(ang) * len;
     const y1 = y0 + Math.sin(ang) * len;
     const cx = (x0 + x1) * 0.5 - Math.sin(ang) * bend;
     const cy = (y0 + y1) * 0.5 + Math.cos(ang) * bend;
-    const lw = 0.8 + rand() * 1.4;
+    const lw = 0.5 + rand() * 0.9;
 
     colCtx.strokeStyle = strokeColors[Math.floor(rand() * strokeColors.length)];
     colCtx.lineWidth = lw;

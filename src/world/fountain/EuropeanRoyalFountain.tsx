@@ -180,7 +180,7 @@ export function EuropeanRoyalFountain({
     });
 
     // Crisp pure white marble for 3D sculptural reliefs (pilasters, swags, volutes, acanthus, bead rings)
-    const pureMarbleSculpt = new THREE.MeshPhysicalMaterial({
+    const pureMarbleSculpt = new THREE.MeshStandardMaterial({
       map: carraraMarbleMap,
       normalMap: carraraNormalMap,
       normalScale: new THREE.Vector2(0.32, 0.32),
@@ -188,13 +188,11 @@ export function EuropeanRoyalFountain({
       color: "#fbfdff",
       roughness: 0.42,
       metalness: 0.02,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.14,
       envMapIntensity: 1.05,
     });
 
     // Wet polished pure-white marble with deep Acanthus / Scallop / Egg-and-Dart bas-relief for the 3-tier tower
-    const tierCarvedWetMarble = new THREE.MeshPhysicalMaterial({
+    const tierCarvedWetMarble = new THREE.MeshStandardMaterial({
       map: tierReliefMap,
       normalMap: tierReliefNormalMap,
       normalScale: new THREE.Vector2(1.22, 1.22),
@@ -202,8 +200,6 @@ export function EuropeanRoyalFountain({
       color: "#f6faff",
       roughness: 0.34,
       metalness: 0.02,
-      clearcoat: 0.88,
-      clearcoatRoughness: 0.09,
       envMapIntensity: 1.16,
     });
 

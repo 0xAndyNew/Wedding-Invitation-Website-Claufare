@@ -150,7 +150,7 @@ export function getPlanterSoilHeightAtRadius(r: number): number {
 export function getGardenSoilPBR(): GardenSoilPBRSuite {
   if (cachedSoilPBR) return cachedSoilPBR;
 
-  const size = 512;
+  const size = 256;
   const colCanvas = document.createElement("canvas");
   colCanvas.width = size;
   colCanvas.height = size;
@@ -270,11 +270,11 @@ export function getGardenSoilPBR(): GardenSoilPBRSuite {
     "rgba(64, 78, 38, 0.28)", // faint natural moss fleck
   ];
 
-  for (let i = 0; i < 950; i++) {
+  for (let i = 0; i < 350; i++) {
     const cx = rand() * size;
     const cy = rand() * size;
-    const rx = 1.6 + rand() * 5.2;
-    const ry = 0.9 + rand() * 2.4;
+    const rx = 0.9 + rand() * 2.6;
+    const ry = 0.5 + rand() * 1.3;
     const rot = rand() * Math.PI;
     colCtx.fillStyle = mulchColors[Math.floor(rand() * mulchColors.length)];
     drawWrappedOval(colCtx, cx, cy, rx, ry, rot);

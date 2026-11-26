@@ -421,15 +421,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={pleatedSilkMap}
           normalMap={pleatedSilkNormalMap}
           normalScale={[0.42, 0.42]}
           color="#faf6ee"
           roughness={0.5}
-          sheen={0.45}
-          sheenRoughness={0.5}
-          sheenColor="#fffcf5"
           wireframe={wireframe}
         />
       </instancedMesh>
@@ -441,12 +438,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#f7fafc"
           roughness={0.04}
           metalness={0.0}
-          ior={1.52}
-          clearcoat={1}
           envMapIntensity={1.5}
           transparent
           opacity={0.76}
@@ -459,12 +454,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffdf8"
           roughness={0.04}
           metalness={0.05}
-          ior={1.56}
-          clearcoat={1}
           envMapIntensity={1.85}
           transparent
           opacity={0.62}
@@ -510,14 +503,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={pleatedSilkMap}
           normalMap={pleatedSilkNormalMap}
           normalScale={[0.28, 0.28]}
           color="#f6f1e6"
           roughness={0.46}
-          sheen={0.42}
-          sheenColor="#fffcf5"
           wireframe={wireframe}
         />
       </instancedMesh>
@@ -543,13 +534,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#faf6ee"
           roughness={0.36}
           metalness={0.0}
-          sheen={0.68}
-          sheenRoughness={0.44}
-          sheenColor="#ffffff"
         />
       </instancedMesh>
 
@@ -575,7 +563,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial color="#f3ece0" roughness={0.54} sheen={0.45} sheenColor="#fffcf5" />
+        <meshStandardMaterial color="#f3ece0" roughness={0.54} />
       </instancedMesh>
       <instancedMesh
         ref={gobletInstRef}
@@ -583,13 +571,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffdf8"
           roughness={0.03}
           metalness={0.0}
-          ior={1.54}
-          clearcoat={1.0}
-          specularIntensity={1.0}
           envMapIntensity={1.7}
           transparent
           opacity={0.5}
@@ -602,7 +587,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial color="#faf7f0" roughness={0.12} clearcoat={0.92} clearcoatRoughness={0.06} />
+        <meshStandardMaterial color="#faf7f0" roughness={0.12} />
       </instancedMesh>
 
       {FEAST_COURSES.map((course, cIdx) => (
@@ -642,17 +627,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#fffcf5"
           metalness={0.06}
           roughness={0.03}
           transparent
           opacity={0.34}
-          ior={1.56}
-          reflectivity={0.98}
-          clearcoat={1.0}
-          clearcoatRoughness={0.02}
-          specularIntensity={1.0}
           envMapIntensity={1.9}
           depthWrite={false}
           wireframe={wireframe}
@@ -689,14 +669,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
               </mesh>
               <mesh position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 20, 1, true]} />
-                <meshPhysicalMaterial
+                <meshStandardMaterial
                   color={tIdx % 2 === 0 ? "#fffaf0" : "#fff5de"}
                   emissive="#ffdf94"
                   emissiveIntensity={0.46}
                   roughness={0.04}
                   metalness={0.0}
-                  ior={1.58}
-                  clearcoat={1.0}
                   envMapIntensity={1.9}
                   transparent
                   opacity={0.68}
@@ -708,13 +686,11 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           ))}
           <mesh position={[0, -1.04, 0]} raycast={NOOP_RAYCAST}>
             <octahedronGeometry args={[0.22, 0]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               color="#fffaf0"
               emissive="#ffe29c"
               emissiveIntensity={0.9}
               roughness={0.03}
-              ior={1.6}
-              clearcoat={1}
               envMapIntensity={2.1}
             />
           </mesh>
