@@ -279,6 +279,8 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         ref={trunkInstRef}
         args={[geo.trunk, undefined, BLOSSOM_TREES.length]}
         frustumCulled={false}
+        castShadow
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial color="#8b837a" roughness={0.78} wireframe={wireframe} />
@@ -287,6 +289,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         ref={branchInstRef}
         args={[geo.branch, undefined, branches.length]}
         frustumCulled={false}
+        castShadow
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial color="#7d756c" roughness={0.8} wireframe={wireframe} />
@@ -296,6 +299,8 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         ref={balusterInstRef}
         args={[geo.baluster, undefined, balusters.length]}
         frustumCulled={false}
+        castShadow
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial color="#ffffff" roughness={0.25} wireframe={wireframe} />
@@ -371,12 +376,12 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
 
       {/* Lower Royal Courtyard Plaza & 3-Tier Marble Water Fountain */}
       <group position={[0, LOWER_PLAZA_Y, 0]}>
-        <mesh rotation-x={-Math.PI / 2} position={[0, 0, 71.0]} raycast={NOOP_RAYCAST}>
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0, 71.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[78, 54]} />
           <meshStandardMaterial map={carraraMarbleMap} color="#eef6fd" roughness={0.28} wireframe={wireframe} />
         </mesh>
 
-        <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 68.0]} raycast={NOOP_RAYCAST}>
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 68.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[9.6, 36]} />
           <meshPhysicalMaterial
             map={carraraTileRunnerMap}
@@ -388,7 +393,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         </mesh>
 
         <group position={[0, 0, 68.5]}>
-          <mesh position={[0, 0.38, 0]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.38, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[6.2, 6.5, 0.76, 36]} />
             <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
           </mesh>

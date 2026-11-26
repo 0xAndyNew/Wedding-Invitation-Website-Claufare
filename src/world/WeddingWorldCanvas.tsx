@@ -21,20 +21,21 @@ export function WeddingWorldCanvas() {
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
 
   return (
-    <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#e4f3ff]">
+    <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#6eb6f8]">
       <Canvas
+        shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.35]}
-        camera={{ position: [0, 0.95, 61.5], fov: 56, near: 0.25, far: 245 }}
+        camera={{ position: [0, 0.95, 61.5], fov: 56, near: 0.25, far: 420 }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 0.94,
+          toneMappingExposure: 0.98,
         }}
       >
-        <color attach="background" args={["#d8ecfd"]} />
-        <fog attach="fog" args={["#e4f2fe", 115, 235]} />
+        <color attach="background" args={["#6eb6f8"]} />
+        <fog attach="fog" args={["#c7e5ff", 185, 380]} />
 
         <QualityScaler />
         <CameraRig />
