@@ -31,82 +31,186 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
 
   const {
     limestoneAshlarMap,
-    limestoneBumpMap,
+    limestoneNormalMap,
+    limestoneRoughnessMap,
+    limestoneAoMap,
     royalSlateRoofMap,
-    royalSlateBumpMap,
+    royalSlateNormalMap,
+    royalSlateRoughnessMap,
     carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    carraraAoMap,
+    metalRoughnessMap,
+    metalNormalMap,
+    extSideAlphaPlusX,
+    extSideAlphaMinusX,
     sparkleGlowMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const materials = useMemo(() => {
+  const { materials, sideBoxMaterials } = useMemo(() => {
     const wingStoneMap = limestoneAshlarMap.clone();
     wingStoneMap.needsUpdate = true;
     wingStoneMap.repeat.set(4, 3.2);
 
-    const wingBumpMap = limestoneBumpMap.clone();
-    wingBumpMap.needsUpdate = true;
-    wingBumpMap.repeat.set(4, 3.2);
+    const wingNormMap = limestoneNormalMap.clone();
+    wingNormMap.needsUpdate = true;
+    wingNormMap.repeat.set(4, 3.2);
+
+    const wingRoughMap = limestoneRoughnessMap.clone();
+    wingRoughMap.needsUpdate = true;
+    wingRoughMap.repeat.set(4, 3.2);
+
+    const wingAoMap = limestoneAoMap.clone();
+    wingAoMap.needsUpdate = true;
+    wingAoMap.repeat.set(4, 3.2);
 
     const sideStoneMap = limestoneAshlarMap.clone();
     sideStoneMap.needsUpdate = true;
     sideStoneMap.repeat.set(16, 3.2);
 
-    const sideBumpMap = limestoneBumpMap.clone();
-    sideBumpMap.needsUpdate = true;
-    sideBumpMap.repeat.set(16, 3.2);
+    const sideNormMap = limestoneNormalMap.clone();
+    sideNormMap.needsUpdate = true;
+    sideNormMap.repeat.set(16, 3.2);
+
+    const sideRoughMap = limestoneRoughnessMap.clone();
+    sideRoughMap.needsUpdate = true;
+    sideRoughMap.repeat.set(16, 3.2);
 
     const limestone = new THREE.MeshStandardMaterial({
       map: wingStoneMap,
-      bumpMap: wingBumpMap,
-      bumpScale: 0.035,
-      color: "#fbf6ee",
-      roughness: 0.56,
-      metalness: 0.04,
+      normalMap: wingNormMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: wingRoughMap,
+      aoMap: wingAoMap,
+      aoMapIntensity: 0.65,
+      color: "#f4f4f2",
+      roughness: 1.0,
+      metalness: 0.02,
     });
 
     const sideLimestone = new THREE.MeshStandardMaterial({
       map: sideStoneMap,
-      bumpMap: sideBumpMap,
-      bumpScale: 0.035,
-      color: "#faf4eb",
-      roughness: 0.58,
-      metalness: 0.04,
+      normalMap: sideNormMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: sideRoughMap,
+      color: "#f2f2f0",
+      roughness: 1.0,
+      metalness: 0.02,
     });
+
+    const sideLimestonePlusX = sideLimestone.clone();
+    sideLimestonePlusX.alphaMap = extSideAlphaPlusX;
+    sideLimestonePlusX.alphaTest = 0.5;
+
+    const sideLimestoneMinusX = sideLimestone.clone();
+    sideLimestoneMinusX.alphaMap = extSideAlphaMinusX;
+    sideLimestoneMinusX.alphaTest = 0.5;
 
     const carvedIvory = new THREE.MeshStandardMaterial({
       map: carraraMarbleMap,
-      color: "#fdfaf3",
-      roughness: 0.36,
-      metalness: 0.05,
+      normalMap: carraraNormalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: carraraRoughnessMap,
+      aoMap: carraraAoMap,
+      aoMapIntensity: 0.5,
+      color: "#f8f8f7",
+      roughness: 1.15,
+      metalness: 0.02,
     });
 
     const slateRoof = new THREE.MeshStandardMaterial({
       map: royalSlateRoofMap,
-      bumpMap: royalSlateBumpMap,
-      bumpScale: 0.04,
-      color: "#415d7e",
-      roughness: 0.42,
-      metalness: 0.18,
+      normalMap: royalSlateNormalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: royalSlateRoughnessMap,
+      color: "#3d5878",
+      roughness: 1.0,
+      metalness: 0.08,
+      envMapIntensity: 1.05,
     });
 
+    // True PBR Architectural Champagne / Royal Gold (metalness = 0.96, satin-brushed micro-roughness)
     const royalGold = new THREE.MeshStandardMaterial({
-      color: "#dfc07a",
-      roughness: 0.24,
-      metalness: 0.84,
+      color: "#e6c37a",
+      roughness: 0.95,
+      metalness: 0.96,
+      roughnessMap: metalRoughnessMap,
+      normalMap: metalNormalMap,
+      normalScale: new THREE.Vector2(0.3, 0.3),
+      envMapIntensity: 1.4,
     });
 
+    // Single-pass Architectural Glass: deep chateau interior tint + crisp sky/cloud Fresnel reflections
     const palaceGlass = new THREE.MeshPhysicalMaterial({
-      color: "#b8dcfb",
-      emissive: "#fff4d4",
-      emissiveIntensity: 0.16,
-      roughness: 0.08,
-      metalness: 0.22,
+      color: "#2b4b6e",
+      metalness: 0.08,
+      roughness: 0.025,
+      transparent: true,
+      opacity: 0.82,
+      ior: 1.52,
+      reflectivity: 0.98,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.02,
+      specularIntensity: 1.0,
+      envMapIntensity: 2.05,
     });
 
-    return { limestone, sideLimestone, carvedIvory, slateRoof, royalGold, palaceGlass };
-  }, [limestoneAshlarMap, limestoneBumpMap, royalSlateRoofMap, royalSlateBumpMap, carraraMarbleMap]);
+    // Clear Clerestory Dome Glass for the high Imperial Cupola Tambour (sky & sun visible through!)
+    const domeClerestoryGlass = new THREE.MeshPhysicalMaterial({
+      color: "#d8eeff",
+      metalness: 0.04,
+      roughness: 0.03,
+      transparent: true,
+      opacity: 0.32,
+      ior: 1.52,
+      reflectivity: 0.95,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.025,
+      specularIntensity: 1.0,
+      envMapIntensity: 1.85,
+      depthWrite: false,
+    });
+
+    return {
+      materials: {
+        limestone,
+        sideLimestone,
+        sideLimestonePlusX,
+        sideLimestoneMinusX,
+        carvedIvory,
+        slateRoof,
+        royalGold,
+        palaceGlass,
+        domeClerestoryGlass,
+      },
+      // BoxGeometry material groups: +X (0), -X (1), +Y (2), -Y (3), +Z (4), -Z (5)
+      sideBoxMaterials: [
+        sideLimestonePlusX,
+        sideLimestoneMinusX,
+        sideLimestone,
+        sideLimestone,
+        sideLimestone,
+        sideLimestone,
+      ],
+    };
+  }, [
+    limestoneAshlarMap,
+    limestoneNormalMap,
+    limestoneRoughnessMap,
+    limestoneAoMap,
+    royalSlateRoofMap,
+    royalSlateNormalMap,
+    royalSlateRoughnessMap,
+    carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    carraraAoMap,
+    metalRoughnessMap,
+    metalNormalMap,
+    extSideAlphaPlusX,
+    extSideAlphaMinusX,
+  ]);
 
   useEffect(() => {
     Object.values(materials).forEach((m) => {
@@ -115,26 +219,24 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
   }, [materials, wireframe]);
 
   const geometries = useMemo(() => {
-    // 1. Solid Carved Triumphal Arch Spandrel (15.4m wide, semicircular portal cut cleanly out!)
+    // 1. Clean Open French Triumphal Arch Spandrel (single continuous arch contour -> ZERO horizontal transom bar!)
     const spandrelShape = new THREE.Shape();
     spandrelShape.moveTo(-7.7, 5.4);
+    spandrelShape.lineTo(-7.35, 5.4);
+    spandrelShape.absellipse(0, 5.4, 7.35, 5.75, Math.PI, 0, true, 0);
     spandrelShape.lineTo(7.7, 5.4);
     spandrelShape.lineTo(7.7, 13.0);
     spandrelShape.lineTo(-7.7, 13.0);
     spandrelShape.closePath();
-
-    const archHole = new THREE.Path();
-    archHole.absellipse(0, 5.4, 7.35, 5.75, 0, Math.PI, false, 0);
-    archHole.lineTo(7.35, 5.4);
-    spandrelShape.holes.push(archHole);
 
     const triumphalSpandrel = new THREE.ExtrudeGeometry(spandrelShape, {
       depth: 1.55,
       bevelEnabled: true,
       bevelSegments: 2,
       steps: 1,
-      bevelSize: 0.05,
-      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelThickness: 0.04,
+      curveSegments: 36,
     });
     triumphalSpandrel.translate(0, 0, -0.775);
 
@@ -187,10 +289,6 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
     const drumColGeo = new THREE.CylinderGeometry(0.22, 0.25, 4.1, 14);
     const quoinGeo = new THREE.BoxGeometry(0.75, 0.52, 0.75);
 
-    // Axis-aligned square frustum so non-uniform XZ scaling stays 100% orthogonal!
-    const mansardRoofGeo = new THREE.CylinderGeometry(0.84 * Math.SQRT2, Math.SQRT2, 3.5, 4);
-    mansardRoofGeo.rotateY(Math.PI / 4);
-
     return {
       triumphalSpandrel,
       pedimentTympanum,
@@ -199,12 +297,10 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       dentilGeo,
       drumColGeo,
       quoinGeo,
-      mansardRoofGeo,
     };
   }, []);
 
   const instances = useMemo(() => {
-    // Roofline balusters along both front wings
     const balusterPositions: [number, number, number][] = [];
     for (let x = -25.8; x <= -12.4; x += 0.62) {
       balusterPositions.push([x, 14.48, 36.68]);
@@ -213,7 +309,6 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       balusterPositions.push([x, 14.48, 36.68]);
     }
 
-    // Classical rooftop stone urns crowning wing piers & tower corners
     const urnPositions: [number, number, number][] = [
       [-26.1, 15.62, 36.68],
       [-21.35, 15.62, 36.68],
@@ -223,28 +318,24 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       [16.45, 15.62, 36.68],
       [21.35, 15.62, 36.68],
       [26.1, 15.62, 36.68],
-      // Front corner tower parapet urns
       [-31.3, 16.55, 39.1],
       [-26.5, 16.55, 39.1],
       [26.5, 16.55, 39.1],
       [31.3, 16.55, 39.1],
     ];
 
-    // Carved cornice dentils across front palace facade
     const dentils: [number, number, number][] = [];
     for (let x = -26.2; x <= 26.2; x += 0.68) {
       const z = Math.abs(x) <= 12.1 ? 38.28 : 36.92;
       dentils.push([x, 14.04, z]);
     }
 
-    // 16 Corinthian columns encircling the Central Imperial Dome Tambour (x = 0, z = +16.5, elevated!)
     const drumCols: [number, number, number][] = [];
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI * 2) / 16;
-      drumCols.push([Math.cos(a) * 9.05, 22.85, 16.5 + Math.sin(a) * 9.05]);
+      drumCols.push([Math.cos(a) * 8.85, 20.35, 9.5 + Math.sin(a) * 8.85]);
     }
 
-    // Alternating rusticated corner quoins on the two front Castle Towers
     const quoins: [number, number, number][] = [];
     [-28.9, 28.9].forEach((tx) => {
       [-2.58, 2.58].forEach((dx) => {
@@ -322,7 +413,6 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       {/* 1. GRAND CENTRAL TRIUMPHAL PORTICO & NEO-CLASSICAL PEDIMENT (z=+37) */}
       {/* =================================================================== */}
       <group>
-        {/* Twin Monumental Ashlar Triumphal Piers (x = ±9.65m, leaving 15.1m center portal open!) */}
         {[-9.65, 9.65].map((px, idx) => (
           <group key={idx} position={[px, 0, 36.85]}>
             <mesh position={[0, 0.72, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
@@ -333,31 +423,36 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
               <boxGeometry args={[4.15, 11.6, 1.9]} />
               <primitive object={materials.limestone} attach="material" />
             </mesh>
-            {/* Arched Sculptural Niche & Warm Royal Bronze Palace Lantern */}
-            <mesh position={[0, 5.2, 0.97]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 5.2, 0.97]} receiveShadow raycast={NOOP_RAYCAST}>
               <planeGeometry args={[1.5, 3.2]} />
-              <meshStandardMaterial color="#e8decb" roughness={0.65} />
+              <meshStandardMaterial color="#dfd4c0" roughness={0.68} />
             </mesh>
-            <mesh position={[0, 6.8, 0.98]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 6.8, 0.98]} receiveShadow raycast={NOOP_RAYCAST}>
               <circleGeometry args={[0.75, 18, 0, Math.PI]} />
-              <meshStandardMaterial color="#dfd3bc" roughness={0.68} />
+              <meshStandardMaterial color="#d6cab4" roughness={0.7} />
             </mesh>
             {/* Glowing Bronze Lantern Sconce */}
             <group position={[0, 4.15, 1.18]}>
               <mesh castShadow raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.24, 0.16, 0.56, 6]} />
-                <meshBasicMaterial color="#fff3c4" toneMapped={false} />
+                <meshPhysicalMaterial
+                  color="#fff5d6"
+                  emissive="#ffdf9a"
+                  emissiveIntensity={1.25}
+                  roughness={0.12}
+                  clearcoat={1}
+                />
               </mesh>
-              <mesh position={[0, 0.36, 0]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0, 0.36, 0]} castShadow raycast={NOOP_RAYCAST}>
                 <coneGeometry args={[0.3, 0.28, 6]} />
                 <primitive object={materials.royalGold} attach="material" />
               </mesh>
-              <sprite scale={[1.9, 1.9, 1]} raycast={NOOP_RAYCAST}>
+              <sprite scale={[1.5, 1.5, 1]} raycast={NOOP_RAYCAST}>
                 <spriteMaterial
                   map={sparkleGlowMap}
                   color="#ffe8a3"
                   transparent
-                  opacity={0.72}
+                  opacity={0.55}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
                   toneMapped={false}
@@ -378,28 +473,43 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           <primitive object={materials.limestone} attach="material" />
         </mesh>
 
-        {/* Sculpted Triumphal Archivolts Moulding & Gilded Scroll Keystone */}
-        <mesh position={[0, 5.4, 37.72]} scale={[1, 5.75 / 7.42, 1]} raycast={NOOP_RAYCAST}>
-          <torusGeometry args={[7.42, 0.22, 12, 48, Math.PI]} />
-          <primitive object={materials.carvedIvory} attach="material" />
+        {/* Classic French Double-Stepped White Archivolt, Impost Mouldings & Sculpted Keystone */}
+        <mesh position={[0, 5.4, 37.74]} scale={[1, 5.95 / 7.64, 1]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <torusGeometry args={[7.64, 0.24, 14, 56, Math.PI]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.42} metalness={0.02} wireframe={wireframe} />
         </mesh>
-        <mesh position={[0, 5.4, 37.78]} scale={[1, 5.75 / 7.18, 1]} raycast={NOOP_RAYCAST}>
-          <torusGeometry args={[7.18, 0.075, 10, 48, Math.PI]} />
+        <mesh position={[0, 5.4, 37.68]} scale={[1, 5.76 / 7.38, 1]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <torusGeometry args={[7.38, 0.16, 12, 56, Math.PI]} />
+          <meshStandardMaterial color="#fcfcfb" roughness={0.38} metalness={0.02} wireframe={wireframe} />
+        </mesh>
+        <mesh position={[0, 5.4, 37.8]} scale={[1, 5.66 / 7.22, 1]} raycast={NOOP_RAYCAST}>
+          <torusGeometry args={[7.22, 0.06, 10, 56, Math.PI]} />
           <primitive object={materials.royalGold} attach="material" />
         </mesh>
-        <mesh position={[0, 11.28, 37.82]} castShadow raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[0.92, 1.25, 0.54]} />
-          <primitive object={materials.carvedIvory} attach="material" />
+        {/* French Arch Springing Impost Capitals at Pier Shoulders */}
+        {[-7.52, 7.52].map((ix, iIdx) => (
+          <mesh key={iIdx} position={[ix, 5.36, 37.15]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[0.72, 0.32, 2.05]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.4} metalness={0.02} wireframe={wireframe} />
+          </mesh>
+        ))}
+        {/* Carved French Crown Keystone */}
+        <mesh position={[0, 11.34, 37.84]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[0.96, 1.32, 0.56]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.38} metalness={0.02} wireframe={wireframe} />
         </mesh>
-        <mesh position={[0, 11.28, 38.11]} raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[0.52, 0.82, 0.08]} />
+        <mesh position={[0, 11.98, 37.92]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[1.18, 0.22, 0.68]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.38} metalness={0.02} wireframe={wireframe} />
+        </mesh>
+        <mesh position={[0, 11.32, 38.14]} raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[0.48, 0.78, 0.07]} />
           <primitive object={materials.royalGold} attach="material" />
         </mesh>
 
         {/* Monumental Fluted Corinthian Portico Columns (Paired Flanking Columns, z = +38.05) */}
         {PORTICO_COLUMN_X.map((cx, cIdx) => (
           <group key={cIdx} position={[cx, 0, 38.05]}>
-            {/* Stepped Limestone Pedestal */}
             <mesh position={[0, 0.68, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.38, 1.36, 1.38]} />
               <primitive object={materials.carvedIvory} attach="material" />
@@ -408,24 +518,22 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
               <torusGeometry args={[0.52, 0.09, 10, 24]} />
               <primitive object={materials.royalGold} attach="material" />
             </mesh>
-            {/* Tall Tapered Fluted Marble/Limestone Column Shaft */}
             <mesh position={[0, 6.82, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.43, 0.5, 10.65, 24]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
-            {/* Gilded Corinthian Capital & Abacus */}
             <mesh position={[0, 12.38, 0]} castShadow raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.64, 0.44, 0.56, 18]} />
               <primitive object={materials.royalGold} attach="material" />
             </mesh>
-            <mesh position={[0, 12.76, 0]} castShadow raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 12.76, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.36, 0.24, 1.36]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
           </group>
         ))}
 
-        {/* Avant-Corps Classical Entablature (Architrave + Gilded Frieze + Projecting Cornice) */}
+        {/* Avant-Corps Classical Entablature */}
         <mesh position={[0, 13.38, 37.35]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[24.8, 1.02, 2.35]} />
           <primitive object={materials.carvedIvory} attach="material" />
@@ -438,7 +546,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           position={[0, 13.45, 38.58]}
           fontSize={0.44}
           letterSpacing={0.18}
-          color="#8a6928"
+          color="#78591e"
           anchorX="center"
           anchorY="middle"
         >
@@ -454,34 +562,32 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           <mesh geometry={geometries.pedimentTympanum} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <primitive object={materials.limestone} attach="material" />
           </mesh>
-          {/* Left & Right Sloped Raking Gable Cornices */}
           {[-1, 1].map((dir) => (
             <mesh
               key={dir}
               position={[dir * 6.35, 2.08, 0.22]}
               rotation-z={-dir * Math.atan2(3.95, 12.3)}
               castShadow
+              receiveShadow
               raycast={NOOP_RAYCAST}
             >
               <boxGeometry args={[13.25, 0.38, 1.48]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
           ))}
-          {/* Gilded Royal Coat-of-Arms Medallion */}
           <group position={[0, 1.58, 0.56]}>
             <mesh raycast={NOOP_RAYCAST}>
               <torusGeometry args={[1.05, 0.11, 12, 36]} />
               <primitive object={materials.royalGold} attach="material" />
             </mesh>
-            <mesh rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
+            <mesh rotation-x={Math.PI / 2} receiveShadow raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.98, 0.98, 0.1, 32]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
-            <Text position={[0, 0, 0.08]} fontSize={0.58} color="#7c5c20" anchorX="center" anchorY="middle">
+            <Text position={[0, 0, 0.08]} fontSize={0.58} color="#70521a" anchorX="center" anchorY="middle">
               H & M
             </Text>
           </group>
-          {/* Apex Gilded Acroterion Finial */}
           <mesh position={[0, 4.48, 0.2]} castShadow raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.12, 0.34, 0.95, 14]} />
             <primitive object={materials.royalGold} attach="material" />
@@ -498,22 +604,18 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       {/* =================================================================== */}
       {[-19.05, 19.05].map((wingCenterX, wIdx) => (
         <group key={wIdx}>
-          {/* Rusticated Ground Plinth */}
           <mesh position={[wingCenterX, 0.68, 36.25]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[14.9, 1.36, 1.35]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          {/* Main Carved Limestone Ashlar Facade Wall */}
           <mesh position={[wingCenterX, 7.15, 36.15]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[14.8, 11.6, 1.05]} />
             <primitive object={materials.limestone} attach="material" />
           </mesh>
-          {/* Horizontal Stringcourse Belt Moulding */}
-          <mesh position={[wingCenterX, 2.55, 36.72]} castShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[wingCenterX, 2.55, 36.72]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[14.95, 0.26, 0.28]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          {/* Wing Entablature & Projecting Cornice */}
           <mesh position={[wingCenterX, 13.45, 36.35]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[15.0, 1.05, 1.55]} />
             <primitive object={materials.carvedIvory} attach="material" />
@@ -522,12 +624,11 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
             <boxGeometry args={[15.2, 0.38, 1.95]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          {/* Roofline Stone Balustrade Top & Bottom Rails */}
-          <mesh position={[wingCenterX, 14.52, 36.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[wingCenterX, 14.52, 36.68]} receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[14.6, 0.18, 0.44]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          <mesh position={[wingCenterX, 15.44, 36.68]} castShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[wingCenterX, 15.44, 36.68]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[14.7, 0.2, 0.48]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
@@ -541,7 +642,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
             <boxGeometry args={[0.78, 11.4, 0.34]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          <mesh position={[0, 12.68, 0.05]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 12.68, 0.05]} castShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.94, 0.36, 0.42]} />
             <primitive object={materials.royalGold} attach="material" />
           </mesh>
@@ -551,7 +652,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       {/* 6 Grand Arched French Chateau Windows on Front Wings */}
       {WING_WINDOW_X.map((wx, idx) => (
         <group key={idx} position={[wx, 6.35, 36.7]}>
-          {/* Reflective Sky-and-Chandelier Glass Pane + Semicircular Arch Fanlight */}
+          {/* Refractive Architectural Glass Pane + Semicircular Arch Fanlight */}
           <mesh raycast={NOOP_RAYCAST}>
             <planeGeometry args={[2.8, 5.8]} />
             <primitive object={materials.palaceGlass} attach="material" />
@@ -562,34 +663,34 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           </mesh>
           {/* Carved Stone Window Surround, Arch Ring & Keystone */}
           {[-1.48, 1.48].map((jx, jIdx) => (
-            <mesh key={jIdx} position={[jx, 0, 0.08]} castShadow raycast={NOOP_RAYCAST}>
+            <mesh key={jIdx} position={[jx, 0, 0.08]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.22, 5.9, 0.24]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
           ))}
-          <mesh position={[0, 2.9, 0.08]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 2.9, 0.08]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <torusGeometry args={[1.48, 0.13, 10, 28, Math.PI]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          <mesh position={[0, 4.44, 0.14]} castShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 4.44, 0.14]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.38, 0.52, 0.26]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
           {/* Gilded French Mullions */}
           {[-0.68, 0, 0.68].map((mx) => (
-            <mesh key={mx} position={[mx, 0.55, 0.04]} raycast={NOOP_RAYCAST}>
+            <mesh key={mx} position={[mx, 0.55, 0.04]} castShadow raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.055, 6.9, 0.05]} />
               <primitive object={materials.royalGold} attach="material" />
             </mesh>
           ))}
           {[-1.2, 0.6, 2.85].map((my) => (
-            <mesh key={my} position={[0, my, 0.04]} raycast={NOOP_RAYCAST}>
+            <mesh key={my} position={[0, my, 0.04]} castShadow raycast={NOOP_RAYCAST}>
               <boxGeometry args={[2.8, 0.06, 0.05]} />
               <primitive object={materials.royalGold} attach="material" />
             </mesh>
           ))}
           {/* Juliet Stone Sill Balcony */}
-          <mesh position={[0, -3.05, 0.24]} castShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[0, -3.05, 0.24]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[3.35, 0.26, 0.58]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
@@ -601,17 +702,14 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       {/* =================================================================== */}
       {CORNER_TOWERS.map(([tx, tz], tIdx) => (
         <group key={tIdx} position={[tx, 0, tz]}>
-          {/* Rusticated Tower Base */}
           <mesh position={[0, 0.85, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[5.7, 1.7, 5.7]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          {/* Tower Ashlar Stone Shaft (rising to y = 16.2m) */}
           <mesh position={[0, 8.85, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[5.2, 14.6, 5.2]} />
             <primitive object={materials.limestone} attach="material" />
           </mesh>
-          {/* Front Belvedere Arched Window (on Front Towers) */}
           {tz > 0 && (
             <group position={[0, 8.6, 2.63]}>
               <mesh raycast={NOOP_RAYCAST}>
@@ -622,80 +720,44 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
                 <circleGeometry args={[1.05, 20, 0, Math.PI]} />
                 <primitive object={materials.palaceGlass} attach="material" />
               </mesh>
-              {[-1.12, 1.12].map((jx) => (
-                <mesh key={jx} position={[jx, 0, 0.08]} castShadow raycast={NOOP_RAYCAST}>
-                  <boxGeometry args={[0.18, 6.5, 0.22]} />
-                  <primitive object={materials.carvedIvory} attach="material" />
-                </mesh>
-              ))}
-              <mesh position={[0, 3.2, 0.08]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0, 3.2, 0.08]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
                 <torusGeometry args={[1.12, 0.12, 10, 24, Math.PI]} />
                 <primitive object={materials.carvedIvory} attach="material" />
               </mesh>
-              <mesh position={[0, 4.38, 0.14]} castShadow raycast={NOOP_RAYCAST}>
-                <boxGeometry args={[0.34, 0.46, 0.24]} />
-                <primitive object={materials.carvedIvory} attach="material" />
-              </mesh>
-              {[-0.52, 0, 0.52].map((mx) => (
-                <mesh key={mx} position={[mx, 0.5, 0.04]} raycast={NOOP_RAYCAST}>
-                  <boxGeometry args={[0.05, 7.3, 0.05]} />
-                  <primitive object={materials.royalGold} attach="material" />
-                </mesh>
-              ))}
-              {[-1.4, 0.8, 3.15].map((my) => (
-                <mesh key={my} position={[0, my, 0.04]} raycast={NOOP_RAYCAST}>
-                  <boxGeometry args={[2.1, 0.055, 0.05]} />
-                  <primitive object={materials.royalGold} attach="material" />
-                </mesh>
-              ))}
-              <mesh position={[0, -3.32, 0.22]} castShadow raycast={NOOP_RAYCAST}>
+              <mesh position={[0, -3.32, 0.22]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
                 <boxGeometry args={[2.75, 0.26, 0.54]} />
                 <primitive object={materials.carvedIvory} attach="material" />
               </mesh>
             </group>
           )}
-          {/* Projecting Corbel Tower Cornice */}
           <mesh position={[0, 16.25, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[5.95, 0.52, 5.95]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
-          {/* Steep French Château Slate Mansard Lower Tier */}
           <mesh position={[0, 18.55, 0]} rotation-y={Math.PI / 4} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[2.55, 4.15, 4.1, 4]} />
             <primitive object={materials.slateRoof} attach="material" />
           </mesh>
-          {/* Gilded Mansard Crown Trim */}
           <mesh position={[0, 20.65, 0]} rotation-y={Math.PI / 4} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[2.62, 2.62, 0.22, 4]} />
             <primitive object={materials.royalGold} attach="material" />
           </mesh>
-          {/* Soaring Château Pyramidal Turret Spire */}
-          <mesh position={[0, 23.35, 0]} rotation-y={Math.PI / 4} castShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 23.35, 0]} rotation-y={Math.PI / 4} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <coneGeometry args={[2.58, 5.2, 4]} />
             <primitive object={materials.slateRoof} attach="material" />
           </mesh>
-          {/* Dormer Lucarne Window facing front */}
           {tz > 0 && (
             <group position={[0, 18.3, 2.75]}>
-              <mesh castShadow raycast={NOOP_RAYCAST}>
-                <boxGeometry args={[1.28, 1.78, 0.85]} />
+              <mesh castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                <boxGeometry args={[1.25, 1.75, 0.85]} />
                 <primitive object={materials.carvedIvory} attach="material" />
               </mesh>
-              <mesh position={[0, -0.05, 0.44]} raycast={NOOP_RAYCAST}>
-                <planeGeometry args={[0.76, 1.18]} />
-                <meshPhysicalMaterial color="#274060" roughness={0.12} metalness={0.35} clearcoat={1} />
-              </mesh>
-              <mesh position={[0, -0.05, 0.45]} raycast={NOOP_RAYCAST}>
-                <boxGeometry args={[0.045, 1.18, 0.03]} />
-                <primitive object={materials.royalGold} attach="material" />
-              </mesh>
-              <mesh position={[0, 1.15, 0]} rotation-y={Math.PI / 4} raycast={NOOP_RAYCAST}>
-                <coneGeometry args={[1.02, 0.92, 4]} />
+              <mesh position={[0, 1.15, 0]} rotation-y={Math.PI / 4} castShadow raycast={NOOP_RAYCAST}>
+                <coneGeometry args={[0.98, 0.9, 4]} />
                 <primitive object={materials.slateRoof} attach="material" />
               </mesh>
             </group>
           )}
-          {/* Gilded Royal Spire Finial (reaching y = 28.1m) */}
           <mesh position={[0, 26.85, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.04, 0.14, 2.3, 10]} />
             <primitive object={materials.royalGold} attach="material" />
@@ -712,11 +774,16 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       {/* =================================================================== */}
       {[-27.85, 27.85].map((sx, idx) => (
         <group key={idx}>
-          <mesh position={[sx, 6.8, -5.5]} receiveShadow raycast={NOOP_RAYCAST}>
+          <mesh
+            position={[sx, 6.8, -5.5]}
+            material={sideBoxMaterials}
+            castShadow
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          >
             <boxGeometry args={[0.65, 13.6, 83.6]} />
-            <primitive object={materials.sideLimestone} attach="material" />
           </mesh>
-          <mesh position={[sx, 14.1, -5.5]} raycast={NOOP_RAYCAST}>
+          <mesh position={[sx, 14.1, -5.5]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[1.25, 0.55, 84.2]} />
             <primitive object={materials.carvedIvory} attach="material" />
           </mesh>
@@ -724,6 +791,8 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
             <mesh
               key={pz}
               position={[sx < 0 ? sx - 0.38 : sx + 0.38, 6.8, pz]}
+              castShadow
+              receiveShadow
               raycast={NOOP_RAYCAST}
             >
               <boxGeometry args={[0.32, 13.2, 0.85]} />
@@ -734,52 +803,42 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       ))}
 
       {/* Exterior Rear Palace Facade Wall (z = -47.2) */}
-      <mesh position={[0, 7.1, -47.25]} raycast={NOOP_RAYCAST}>
+      <mesh position={[0, 7.1, -47.25]} receiveShadow raycast={NOOP_RAYCAST}>
         <boxGeometry args={[56.2, 14.2, 0.7]} />
         <primitive object={materials.sideLimestone} attach="material" />
       </mesh>
 
       {/* Enclosing Sloped Château Slate Mansard Roof over the Grand Ballroom */}
       <mesh
-        geometry={geometries.mansardRoofGeo}
-        position={[0, 16.05, -5.2]}
-        scale={[27.9, 1, 41.9]}
+        position={[0, 16.05, -5.0]}
+        rotation-y={Math.PI / 4}
+        scale={[38.8, 1, 58.6]}
         castShadow
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
+        <cylinderGeometry args={[0.84, 1.0, 3.5, 4, 1, true]} />
         <primitive object={materials.slateRoof} attach="material" />
       </mesh>
-      {/* Gilded Palace Roof Ridge Perimeter Cresting */}
-      {[-23.4, 23.4].map((rx) => (
-        <mesh key={rx} position={[rx, 17.88, -5.2]} raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[0.24, 0.28, 70.4]} />
-          <primitive object={materials.royalGold} attach="material" />
-        </mesh>
-      ))}
-      {[-40.4, 30.0].map((rz) => (
-        <mesh key={rz} position={[0, 17.88, rz]} raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[47.0, 0.28, 0.24]} />
-          <primitive object={materials.royalGold} attach="material" />
-        </mesh>
-      ))}
+      <mesh position={[0, 17.92, -5.0]} raycast={NOOP_RAYCAST}>
+        <boxGeometry args={[46.2, 0.28, 68.5]} />
+        <primitive object={materials.royalGold} attach="material" />
+      </mesh>
 
       {/* =================================================================== */}
-      {/* 5. CENTRAL COLONNADED IMPERIAL PALACE DOME (Cupola, y = 18..34.8m)  */}
+      {/* 5. CENTRAL COLONNADED IMPERIAL PALACE DOME (Cupola, y = 17.5..31.8) */}
       {/* =================================================================== */}
-      <group position={[0, 2.5, 16.5]}>
-        {/* Octagonal Sculpted Limestone Dome Podium */}
-        <mesh position={[0, 16.85, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[9.8, 10.5, 3.3, 8]} />
+      <group position={[0, 0, 9.5]}>
+        <mesh position={[0, 17.6, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <cylinderGeometry args={[9.6, 10.2, 1.8, 8]} />
           <primitive object={materials.carvedIvory} attach="material" />
         </mesh>
-        {/* Circular Tambour Drum with Clerestory Palace Glass */}
-        <mesh position={[0, 20.35, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[8.55, 8.65, 4.1, 48]} />
-          <primitive object={materials.palaceGlass} attach="material" />
+        {/* Circular Tambour Drum with Clear Refractive Clerestory Palace Glass */}
+        <mesh position={[0, 20.35, 0]} receiveShadow raycast={NOOP_RAYCAST}>
+          <cylinderGeometry args={[8.35, 8.45, 4.1, 48]} />
+          <primitive object={materials.domeClerestoryGlass} attach="material" />
         </mesh>
-        {/* Tambour Upper Entablature & Gold Cornice Ring */}
-        <mesh position={[0, 22.62, 0]} castShadow raycast={NOOP_RAYCAST}>
+        <mesh position={[0, 22.62, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[9.35, 8.95, 0.62, 48]} />
           <primitive object={materials.carvedIvory} attach="material" />
         </mesh>
@@ -788,12 +847,10 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           <primitive object={materials.royalGold} attach="material" />
         </mesh>
 
-        {/* Smooth 48-Segment Ribbed Château Slate Imperial Dome */}
         <mesh position={[0, 22.85, 0]} scale={[1, 0.72, 1]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <sphereGeometry args={[8.55, 48, 28, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
           <primitive object={materials.slateRoof} attach="material" />
         </mesh>
-        {/* 16 Gleaming Gilded Meridian Ribs */}
         {domeRibAngles.map((ang, rIdx) => (
           <mesh
             key={rIdx}
@@ -807,8 +864,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           </mesh>
         ))}
 
-        {/* Belvedere Crown Lantern & Soaring Gilded Imperial Spire (y = 28.8..32.2m) */}
-        <mesh position={[0, 29.35, 0]} castShadow raycast={NOOP_RAYCAST}>
+        <mesh position={[0, 29.35, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[1.65, 1.85, 1.9, 16]} />
           <primitive object={materials.carvedIvory} attach="material" />
         </mesh>
@@ -834,6 +890,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
         args={[geometries.balusterGeo, materials.carvedIvory, instances.balusterPositions.length]}
         frustumCulled={false}
         castShadow
+        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -841,12 +898,14 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
         args={[geometries.urnGeo, materials.carvedIvory, instances.urnPositions.length]}
         frustumCulled={false}
         castShadow
+        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
         ref={dentilInstRef}
         args={[geometries.dentilGeo, materials.carvedIvory, instances.dentils.length]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -854,6 +913,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
         args={[geometries.drumColGeo, materials.carvedIvory, instances.drumCols.length]}
         frustumCulled={false}
         castShadow
+        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh

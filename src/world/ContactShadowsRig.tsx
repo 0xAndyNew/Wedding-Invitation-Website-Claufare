@@ -46,26 +46,33 @@ const FLORAL_CRYSTAL_PILLARS: [number, number][] = [
   [-16.8, -26.2],[16.8, -26.2],
 ];
 
+let cachedRadialAoTex: THREE.CanvasTexture | null = null;
+let cachedStripAoTex: THREE.CanvasTexture | null = null;
+
 function createSoftRadialAoTexture(): THREE.CanvasTexture {
+  if (cachedRadialAoTex) return cachedRadialAoTex;
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.04, size / 2, size / 2, size * 0.5);
-  g.addColorStop(0, "rgba(15, 26, 42, 0.56)");
-  g.addColorStop(0.38, "rgba(18, 32, 52, 0.34)");
-  g.addColorStop(0.72, "rgba(22, 38, 60, 0.11)");
-  g.addColorStop(1, "rgba(22, 38, 60, 0)");
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.05, size / 2, size / 2, size * 0.5);
+  g.addColorStop(0, "rgba(12, 22, 38, 0.74)");
+  g.addColorStop(0.58, "rgba(14, 25, 42, 0.62)");
+  g.addColorStop(0.78, "rgba(18, 32, 52, 0.30)");
+  g.addColorStop(0.92, "rgba(20, 36, 58, 0.09)");
+  g.addColorStop(1, "rgba(20, 36, 58, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  cachedRadialAoTex = tex;
   return tex;
 }
 
 function createSoftStripAoTexture(): THREE.CanvasTexture {
+  if (cachedStripAoTex) return cachedStripAoTex;
   const w = 64;
   const h = 128;
   const canvas = document.createElement("canvas");
@@ -73,16 +80,17 @@ function createSoftStripAoTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "rgba(15, 26, 42, 0)");
-  g.addColorStop(0.32, "rgba(15, 26, 42, 0.22)");
-  g.addColorStop(0.5, "rgba(15, 26, 42, 0.42)");
-  g.addColorStop(0.68, "rgba(15, 26, 42, 0.22)");
-  g.addColorStop(1, "rgba(15, 26, 42, 0)");
+  g.addColorStop(0, "rgba(12, 22, 38, 0)");
+  g.addColorStop(0.24, "rgba(12, 22, 38, 0.30)");
+  g.addColorStop(0.5, "rgba(12, 22, 38, 0.58)");
+  g.addColorStop(0.76, "rgba(12, 22, 38, 0.30)");
+  g.addColorStop(1, "rgba(12, 22, 38, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  cachedStripAoTex = tex;
   return tex;
 }
 
@@ -116,10 +124,10 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     // Fountain 13m basin base AO
     radials.push({ x: 0, y: gardenFloorY, z: 68.5, sx: 14.8, sz: 14.8, opacityScale: 0.95 });
 
-    // 14 Blossom Tree Trunk & Canopy soft ground AO
+    // 14 Peach Blossom Tree Trunk & Wide Umbrella Canopy soft ground AO
     BLOSSOM_TREES.forEach(([tx, tz]) => {
-      radials.push({ x: tx, y: gardenFloorY, z: tz, sx: 1.35, sz: 1.35, opacityScale: 1.0 });
-      radials.push({ x: tx, y: gardenFloorY + 0.001, z: tz, sx: 4.4, sz: 4.4, opacityScale: 0.42 });
+      radials.push({ x: tx, y: gardenFloorY, z: tz, sx: 1.75, sz: 1.75, opacityScale: 1.0 });
+      radials.push({ x: tx, y: gardenFloorY + 0.001, z: tz, sx: 6.4, sz: 6.4, opacityScale: 0.44 });
     });
 
     // 6 Parterre garden bed stone borders
@@ -152,9 +160,6 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     });
 
     // 3. Entrance Zone (offset z = +36.0, floor y = 0.011)
-    [-4.55, 4.55].forEach((cx) => {
-      radials.push({ x: cx, y: 0.011, z: 35.9, sx: 1.75, sz: 1.75, opacityScale: 0.9 });
-    });
     [-3.38, 3.38].forEach((ax) => {
       radials.push({ x: ax, y: 0.011, z: 36.15, sx: 2.35, sz: 2.35, opacityScale: 0.92 });
       strips.push({
@@ -269,13 +274,7 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
       if (stripInstRef.current.instanceColor) stripInstRef.current.instanceColor.needsUpdate = true;
       stripInstRef.current.computeBoundingSphere();
     }
-
-    return () => {
-      radialTex.dispose();
-      stripTex.dispose();
-      quadGeo.dispose();
-    };
-  }, [radialSpecs, stripSpecs, radialTex, stripTex, quadGeo]);
+  }, [radialSpecs, stripSpecs]);
 
   if (wireframe) return null;
 
@@ -288,7 +287,7 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
         resolution={512}
         blur={2.2}
         far={6.5}
-        opacity={0.34}
+        opacity={0.38}
         color="#15253b"
         frames={1}
       />
@@ -304,7 +303,7 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
         <meshBasicMaterial
           map={radialTex}
           transparent
-          opacity={0.82}
+          opacity={0.8}
           depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-2}
@@ -323,7 +322,7 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
         <meshBasicMaterial
           map={stripTex}
           transparent
-          opacity={0.76}
+          opacity={0.74}
           depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-2}

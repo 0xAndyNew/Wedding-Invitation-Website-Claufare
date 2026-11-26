@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { getFloral3DGeometries, useFloralCutoutTextures } from "@/world/materials/floralGeometries";
+import { applyOrganicTranslucency } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
+import { useBotanicalFloralGLBs } from "@/world/materials/useBotanicalGLB";
+import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
 
 export interface FloralPlacement {
   x: number;
@@ -18,26 +20,81 @@ interface BatchProps {
   items: FloralPlacement[];
   wireframe?: boolean;
   withFairyLights?: boolean;
+  castShadows?: boolean;
 }
 
 const NOOP_RAYCAST = () => null;
-const BRIGHT_NATURAL_TINT = new THREE.Color(0.98, 0.99, 1.0);
+
+const CLUMP_ORGANIC_TINTS = ["#ffffff", "#fffdf9", "#f7fbff", "#fcfbf8"];
+
+function hashIdx(i: number, salt: number): number {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
 
 /**
- * Renders an InstancedMesh of 3D Solid-Core + Outward-Shell Photorealistic Bouquets
- * (0% white halo, 0% X-crossed flat seams!) PLUS embedded twinkling fairy string lights!
+ * Renders 2 Distinct Embedded-PBR 3D `.glb` Luxury Wedding Flower Clumps (`floral-clump-a.glb` & `floral-clump-b.glb`)
+ * loaded via `useGLTF` and batched via `InstancedMesh`:
+ * - Multi-tiered 3D domed David Austin Ivory-Champagne English Roses
+ * - Plump 3D hemispherical Pastel Sky-Blue Hydrangea mophead clusters
+ * - Crossed 3D airy Baby's Breath & rosebud sprigs + arched V-creased serrated rose leaves
  */
 export function LushFloralBatch({
   items,
   wireframe = false,
   withFairyLights = true,
+  castShadows = true,
 }: BatchProps) {
-  const coreInstRef = useRef<THREE.InstancedMesh>(null);
-  const shellInstRef = useRef<THREE.InstancedMesh>(null);
+  const stemsAInstRef = useRef<THREE.InstancedMesh>(null);
+  const floralAInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { floralCoreGeo, floralShellGeo } = useMemo(() => getFloral3DGeometries(), []);
-  const { denseCoreMap, bouquetMap } = useFloralCutoutTextures();
+  const stemsBInstRef = useRef<THREE.InstancedMesh>(null);
+  const floralBInstRef = useRef<THREE.InstancedMesh>(null);
+
+  const { clumpA, clumpB } = useBotanicalFloralGLBs();
   const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
+
+  const { groupA, groupB } = useMemo(() => {
+    const a: { item: FloralPlacement; origIdx: number }[] = [];
+    const b: { item: FloralPlacement; origIdx: number }[] = [];
+    items.forEach((item, idx) => {
+      if (idx % 2 === 0) a.push({ item, origIdx: idx });
+      else b.push({ item, origIdx: idx });
+    });
+    return { groupA: a, groupB: b };
+  }, [items]);
+
+  const { stemsMat, floralMat } = useMemo(() => {
+    const stMat = clumpA.stems.material.clone();
+    stMat.envMapIntensity = 0.65;
+
+    const flMat = clumpA.floral.material.clone();
+    flMat.alphaTest = 0.38;
+    flMat.side = THREE.DoubleSide;
+    flMat.envMapIntensity = 0.72;
+    applyOrganicTranslucency(flMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.56,
+      translucencyStrength: 0.42,
+      tintColor: "#fff7e8",
+      innerOcclusionStrength: 0.14,
+      cacheKeySuffix: "glb-v3-floral-specimen-atlas",
+    });
+
+    return { stemsMat: stMat, floralMat: flMat };
+  }, [clumpA.stems.material, clumpA.floral.material]);
+
+  useEffect(() => {
+    stemsMat.wireframe = wireframe;
+    floralMat.wireframe = wireframe;
+  }, [stemsMat, floralMat, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      stemsMat.dispose();
+      floralMat.dispose();
+    };
+  }, [stemsMat, floralMat]);
 
   const fairyPointsGeo = useMemo(() => {
     if (!withFairyLights || items.length === 0) return null;
@@ -50,13 +107,12 @@ export function LushFloralBatch({
       const it = items[i];
       for (let k = 0; k < perCluster; k++) {
         const ang = i * 1.7 + k * 2.1;
-        const r = it.s * 0.58;
+        const r = it.s * 0.56;
         const idx3 = (i * perCluster + k) * 3;
         positions[idx3] = it.x + Math.cos(ang) * r;
-        positions[idx3 + 1] = it.y + (k - 0.8) * it.s * 0.28;
+        positions[idx3 + 1] = it.y + (k - 0.6) * it.s * 0.28;
         positions[idx3 + 2] = it.z + Math.sin(ang) * r;
 
-        // Alternate warm champagne-gold (#fff3c4) & ice-sky (#dff2ff) fairy lights
         if ((i + k) % 2 === 0) {
           colors[idx3] = 1.0;
           colors[idx3 + 1] = 0.94;
@@ -72,81 +128,103 @@ export function LushFloralBatch({
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    g.computeBoundingSphere();
     return g;
   }, [items, withFairyLights]);
 
   useEffect(() => {
-    if (items.length === 0) return;
     const dummy = new THREE.Object3D();
+    const tint = new THREE.Color();
 
-    items.forEach((it, idx) => {
-      const ry = it.ry ?? idx * 1.17;
-      const rz = it.rz ?? 0;
-      dummy.position.set(it.x, it.y, it.z);
-      dummy.rotation.set(0, ry, rz);
+    const populate = (
+      list: { item: FloralPlacement; origIdx: number }[],
+      stemsRef: THREE.InstancedMesh | null,
+      floralRef: THREE.InstancedMesh | null,
+    ) => {
+      list.forEach(({ item: it, origIdx }, localIdx) => {
+        const ry = it.ry ?? origIdx * 1.43;
+        const rz = (it.rz ?? 0) + (hashIdx(origIdx, 1) - 0.5) * 0.14;
+        const rx = (hashIdx(origIdx, 2) - 0.5) * 0.12;
 
-      dummy.scale.set(it.s * 0.94, it.s * 0.88, it.s * 0.94);
-      dummy.updateMatrix();
-      coreInstRef.current?.setMatrixAt(idx, dummy.matrix);
+        const sx = it.s * (0.94 + hashIdx(origIdx, 3) * 0.24);
+        const sy = it.s * (0.9 + hashIdx(origIdx, 4) * 0.24);
+        const sz = it.s * (0.94 + hashIdx(origIdx, 5) * 0.24);
 
-      dummy.scale.set(it.s, it.s * 0.94, it.s);
-      dummy.updateMatrix();
-      shellInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(rx, ry, rz);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
 
-    [coreInstRef.current, shellInstRef.current].forEach((inst) => {
-      if (inst) {
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-      }
-    });
-  }, [items]);
+        stemsRef?.setMatrixAt(localIdx, dummy.matrix);
+        floralRef?.setMatrixAt(localIdx, dummy.matrix);
+
+        tint.set(CLUMP_ORGANIC_TINTS[origIdx % CLUMP_ORGANIC_TINTS.length]);
+        floralRef?.setColorAt(localIdx, tint);
+      });
+
+      [stemsRef, floralRef].forEach((inst) => {
+        if (inst) {
+          inst.instanceMatrix.needsUpdate = true;
+          if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+          inst.computeBoundingSphere();
+        }
+      });
+    };
+
+    populate(groupA, stemsAInstRef.current, floralAInstRef.current);
+    populate(groupB, stemsBInstRef.current, floralBInstRef.current);
+  }, [groupA, groupB, clumpA, clumpB]);
 
   if (items.length === 0) return null;
 
   return (
     <group>
-      {/* 1. 100% Solid Photographic Floral Core (Zero see-through holes or Z-buffer wall bleed!) */}
-      <instancedMesh
-        ref={coreInstRef}
-        args={[floralCoreGeo, undefined, items.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial
-          map={denseCoreMap}
-          color={BRIGHT_NATURAL_TINT}
-          toneMapped={false}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      {groupA.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsAInstRef}
+            args={[clumpA.stems.geometry, stemsMat, groupA.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={floralAInstRef}
+            args={[clumpA.floral.geometry, floralMat, groupA.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
 
-      {/* 2. Outward-Cupped Ruffled Petal & Baby's Breath Shell (Crisp binary alphaTest=0.55 -> 0% halo!) */}
-      <instancedMesh
-        ref={shellInstRef}
-        args={[floralShellGeo, undefined, items.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial
-          map={bouquetMap}
-          color={BRIGHT_NATURAL_TINT}
-          alphaTest={0.55}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      {groupB.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsBInstRef}
+            args={[clumpB.stems.geometry, stemsMat, groupB.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={floralBInstRef}
+            args={[clumpB.floral.geometry, floralMat, groupB.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
 
-      {/* 3. Embedded Warm-Champagne & Crystal-Ice Fairy String Lights inside the blooms! */}
       {fairyPointsGeo && !wireframe && (
-        <points geometry={fairyPointsGeo} frustumCulled={false} raycast={NOOP_RAYCAST}>
+        <points geometry={fairyPointsGeo} raycast={NOOP_RAYCAST}>
           <pointsMaterial
             map={sparkleGlowMap}
             vertexColors
-            size={0.34}
+            size={0.26}
             transparent
-            opacity={0.88}
+            opacity={0.72}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             sizeAttenuation
@@ -159,20 +237,81 @@ export function LushFloralBatch({
 }
 
 /**
- * Renders Billowing Multi-Lobe Suspended Ceiling Floral Clouds with Trailing Sheer Silk Ribbons
- * & Sparkling Crystal Fairy Strands (Zero X-crossed flat sheets!).
+ * Renders Embedded-PBR 3D `.glb` Suspended Ceiling Floral Clouds (`ceiling-floral-cloud.glb`)
+ * with domed David Austin roses, sky-blue hydrangeas, weeping wisteria garlands,
+ * trailing silk ribbons, and twinkling fairy lights.
  */
 export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) {
-  const coreInstRef = useRef<THREE.InstancedMesh>(null);
-  const shellInstRef = useRef<THREE.InstancedMesh>(null);
+  const bodyInstRef = useRef<THREE.InstancedMesh>(null);
+  const garlandsInstRef = useRef<THREE.InstancedMesh>(null);
   const ribbonInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { cloudCoreGeo, cloudShellGeo } = useMemo(() => getFloral3DGeometries(), []);
-  const { denseCoreMap, bouquetMap } = useFloralCutoutTextures();
-  const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
+  const { ceilingCloud } = useBotanicalFloralGLBs();
+  const { sparkleGlowMap, pleatedSilkMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const ribbonGeo = useMemo(() => new THREE.PlaneGeometry(0.09, 1.55), []);
+  const ribbonGeo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(0.085, 1.5);
+    g.computeBoundingSphere();
+    return g;
+  }, []);
   const ribbonsPerCloud = 4;
+
+  const { bodyMat, garlandsMat, ribbonMat } = useMemo(() => {
+    const bdMat = ceilingCloud.body.material.clone();
+    bdMat.alphaTest = 0.38;
+    bdMat.side = THREE.DoubleSide;
+    bdMat.envMapIntensity = 0.76;
+    applyOrganicTranslucency(bdMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.58,
+      translucencyStrength: 0.44,
+      tintColor: "#fff8eb",
+      innerOcclusionStrength: 0.14,
+      cacheKeySuffix: "glb-v3-cloud-body",
+    });
+
+    const grMat = ceilingCloud.garlands.material.clone();
+    grMat.alphaTest = 0.38;
+    grMat.side = THREE.DoubleSide;
+    grMat.envMapIntensity = 0.76;
+    applyOrganicTranslucency(grMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.6,
+      translucencyStrength: 0.46,
+      tintColor: "#fff8eb",
+      innerOcclusionStrength: 0.12,
+      cacheKeySuffix: "glb-v3-cloud-garlands",
+    });
+
+    const rbMat = new THREE.MeshPhysicalMaterial({
+      map: pleatedSilkMap,
+      color: "#f4f9fe",
+      roughness: 0.32,
+      metalness: 0.0,
+      sheen: 0.65,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color("#ffffff"),
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+    });
+
+    return { bodyMat: bdMat, garlandsMat: grMat, ribbonMat: rbMat };
+  }, [ceilingCloud.body.material, ceilingCloud.garlands.material, pleatedSilkMap]);
+
+  useEffect(() => {
+    bodyMat.wireframe = wireframe;
+    garlandsMat.wireframe = wireframe;
+    ribbonMat.wireframe = wireframe;
+  }, [bodyMat, garlandsMat, ribbonMat, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      bodyMat.dispose();
+      garlandsMat.dispose();
+      ribbonMat.dispose();
+    };
+  }, [bodyMat, garlandsMat, ribbonMat]);
 
   const cloudFairyGeo = useMemo(() => {
     if (items.length === 0) return null;
@@ -205,6 +344,7 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    g.computeBoundingSphere();
     return g;
   }, [items]);
 
@@ -214,15 +354,18 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
     let rIdx = 0;
 
     items.forEach((it, idx) => {
-      const ry = it.ry ?? idx * 0.9;
+      const ry = it.ry ?? idx * 1.17;
+      const sx = it.s * (0.92 + hashIdx(idx, 11) * 0.18);
+      const sy = it.s * (0.9 + hashIdx(idx, 12) * 0.18);
+      const sz = it.s * (0.92 + hashIdx(idx, 13) * 0.18);
+
       dummy.position.set(it.x, it.y, it.z);
       dummy.rotation.set(0, ry, 0);
-      dummy.scale.setScalar(it.s);
+      dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      coreInstRef.current?.setMatrixAt(idx, dummy.matrix);
-      shellInstRef.current?.setMatrixAt(idx, dummy.matrix);
+      bodyInstRef.current?.setMatrixAt(idx, dummy.matrix);
+      garlandsInstRef.current?.setMatrixAt(idx, dummy.matrix);
 
-      // 4 Sheer White Silk Ribbons hanging gracefully beneath each floral cloud
       for (let r = 0; r < ribbonsPerCloud; r++) {
         const ra = (r * Math.PI) / 2 + idx * 0.4;
         const rx = it.x + Math.cos(ra) * 0.52 * it.s;
@@ -236,71 +379,47 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
       }
     });
 
-    [coreInstRef.current, shellInstRef.current, ribbonInstRef.current].forEach((inst) => {
+    [bodyInstRef.current, garlandsInstRef.current, ribbonInstRef.current].forEach((inst) => {
       if (inst) {
         inst.instanceMatrix.needsUpdate = true;
         inst.computeBoundingSphere();
       }
     });
-  }, [items]);
+  }, [items, ceilingCloud]);
 
   if (items.length === 0) return null;
 
   return (
     <group>
       <instancedMesh
-        ref={coreInstRef}
-        args={[cloudCoreGeo, undefined, items.length]}
-        frustumCulled={false}
+        ref={bodyInstRef}
+        args={[ceilingCloud.body.geometry, bodyMat, items.length]}
+        receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial
-          map={denseCoreMap}
-          color={BRIGHT_NATURAL_TINT}
-          toneMapped={false}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
 
       <instancedMesh
-        ref={shellInstRef}
-        args={[cloudShellGeo, undefined, items.length]}
-        frustumCulled={false}
+        ref={garlandsInstRef}
+        args={[ceilingCloud.garlands.geometry, garlandsMat, items.length]}
+        receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial
-          map={bouquetMap}
-          color={BRIGHT_NATURAL_TINT}
-          alphaTest={0.55}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
 
       <instancedMesh
         ref={ribbonInstRef}
-        args={[ribbonGeo, undefined, items.length * ribbonsPerCloud]}
-        frustumCulled={false}
+        args={[ribbonGeo, ribbonMat, items.length * ribbonsPerCloud]}
+        receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshBasicMaterial
-          color="#f8fcff"
-          transparent
-          opacity={0.78}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-        />
-      </instancedMesh>
+      />
 
       {cloudFairyGeo && !wireframe && (
-        <points geometry={cloudFairyGeo} frustumCulled={false} raycast={NOOP_RAYCAST}>
+        <points geometry={cloudFairyGeo} raycast={NOOP_RAYCAST}>
           <pointsMaterial
             map={sparkleGlowMap}
             vertexColors
-            size={0.42}
+            size={0.32}
             transparent
-            opacity={0.92}
+            opacity={0.76}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             sizeAttenuation

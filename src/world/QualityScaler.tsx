@@ -10,26 +10,26 @@ export function QualityScaler() {
   const setQualityTier = useWeddingStore((s) => s.setQualityTier);
 
   useEffect(() => {
-    // Automatically use balanced mode on mobile / Zalo WebView small screens so QR & 3D stay 60fps
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      setQualityTier("balanced");
-      setDpr(1);
+    // Configure stable DPR once on mount; never oscillate back-and-forth during camera movement
+    if (typeof window !== "undefined") {
+      if (window.innerWidth < 768) {
+        setQualityTier("balanced");
+        setDpr(1);
+      } else {
+        setQualityTier("high");
+        setDpr(Math.min(1.75, window.devicePixelRatio || 1));
+      }
     }
   }, [setDpr, setQualityTier]);
 
   return (
     <PerformanceMonitor
-      ms={350}
-      iterations={3}
-      onDecline={() => {
+      ms={800}
+      iterations={4}
+      flipflops={2}
+      onFallback={() => {
         setQualityTier("balanced");
         setDpr(1);
-      }}
-      onIncline={() => {
-        if (typeof window !== "undefined" && window.innerWidth >= 900) {
-          setQualityTier("high");
-          setDpr(Math.min(1.35, window.devicePixelRatio || 1));
-        }
       }}
     />
   );

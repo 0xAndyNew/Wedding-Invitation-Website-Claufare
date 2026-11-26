@@ -9,6 +9,7 @@ import { BANQUET_TABLES, FEAST_COURSES } from "@/data/weddingData";
 import type { BanquetTableMeta, FeastCourse } from "@/types/wedding";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import { CrystalChandelierRig } from "@/world/CrystalChandelierRig";
 import {
   type FloralPlacement,
   LushCeilingCloudBatch,
@@ -24,13 +25,13 @@ const CLOUD_CLUSTER_POSITIONS: [number, number, number][] = [
   [-20.0, 9.7, 29.5], [-10.5, 10.0, 29.5], [0, 10.3, 29.5], [10.5, 10.0, 29.5], [20.0, 9.7, 29.5],
   [-18.5, 9.8, 21.0], [-9.2, 10.1, 21.0],  [0, 10.4, 21.0], [9.2, 10.1, 21.0],  [18.5, 9.8, 21.0],
   [-18.5, 9.7, 11.5], [-9.2, 10.2, 11.5],  [0, 10.5, 11.5], [9.2, 10.2, 11.5],  [18.5, 9.7, 11.5],
-  [-18.5, 9.8, 2.0],  [-9.2, 10.1, 2.0],   [0, 10.4, 2.0],  [9.2, 10.1, 2.0],   [18.5, 9.8, 2.0],
+  [-18.5, 9.8, 2.0],  [-9.2, 10.1, 2.0],   [9.2, 10.1, 2.0],   [18.5, 9.8, 2.0],
   [-17.0, 9.8, -8.5], [-8.5, 10.1, -8.5],  [0, 10.3, -8.5], [8.5, 10.1, -8.5],  [17.0, 9.8, -8.5],
   [-17.0, 9.8, -19.5],[-8.5, 10.1, -19.5], [0, 10.4, -19.5],[8.5, 10.1, -19.5], [17.0, 9.8, -19.5],
   [-13.5, 9.9, -29.5],[-5.8, 10.1, -29.5], [5.8, 10.1, -29.5],[13.5, 9.9, -29.5],
 ];
 
-// 10 Grand Sparkling Crystal Chandeliers nestled down the Ballroom Ceiling!
+// 10 Grand Sparkling Crystal Chandeliers nestled down the Ballroom Ceiling
 const HALL_CHANDELIERS: [number, number, number][] = [
   [0, 10.2, 25.5],
   [-13.6, 10.0, 16.5],
@@ -53,11 +54,11 @@ const FLORAL_CRYSTAL_PILLARS: [number, number][] = [
   [-16.8, -26.2], [16.8, -26.2],
 ];
 
-const TABLE_COUNT = BANQUET_TABLES.length;          // 36 tables
-const TOTAL_CHAIRS = TABLE_COUNT * 6;               // 216 chairs
-const TOTAL_SETTINGS = TABLE_COUNT * 8;             // 288 place settings & crystal goblets
-const TOTAL_PLATES = TABLE_COUNT * 8;               // 288 porcelain plates
-const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length; // 12 floral crystal pillars
+const TABLE_COUNT = BANQUET_TABLES.length;
+const TOTAL_CHAIRS = TABLE_COUNT * 6;
+const TOTAL_SETTINGS = TABLE_COUNT * 8;
+const TOTAL_PLATES = TABLE_COUNT * 8;
+const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length;
 
 const NOOP_RAYCAST = () => null;
 
@@ -87,10 +88,24 @@ function resolveClickedCourse(localX: number, localZ: number): FeastCourse | nul
 
 export function BanquetZone({ wireframe }: ZoneProps) {
   const dishTextures = useTexture(FEAST_COURSES.map((c) => c.imageUrl));
-  const { carraraMarbleMap, pleatedSilkMap, pleatedSilkBumpMap } = useMemo(
-    () => getWeddingProceduralTextures(),
-    [],
-  );
+
+  useEffect(() => {
+    dishTextures.forEach((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+    });
+  }, [dishTextures]);
+
+  const {
+    carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    pleatedSilkMap,
+    pleatedSilkNormalMap,
+    metalRoughnessMap,
+    metalNormalMap,
+  } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const tableBodyInstRef = useRef<THREE.InstancedMesh>(null);
   const turntableInstRef = useRef<THREE.InstancedMesh>(null);
@@ -113,17 +128,14 @@ export function BanquetZone({ wireframe }: ZoneProps) {
   const lastLabelRef = useRef<string | null>(null);
   const lastHoverMsRef = useRef(0);
 
-  // Build abundant 3D Floral Placements: 36 Tall Table Centerpieces + 12 Pillar Crowns & Bases!
   const { hallBouquets, ceilingClouds } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
     BANQUET_TABLES.forEach((t, idx) => {
       const [tx, tz] = t.position;
-      // Lush Elevated Crystal Trumpet-Vase Centerpiece Bouquet on EVERY table!
       bouquets.push({ x: tx, y: 1.56, z: tz, s: 0.48, ry: idx * 0.9 });
     });
 
     FLORAL_CRYSTAL_PILLARS.forEach(([px, pz], idx) => {
-      // Base floral cascade + Towering Top Floral Plume!
       bouquets.push({ x: px, y: 0.55, z: pz, s: 0.85, ry: idx * 0.7 });
       bouquets.push({ x: px, y: 5.05, z: pz, s: 1.05, ry: idx * 1.3 });
     });
@@ -152,14 +164,14 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       floorRing: ring,
       chargerPlate: new THREE.CylinderGeometry(0.125, 0.115, 0.014, 12),
       napkin: new THREE.BoxGeometry(0.13, 0.018, 0.092),
-      goblet: new THREE.CylinderGeometry(0.036, 0.024, 0.135, 8),
+      goblet: new THREE.CylinderGeometry(0.036, 0.024, 0.135, 10),
       chairSeat: new THREE.CylinderGeometry(0.21, 0.22, 0.5, 12),
       chairBack: new THREE.BoxGeometry(0.38, 0.54, 0.045),
       chairBow: new THREE.BoxGeometry(0.4, 0.15, 0.03),
       plate: new THREE.CylinderGeometry(0.198, 0.172, 0.038, 16),
       dishCircle,
       pillarBase: new THREE.BoxGeometry(0.88, 0.52, 0.88),
-      pillarShaft: new THREE.CylinderGeometry(0.14, 0.2, 4.4, 14),
+      pillarShaft: new THREE.CylinderGeometry(0.14, 0.2, 4.4, 16),
       proxyCollider: new THREE.CylinderGeometry(1.56, 1.56, 1.05, 10),
     };
   }, []);
@@ -363,29 +375,44 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   return (
     <group>
+      {/* 36 Pleated Damask Silk Banquet Tables */}
       <instancedMesh
         ref={tableBodyInstRef}
         args={[geo.tableBody, undefined, TABLE_COUNT]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           map={pleatedSilkMap}
-          bumpMap={pleatedSilkBumpMap}
-          bumpScale={0.025}
-          color="#ffffff"
-          roughness={0.34}
+          normalMap={pleatedSilkNormalMap}
+          normalScale={[0.45, 0.45]}
+          color="#f4f7fb"
+          roughness={0.48}
+          sheen={0.5}
+          sheenRoughness={0.5}
+          sheenColor="#ffffff"
           wireframe={wireframe}
         />
       </instancedMesh>
+      {/* Tempered Lazy-Susan Glass Turntables */}
       <instancedMesh
         ref={turntableInstRef}
         args={[geo.turntable, undefined, TABLE_COUNT]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial color="#dff2fe" roughness={0.08} metalness={0.1} clearcoat={1} />
+        <meshPhysicalMaterial
+          color="#e4f3fd"
+          roughness={0.04}
+          metalness={0.0}
+          ior={1.52}
+          clearcoat={1}
+          envMapIntensity={1.45}
+        />
       </instancedMesh>
+      {/* Brushed Champagne-Silver Trumpet Vase Stems */}
       <instancedMesh
         ref={centerpieceStemInstRef}
         args={[geo.centerStem, undefined, TABLE_COUNT]}
@@ -393,11 +420,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
-          color="#e0f2fe"
-          metalness={0.55}
-          roughness={0.12}
-          transparent
-          opacity={0.75}
+          color="#e6ecf2"
+          metalness={0.96}
+          roughness={0.85}
+          roughnessMap={metalRoughnessMap}
+          normalMap={metalNormalMap}
+          envMapIntensity={1.4}
         />
       </instancedMesh>
       <instancedMesh
@@ -406,41 +434,86 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshBasicMaterial color="#bae6fd" transparent opacity={0.48} side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          color="#dfc07a"
+          metalness={0.94}
+          roughness={0.92}
+          roughnessMap={metalRoughnessMap}
+          transparent
+          opacity={0.42}
+          side={THREE.DoubleSide}
+        />
       </instancedMesh>
 
+      {/* 216 Upholstered Satin Banquet Chairs & Pastel-Blue Organza Bows */}
       <instancedMesh
         ref={chairSeatInstRef}
         args={[geo.chairSeat, undefined, TOTAL_CHAIRS]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial map={pleatedSilkMap} color="#f8fafc" roughness={0.36} wireframe={wireframe} />
+        <meshPhysicalMaterial
+          map={pleatedSilkMap}
+          normalMap={pleatedSilkNormalMap}
+          normalScale={[0.35, 0.35]}
+          color="#f3f6fa"
+          roughness={0.46}
+          sheen={0.48}
+          sheenColor="#ffffff"
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh
         ref={chairBackInstRef}
         args={[geo.chairBack, undefined, TOTAL_CHAIRS]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial map={pleatedSilkMap} color="#ffffff" roughness={0.34} wireframe={wireframe} />
+        <meshPhysicalMaterial
+          map={pleatedSilkMap}
+          normalMap={pleatedSilkNormalMap}
+          normalScale={[0.35, 0.35]}
+          color="#f5f8fc"
+          roughness={0.44}
+          sheen={0.48}
+          sheenColor="#ffffff"
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh
         ref={chairBowInstRef}
         args={[geo.chairBow, undefined, TOTAL_CHAIRS]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#8ec5fc" roughness={0.3} metalness={0.12} />
+        <meshPhysicalMaterial
+          color="#89c2fa"
+          roughness={0.34}
+          metalness={0.0}
+          sheen={0.7}
+          sheenRoughness={0.42}
+          sheenColor="#e0f2fe"
+        />
       </instancedMesh>
 
+      {/* 288 Silver Charger Plates, Linen Napkins, Crystal Goblets & Bone-China Plates */}
       <instancedMesh
         ref={chargerInstRef}
         args={[geo.chargerPlate, undefined, TOTAL_SETTINGS]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#f8fafc" roughness={0.15} metalness={0.25} />
+        <meshStandardMaterial
+          color="#e8eef4"
+          metalness={0.95}
+          roughness={0.86}
+          roughnessMap={metalRoughnessMap}
+          normalMap={metalNormalMap}
+          envMapIntensity={1.38}
+        />
       </instancedMesh>
       <instancedMesh
         ref={napkinInstRef}
@@ -448,7 +521,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#93c5fd" roughness={0.42} />
+        <meshPhysicalMaterial color="#8ec3fa" roughness={0.52} sheen={0.55} sheenColor="#dbeafe" />
       </instancedMesh>
       <instancedMesh
         ref={gobletInstRef}
@@ -456,15 +529,26 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#e0f2fe" roughness={0.08} metalness={0.25} transparent opacity={0.72} />
+        <meshPhysicalMaterial
+          color="#eef8ff"
+          roughness={0.035}
+          metalness={0.0}
+          ior={1.54}
+          clearcoat={1.0}
+          specularIntensity={1.0}
+          envMapIntensity={1.65}
+          transparent
+          opacity={0.52}
+        />
       </instancedMesh>
       <instancedMesh
         ref={plateInstRef}
         args={[geo.plate, undefined, TOTAL_PLATES]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshPhysicalMaterial color="#ffffff" roughness={0.14} clearcoat={0.9} />
+        <meshPhysicalMaterial color="#f6f9fc" roughness={0.12} clearcoat={0.92} clearcoatRoughness={0.06} />
       </instancedMesh>
 
       {FEAST_COURSES.map((course, cIdx) => (
@@ -477,18 +561,26 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           frustumCulled={false}
           raycast={NOOP_RAYCAST}
         >
-          <meshBasicMaterial map={dishTextures[cIdx]} toneMapped={false} />
+          <meshStandardMaterial map={dishTextures[cIdx]} roughness={0.28} metalness={0.02} />
         </instancedMesh>
       ))}
 
-      {/* 12 Crystal Floral Pillars (replacing bare wireframe cones!) */}
+      {/* 12 Refractive Crystal Floral Pillars */}
       <instancedMesh
         ref={pillarBaseInstRef}
         args={[geo.pillarBase, undefined, PILLAR_COUNT]}
         frustumCulled={false}
+        receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
+        <meshStandardMaterial
+          map={carraraMarbleMap}
+          normalMap={carraraNormalMap}
+          roughnessMap={carraraRoughnessMap}
+          color="#f4f1ea"
+          roughness={1.0}
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh
         ref={pillarShaftInstRef}
@@ -497,22 +589,34 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
-          color="#e8f5ff"
-          emissive="#bae6fd"
-          emissiveIntensity={0.45}
-          roughness={0.08}
-          clearcoat={1}
+          color="#e4f3ff"
+          metalness={0.04}
+          roughness={0.03}
           transparent
-          opacity={0.82}
+          opacity={0.36}
+          ior={1.56}
+          reflectivity={0.98}
+          clearcoat={1.0}
+          clearcoatRoughness={0.02}
+          specularIntensity={1.0}
+          envMapIntensity={1.9}
+          depthWrite={false}
+          wireframe={wireframe}
         />
       </instancedMesh>
 
-      {/* 10 Grand Sparkling Crystal Ballroom Chandeliers! */}
+      {/* 10 Grand Sparkling Lead-Crystal Ballroom Chandeliers */}
       {HALL_CHANDELIERS.map(([cx, cy, cz], idx) => (
         <group key={idx} position={[cx, cy, cz]}>
           <mesh position={[0, 1.3, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.02, 2.6, 8]} />
-            <meshBasicMaterial color="#cbd5e1" />
+            <meshStandardMaterial
+              color="#e5c278"
+              metalness={0.96}
+              roughness={0.88}
+              roughnessMap={metalRoughnessMap}
+              envMapIntensity={1.4}
+            />
           </mesh>
           {[
             { r: 1.25, y: 0, h: 0.36 },
@@ -521,24 +625,42 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           ].map((tier, tIdx) => (
             <mesh key={tIdx} position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 20, 1, true]} />
-              <meshBasicMaterial
-                color={tIdx % 2 === 0 ? "#fff9e6" : "#e0f2fe"}
+              <meshPhysicalMaterial
+                color={tIdx % 2 === 0 ? "#ffffff" : "#eef7ff"}
+                emissive="#f4f8ff"
+                emissiveIntensity={0.3}
+                roughness={0.05}
+                metalness={0.0}
+                ior={1.56}
+                clearcoat={1.0}
+                envMapIntensity={1.8}
                 transparent
-                opacity={0.88}
+                opacity={0.6}
                 side={THREE.DoubleSide}
-                toneMapped={false}
+                wireframe={wireframe}
               />
             </mesh>
           ))}
           <mesh position={[0, -1.04, 0]} raycast={NOOP_RAYCAST}>
             <octahedronGeometry args={[0.22, 0]} />
-            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+            <meshPhysicalMaterial
+              color="#ffffff"
+              emissive="#f4f8ff"
+              emissiveIntensity={0.75}
+              roughness={0.03}
+              ior={1.58}
+              clearcoat={1}
+              envMapIntensity={2.0}
+            />
           </mesh>
         </group>
       ))}
 
-      {/* Zero-Halo, Fairy-Lit 36 Table Centerpieces, 12 Pillar Plumes & 34 Ceiling Floral Clouds! */}
-      <LushFloralBatch items={hallBouquets} wireframe={wireframe} withFairyLights />
+      {/* Sparkling crystal drops on every chandelier + Grand Clear Crystal Chandelier at the hall center */}
+      <CrystalChandelierRig chandeliers={HALL_CHANDELIERS} wireframe={wireframe} />
+
+      {/* PBR Lit 36 Table Centerpieces, 12 Pillar Plumes & 34 Ceiling Floral Clouds */}
+      <LushFloralBatch items={hallBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
 
       <mesh ref={hoverRingRef} visible={false} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text, useTexture } from "@react-three/drei";
 import * as THREE from "three";
@@ -33,10 +33,23 @@ export function EntranceZone({ wireframe }: ZoneProps) {
     "/assets/07-couple-portrait-sample.jpg",
   ]);
 
-  const { carraraMarbleMap, pleatedSilkMap, pleatedSilkBumpMap } = useMemo(
-    () => getWeddingProceduralTextures(),
-    [],
-  );
+  useEffect(() => {
+    [welcomeTex, coupleTex].forEach((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+    });
+  }, [welcomeTex, coupleTex]);
+
+  const {
+    carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    pleatedSilkMap,
+    pleatedSilkNormalMap,
+    metalRoughnessMap,
+    metalNormalMap,
+  } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const { archBouquets, archClouds } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
@@ -56,7 +69,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       clouds.push({ x: cx, y: idx === 1 ? 6.05 : 5.55, z: 0.18, s: idx === 1 ? 0.82 : 0.68 });
     });
 
-    // 2. Thick Floor-to-Arch Floral Columns & Lush Sweeping Entrance Meadow Wings!
+    // 2. Thick Floor-to-Arch Floral Columns & Lush Sweeping Entrance Meadow Wings
     [-3.38, 3.38].forEach((xSide) => {
       const dir = xSide < 0 ? -1 : 1;
       [0.45, 0.92, 1.4, 1.88, 2.36, 2.8].forEach((yPos, yIdx) => {
@@ -65,7 +78,6 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         bouquets.push({ x: xSide + dir * 0.22, y: yPos + 0.08, z: -0.14, s: 0.58, ry: yIdx * 2.1 });
       });
 
-      // Lush Overflowing Floor Floral Meadow extending outward past Easels & QR Table!
       for (let step = 0; step < 6; step++) {
         bouquets.push({
           x: xSide + dir * (step * 0.58),
@@ -75,7 +87,6 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           ry: step * 1.3,
         });
       }
-      // Walkway Lead-in Floral Runner from Terrace (z = +2.2 to +7.0)
       for (let wz = 1.6; wz <= 7.2; wz += 1.1) {
         bouquets.push({
           x: dir * 3.55,
@@ -87,13 +98,12 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       }
     });
 
-    // 3. Lavish Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table!
+    // 3. Lavish Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table
     bouquets.push({ x: -3.75, y: 2.26, z: 1.28, s: 0.42 });
     bouquets.push({ x: -4.15, y: 0.36, z: 1.42, s: 0.48 });
     bouquets.push({ x: -5.6, y: 2.2, z: 1.78, s: 0.44 });
     bouquets.push({ x: -5.6, y: 0.38, z: 1.92, s: 0.52 });
 
-    // Reception QR Table Front & Top Floral Cascade
     bouquets.push({ x: 3.18, y: 1.18, z: 1.56, s: 0.44 });
     bouquets.push({ x: 4.72, y: 1.16, z: 1.56, s: 0.42 });
     bouquets.push({ x: 3.35, y: 0.38, z: 2.02, s: 0.5 });
@@ -114,7 +124,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
     if (giftBoxMatRef.current) {
       giftBoxMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
         giftBoxMatRef.current.emissiveIntensity,
-        giftHoveredRef.current ? 0.55 : 0.18,
+        giftHoveredRef.current ? 0.38 : 0.06,
         8,
         delta,
       );
@@ -127,58 +137,55 @@ export function EntranceZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, 36.0]}>
-      {/* Graceful Neo-Classical Fluted Twin Columns Right Next to the Floral Arch (matching 01-arch-gate-pastel-blue.jpg!) */}
-      {[-4.55, 4.55].map((colX, idx) => (
-        <group key={idx} position={[colX, 0, -0.1]}>
-          <mesh position={[0, 0.28, 0]} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.88, 0.56, 0.88]} />
-            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
-          </mesh>
-          <mesh position={[0, 2.95, 0]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.28, 0.33, 4.8, 20]} />
-            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
-          </mesh>
-          <mesh position={[0, 5.48, 0]} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.82, 0.32, 0.82]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.24} wireframe={wireframe} />
-          </mesh>
-        </group>
-      ))}
-
       {/* Sculpted Marble Arch Plinths + Sheer White Silk Drapes */}
       {[-3.38, 3.38].map((x, idx) => (
         <group key={idx} position={[x, 0, 0.15]}>
-          <mesh position={[0, 0.32, 0]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.32, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.98, 0.64, 0.98]} />
-            <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
+            <meshStandardMaterial
+              map={carraraMarbleMap}
+              normalMap={carraraNormalMap}
+              normalScale={[0.3, 0.3]}
+              roughnessMap={carraraRoughnessMap}
+              color="#f5f2eb"
+              roughness={1.0}
+              wireframe={wireframe}
+            />
           </mesh>
           <mesh
             position={[x < 0 ? 0.32 : -0.32, 2.35, -0.06]}
             rotation-z={x < 0 ? -0.14 : 0.14}
+            castShadow
+            receiveShadow
             raycast={NOOP_RAYCAST}
           >
             <cylinderGeometry args={[0.16, 0.32, 3.8, 12]} />
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               map={pleatedSilkMap}
-              bumpMap={pleatedSilkBumpMap}
-              bumpScale={0.02}
-              color="#ffffff"
+              normalMap={pleatedSilkNormalMap}
+              normalScale={[0.45, 0.45]}
+              color="#f6f9fd"
               transparent
-              opacity={0.88}
-              roughness={0.32}
+              opacity={0.9}
+              roughness={0.36}
+              sheen={0.65}
+              sheenRoughness={0.45}
+              sheenColor="#ffffff"
               wireframe={wireframe}
             />
           </mesh>
         </group>
       ))}
 
-      {/* Zero-Halo, Fairy-Lit Overflowing 3D Floral Arch & Meadow Cascades! */}
-      <LushFloralBatch items={archBouquets} wireframe={wireframe} withFairyLights />
+      {/* PBR Lit & Shadow-Casting 3D Floral Arch & Meadow Cascades */}
+      <LushFloralBatch items={archBouquets} wireframe={wireframe} withFairyLights castShadows />
       <LushCeilingCloudBatch items={archClouds} wireframe={wireframe} />
 
-      {/* Brushed-Silver Circular Monogram Crest "H & M" (Double-sided!) */}
+      {/* Brushed-Platinum Circular Monogram Crest "H & M" */}
       <group position={[0, 4.88, 0.34]}>
         <mesh
+          castShadow
+          receiveShadow
           onClick={(e) => {
             if (e.delta > 6 || liveTourState.isDraggingLook) return;
             e.stopPropagation();
@@ -202,11 +209,18 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           rotation-x={Math.PI / 2}
         >
           <cylinderGeometry args={[0.74, 0.74, 0.08, 28]} />
-          <meshBasicMaterial color="#f8fcff" toneMapped={false} />
+          <meshPhysicalMaterial color="#f5f9fd" roughness={0.22} clearcoat={0.85} />
         </mesh>
-        <mesh raycast={NOOP_RAYCAST}>
+        <mesh castShadow raycast={NOOP_RAYCAST}>
           <torusGeometry args={[0.76, 0.045, 14, 40]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.16} />
+          <meshStandardMaterial
+            color="#e6ecf2"
+            metalness={0.96}
+            roughness={0.88}
+            roughnessMap={metalRoughnessMap}
+            normalMap={metalNormalMap}
+            envMapIntensity={1.4}
+          />
         </mesh>
         <Text fontSize={0.4} color="#1e3a5f" anchorX="center" anchorY="middle" position={[0, 0, 0.05]}>
           H & M
@@ -223,22 +237,36 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </Text>
       </group>
 
-      {/* Left 1: Welcome Sign Easel */}
+      {/* Left 1: Brushed-Silver Welcome Sign Easel */}
       <group position={[-3.75, 0, 1.25]} rotation-y={0.26}>
-        <mesh position={[-0.36, 1.05, -0.1]} rotation-z={-0.08} raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.028, 0.028, 2.15, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
-        </mesh>
-        <mesh position={[0.36, 1.05, -0.1]} rotation-z={0.08} raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.028, 0.028, 2.15, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
-        </mesh>
-        <mesh position={[0, 1.02, -0.4]} rotation-x={0.26} raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.028, 0.028, 2.15, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
-        </mesh>
+        {[
+          { pos: [-0.36, 1.05, -0.1] as [number, number, number], rz: -0.08, rx: 0 },
+          { pos: [0.36, 1.05, -0.1] as [number, number, number], rz: 0.08, rx: 0 },
+          { pos: [0, 1.02, -0.4] as [number, number, number], rz: 0, rx: 0.26 },
+        ].map((leg, lIdx) => (
+          <mesh
+            key={lIdx}
+            position={leg.pos}
+            rotation-x={leg.rx}
+            rotation-z={leg.rz}
+            castShadow
+            raycast={NOOP_RAYCAST}
+          >
+            <cylinderGeometry args={[0.028, 0.028, 2.15, 10]} />
+            <meshStandardMaterial
+              color="#e4eaf1"
+              metalness={0.96}
+              roughness={0.88}
+              roughnessMap={metalRoughnessMap}
+              normalMap={metalNormalMap}
+              envMapIntensity={1.4}
+            />
+          </mesh>
+        ))}
         <mesh
           position={[0, 1.42, 0]}
+          castShadow
+          receiveShadow
           onClick={(e) => {
             if (e.delta > 6 || liveTourState.isDraggingLook) return;
             e.stopPropagation();
@@ -261,22 +289,38 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           }}
         >
           <boxGeometry args={[1.06, 1.48, 0.055]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.65} roughness={0.2} />
+          <meshStandardMaterial
+            color="#e6ecf2"
+            metalness={0.95}
+            roughness={0.88}
+            roughnessMap={metalRoughnessMap}
+            normalMap={metalNormalMap}
+            envMapIntensity={1.38}
+          />
         </mesh>
         <mesh position={[0, 1.42, 0.032]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[0.98, 1.38]} />
-          <meshBasicMaterial map={welcomeTex} toneMapped={false} />
+          <meshStandardMaterial map={welcomeTex} roughness={0.32} metalness={0.02} />
         </mesh>
       </group>
 
       {/* Left 2: Pre-Wedding Portrait Gallery Easel */}
       <group position={[-5.6, 0, 1.75]} rotation-y={0.34}>
-        <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
+        <mesh position={[0, 0.72, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[0.1, 0.28, 1.44, 16]} />
-          <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.22} wireframe={wireframe} />
+          <meshStandardMaterial
+            map={carraraMarbleMap}
+            normalMap={carraraNormalMap}
+            roughnessMap={carraraRoughnessMap}
+            color="#f8f8f7"
+            roughness={1.0}
+            wireframe={wireframe}
+          />
         </mesh>
         <mesh
           position={[0, 1.58, 0]}
+          castShadow
+          receiveShadow
           onClick={(e) => {
             if (e.delta > 6 || liveTourState.isDraggingLook) return;
             e.stopPropagation();
@@ -299,34 +343,53 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           }}
         >
           <boxGeometry args={[1.52, 1.02, 0.06]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.55} roughness={0.2} />
+          <meshStandardMaterial
+            color="#e6ecf2"
+            metalness={0.95}
+            roughness={0.88}
+            roughnessMap={metalRoughnessMap}
+            normalMap={metalNormalMap}
+            envMapIntensity={1.38}
+          />
         </mesh>
         <mesh position={[0, 1.58, 0.035]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[1.4, 0.9]} />
-          <meshBasicMaterial map={coupleTex} toneMapped={false} />
+          <meshStandardMaterial map={coupleTex} roughness={0.28} metalness={0.02} />
         </mesh>
       </group>
 
       {/* Right: Pleated Satin Silk Reception Table & 3D Gift Box (QR) */}
       <group position={[3.95, 0, 1.45]}>
-        <mesh position={[0, 0.5, 0]} raycast={NOOP_RAYCAST}>
+        <mesh position={[0, 0.5, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[1.88, 1.0, 0.96]} />
-          <meshStandardMaterial
+          <meshPhysicalMaterial
             map={pleatedSilkMap}
-            bumpMap={pleatedSilkBumpMap}
-            bumpScale={0.025}
-            color="#ffffff"
-            roughness={0.38}
+            normalMap={pleatedSilkNormalMap}
+            normalScale={[0.45, 0.45]}
+            color="#f5f8fc"
+            roughness={0.44}
+            sheen={0.55}
+            sheenColor="#ffffff"
             wireframe={wireframe}
           />
         </mesh>
-        <mesh position={[0, 0.51, 0]} raycast={NOOP_RAYCAST}>
+        <mesh position={[0, 0.51, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[0.58, 1.02, 0.99]} />
-          <meshStandardMaterial map={pleatedSilkMap} color="#bae6fd" roughness={0.4} wireframe={wireframe} />
+          <meshPhysicalMaterial
+            map={pleatedSilkMap}
+            normalMap={pleatedSilkNormalMap}
+            color="#b4dcfb"
+            roughness={0.42}
+            sheen={0.55}
+            sheenColor="#e0f2fe"
+            wireframe={wireframe}
+          />
         </mesh>
 
         <group ref={giftBoxGroupRef} position={[0, 1.25, 0]}>
           <mesh
+            castShadow
+            receiveShadow
             onClick={(e) => {
               if (e.delta > 6 || liveTourState.isDraggingLook) return;
               e.stopPropagation();
@@ -355,33 +418,34 @@ export function EntranceZone({ wireframe }: ZoneProps) {
             <boxGeometry args={[0.54, 0.46, 0.48]} />
             <meshPhysicalMaterial
               ref={giftBoxMatRef}
-              color="#ffffff"
+              color="#f6f9fd"
               emissive="#7dd3fc"
-              emissiveIntensity={0.18}
-              roughness={0.15}
+              emissiveIntensity={0.06}
+              roughness={0.14}
               clearcoat={1}
+              clearcoatRoughness={0.06}
               wireframe={wireframe}
             />
           </mesh>
           <mesh raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.11, 0.47, 0.49]} />
-            <meshStandardMaterial color="#7dd3fc" roughness={0.25} metalness={0.2} />
+            <meshPhysicalMaterial color="#7ac6f8" roughness={0.28} sheen={0.6} sheenColor="#ffffff" />
           </mesh>
           <mesh raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.55, 0.47, 0.11]} />
-            <meshStandardMaterial color="#7dd3fc" roughness={0.25} metalness={0.2} />
+            <meshPhysicalMaterial color="#7ac6f8" roughness={0.28} sheen={0.6} sheenColor="#ffffff" />
           </mesh>
           <mesh position={[0, 0.235, 0]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.26, 0.015, 0.04]} />
-            <meshBasicMaterial color="#1e3a5f" />
+            <meshStandardMaterial color="#1e3a5f" roughness={0.4} />
           </mesh>
           <mesh position={[-0.09, 0.27, 0]} rotation-z={0.35} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshStandardMaterial color="#93c5fd" roughness={0.25} metalness={0.25} />
+            <meshPhysicalMaterial color="#8dc5fa" roughness={0.28} sheen={0.65} sheenColor="#ffffff" />
           </mesh>
           <mesh position={[0.09, 0.27, 0]} rotation-z={-0.35} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshStandardMaterial color="#93c5fd" roughness={0.25} metalness={0.25} />
+            <meshPhysicalMaterial color="#8dc5fa" roughness={0.28} sheen={0.65} sheenColor="#ffffff" />
           </mesh>
           <Text position={[0, 0.02, 0.25]} fontSize={0.092} color="#1e3a5f" anchorX="center" anchorY="middle">
             QR MỪNG CƯỚI

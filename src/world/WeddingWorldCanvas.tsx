@@ -17,20 +17,23 @@ import { BanquetZone } from "@/world/zones/BanquetZone";
 import { AisleZone } from "@/world/zones/AisleZone";
 import { StageZone } from "@/world/zones/StageZone";
 
+THREE.ColorManagement.enabled = true;
+
 export function WeddingWorldCanvas() {
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
 
   return (
     <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#6eb6f8]">
       <Canvas
-        shadows={{ type: THREE.PCFShadowMap }}
-        dpr={[1, 1.35]}
+        shadows="percentage"
+        dpr={[1, 1.75]}
         camera={{ position: [0, 0.95, 61.5], fov: 56, near: 0.25, far: 420 }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
           stencil: false,
-          toneMapping: THREE.ACESFilmicToneMapping,
+          outputColorSpace: THREE.SRGBColorSpace,
+          toneMapping: THREE.NeutralToneMapping,
           toneMappingExposure: 0.98,
         }}
       >

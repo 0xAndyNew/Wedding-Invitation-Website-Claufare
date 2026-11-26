@@ -22,15 +22,29 @@ export function AisleZone({ wireframe }: ZoneProps) {
   const hurricaneGlassInstRef = useRef<THREE.InstancedMesh>(null);
 
   const storyTextures = useTexture(LOVE_STORY_MILESTONES.map((m) => m.imageUrl));
+
+  useEffect(() => {
+    storyTextures.forEach((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+    });
+  }, [storyTextures]);
+
   const aisleHs = HOTSPOTS.find((h) => h.id === "hs-love-story-aisle")!;
 
-  const { carraraMarbleMap } = useMemo(() => getWeddingProceduralTextures(), []);
+  const {
+    carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    metalRoughnessMap,
+    metalNormalMap,
+  } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const { bouquets, candles, candleGeo, glassGeo } = useMemo(() => {
     const bList: FloralPlacement[] = [];
     const cList: [number, number, number][] = [];
 
-    // Continuous Lush Overflowing Floral Meadow Runner along the 6.8m Mirror Aisle!
     HEDGE_Z_LIST.forEach((z, idx) => {
       [-3.58, 3.58].forEach((xSide) => {
         bList.push({ x: xSide, y: 0.44, z, s: 0.58, ry: idx * 0.9 });
@@ -47,7 +61,6 @@ export function AisleZone({ wireframe }: ZoneProps) {
       });
     });
 
-    // Floral garlands crowning & hugging the base of the 4 Love Story Portrait Pedestals
     LOVE_STORY_MILESTONES.forEach((m, idx) => {
       const [mx, , mz] = m.position;
       bList.push({ x: mx, y: 2.38, z: mz, s: 0.34, ry: idx });
@@ -57,8 +70,8 @@ export function AisleZone({ wireframe }: ZoneProps) {
     return {
       bouquets: bList,
       candles: cList,
-      candleGeo: new THREE.CylinderGeometry(0.068, 0.068, 0.48, 10),
-      glassGeo: new THREE.CylinderGeometry(0.115, 0.115, 0.68, 12, 1, true),
+      candleGeo: new THREE.CylinderGeometry(0.068, 0.068, 0.48, 12),
+      glassGeo: new THREE.CylinderGeometry(0.115, 0.115, 0.68, 14, 1, true),
     };
   }, []);
 
@@ -85,46 +98,65 @@ export function AisleZone({ wireframe }: ZoneProps) {
 
   return (
     <group>
-      {/* Zero-Halo, Fairy-Lit Continuous Ceremony Aisle Floral Meadow! */}
-      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights />
+      {/* PBR Lit Continuous Ceremony Aisle Floral Meadow */}
+      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows={false} />
 
+      {/* Warm Glowing Wax Pillar Candles */}
       <instancedMesh
         ref={candleInstRef}
         args={[candleGeo, undefined, candles.length]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshBasicMaterial color="#fff7d1" toneMapped={false} />
+        <meshPhysicalMaterial
+          color="#fff8e3"
+          emissive="#ffd67a"
+          emissiveIntensity={0.85}
+          roughness={0.34}
+        />
       </instancedMesh>
+      {/* Clear Blown-Glass Hurricane Cylinders */}
       <instancedMesh
         ref={hurricaneGlassInstRef}
         args={[glassGeo, undefined, candles.length]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          color="#e0f2fe"
+        <meshPhysicalMaterial
+          color="#eff8ff"
           transparent
-          opacity={0.36}
-          roughness={0.08}
-          metalness={0.2}
+          opacity={0.38}
+          roughness={0.035}
+          metalness={0.0}
+          ior={1.52}
+          clearcoat={1.0}
+          specularIntensity={1.0}
+          envMapIntensity={1.65}
           side={THREE.DoubleSide}
         />
       </instancedMesh>
 
-      {/* 4 Calacatta Marble & Brushed-Silver Love Story Portrait Pedestals */}
+      {/* 4 Calacatta Marble & Brushed-Platinum Love Story Portrait Pedestals */}
       {LOVE_STORY_MILESTONES.map((milestone, idx) => {
         const [mx, , mz] = milestone.position;
         const rotY = milestone.side === "left" ? 0.38 : -0.38;
 
         return (
           <group key={milestone.id} position={[mx, 0, mz]} rotation-y={rotY}>
-            <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.72, 0]} receiveShadow raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.16, 0.25, 1.44, 16]} />
-              <meshStandardMaterial map={carraraMarbleMap} color="#ffffff" roughness={0.2} wireframe={wireframe} />
+              <meshStandardMaterial
+                map={carraraMarbleMap}
+                normalMap={carraraNormalMap}
+                roughnessMap={carraraRoughnessMap}
+                color="#f5f2eb"
+                roughness={1.0}
+                wireframe={wireframe}
+              />
             </mesh>
             <mesh
               position={[0, 1.82, 0]}
+              receiveShadow
               onClick={(e) => {
                 if (e.delta > 6 || liveTourState.isDraggingLook) return;
                 e.stopPropagation();
@@ -149,11 +181,18 @@ export function AisleZone({ wireframe }: ZoneProps) {
               }}
             >
               <boxGeometry args={[1.42, 0.98, 0.065]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.6} roughness={0.2} />
+              <meshStandardMaterial
+                color="#e6ecf2"
+                metalness={0.96}
+                roughness={0.88}
+                roughnessMap={metalRoughnessMap}
+                normalMap={metalNormalMap}
+                envMapIntensity={1.4}
+              />
             </mesh>
             <mesh position={[0, 1.82, 0.036]} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[1.28, 0.84]} />
-              <meshBasicMaterial map={storyTextures[idx]} toneMapped={false} />
+              <meshStandardMaterial map={storyTextures[idx]} roughness={0.28} metalness={0.02} />
             </mesh>
             <Text position={[0, 2.55, 0]} fontSize={0.098} color="#1e3a5f" anchorX="center" anchorY="middle">
               {`${milestone.year} • ${milestone.title}`}
