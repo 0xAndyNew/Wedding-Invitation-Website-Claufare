@@ -412,7 +412,7 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     sublabel: "Xem thông tin Hai Bên Gia Đình, Lưu bút & Xác nhận tham dự",
     position: [0, 8.3, -42.8],
     cameraStandPos: [0, 3.35, -27.8],
-    lookAtTarget: [0, 4.85, -42.8],
+    lookAtTarget: [0, 3.35, -42.8],
   },
   {
     id: "hs-wedding-cake",

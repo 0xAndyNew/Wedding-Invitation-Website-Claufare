@@ -70,7 +70,7 @@ const _upZ = new THREE.Vector3(0, 0, 1);
 // UV QUADRANTS IN glTF 2.0 SPACE (V = 0.0 AT TOP, V = 1.0 AT BOTTOM)
 // ============================================================================
 
-// Tree Atlas (`tree-atlas-color.png`):
+// Tree Atlas (`tree-atlas-color.png` - retained for ceiling floral cloud weeping garlands):
 const TREE_UV = {
   // Top-Left: White cherry blossom twig cluster (twig stem at bottom v=0.490, outer blossoms at top v=0.010)
   BLOSSOM_SPRIG: { u0: 0.01, u1: 0.49, vBase: 0.49, vTip: 0.01 },
@@ -82,21 +82,53 @@ const TREE_UV = {
   WEEPING_RACEME: { u0: 0.51, u1: 0.99, vAttachTop: 0.51, vHangTip: 0.99 },
 };
 
-// Floral Specimen Atlas (`floral-atlas-color.png`):
-const FLORAL_UV = {
-  // Top-Left: Full David Austin Ivory-Champagne English Rose + serrated leaves
-  ROSE_FULL: { u0: 0.01, u1: 0.49, v0: 0.01, v1: 0.49 },
-  // Inner petals only (crops inside the green outer leaves for raised 3D rose heart dome & side collars!)
-  ROSE_HEART: { u0: 0.088, u1: 0.412, v0: 0.088, v1: 0.412 },
-  // Top-Right: Lush Pastel Sky-Blue Hydrangea mophead + green leaves
-  HYDRA_FULL: { u0: 0.51, u1: 0.99, v0: 0.01, v1: 0.49 },
-  // Inner blue hydrangea florets only (for 3D crossed side-lobes)
-  HYDRA_INNER: { u0: 0.578, u1: 0.922, v0: 0.078, v1: 0.422 },
-  // Bottom-Left: Airy Baby's Breath + 3 ivory rosebuds fanning upward from bottom stem (vBase=0.990 -> vTip=0.510)
-  BABYS_BREATH: { u0: 0.01, u1: 0.49, vBase: 0.99, vTip: 0.51 },
-  // Bottom-Right: 5-leaflet serrated emerald rose leaf stem (petiole at vBase=0.990 -> apex at vTip=0.510)
-  ROSE_LEAF_STEM: { u0: 0.51, u1: 0.99, vBase: 0.99, vTip: 0.51 },
+// Somei-Yoshino Sakura & Spring-Leaf Volumetric Cloud Atlas (`sakura-cloud-atlas-color.png`):
+const SAKURA_CLOUD_UV = {
+  // Top-Left: Dense full-bloom Somei-Yoshino snowy blush-pink bouquet with vivid rose center & golden stamens
+  BLOOM_FULL: { u0: 0.01, u1: 0.49, vBase: 0.49, vTip: 0.01 },
+  // Top-Right: Graceful sakura blossom & fresh spring cherry leaf branchlet
+  LEAF_MIX: { u0: 0.51, u1: 0.99, vBase: 0.49, vTip: 0.01 },
+  // Bottom-Left: Plump face-on cloud puff of overlapping Somei-Yoshino blossoms + delicate leaf tips
+  CLOUD_PUFF: { u0: 0.01, u1: 0.49, v0: 0.51, v1: 0.99 },
+  // Bottom-Right: Graceful draping sakura blossom & spring leaf spray (top attach -> hanging tip)
+  DRAPING_SPRAY: { u0: 0.51, u1: 0.99, vAttachTop: 0.51, vHangTip: 0.99 },
 };
+
+// Multi-Rose & Pastel-Blue Hydrangea 4x2 Specimen Atlas (`floral-atlas-color.png`, 2048x1024, ZERO Baby's Breath!):
+// Row 0: [0: Ivory David Austin Rose | 1: Sky-Blue Hydrangea | 2: Blush Pink Rose | 3: Peach-Apricot Juliet Rose]
+// Row 1: [0: Dusty Rose-Pink Rose    | 1: Pearl-White Rose   | 2: Rose Leaf Stem | 3: Soft Cream-Pink Rose]
+function floralCell(col, row, inset = 0.018) {
+  return {
+    u0: (col + inset) * 0.25,
+    u1: (col + 1 - inset) * 0.25,
+    v0: (row + inset) * 0.5,
+    v1: (row + 1 - inset) * 0.5,
+  };
+}
+
+const FLORAL_UV = {
+  IVORY_ROSE: { full: floralCell(0, 0, 0.016), heart: floralCell(0, 0, 0.176) },
+  BLUSH_ROSE: { full: floralCell(2, 0, 0.016), heart: floralCell(2, 0, 0.175) },
+  PEACH_ROSE: { full: floralCell(3, 0, 0.016), heart: floralCell(3, 0, 0.175) },
+  DUSTY_ROSE: { full: floralCell(0, 1, 0.016), heart: floralCell(0, 1, 0.175) },
+  WHITE_ROSE: { full: floralCell(1, 1, 0.016), heart: floralCell(1, 1, 0.175) },
+  CREAM_PINK_ROSE: { full: floralCell(3, 1, 0.016), heart: floralCell(3, 1, 0.175) },
+  // Top-Row Col 1: Lush Pastel Sky-Blue Hydrangea mophead + green leaves
+  HYDRA_FULL: floralCell(1, 0, 0.016),
+  // Inner blue hydrangea florets only (for 3D crossed side-lobes)
+  HYDRA_INNER: floralCell(1, 0, 0.156),
+  // Bottom-Row Col 2: 5-leaflet serrated emerald rose leaf stem (petiole at vBase=0.992 -> apex at vTip=0.508)
+  ROSE_LEAF_STEM: { u0: 0.504, u1: 0.746, vBase: 0.992, vTip: 0.508 },
+};
+
+const ROSE_VARIETY_LIST = [
+  FLORAL_UV.BLUSH_ROSE,
+  FLORAL_UV.IVORY_ROSE,
+  FLORAL_UV.PEACH_ROSE,
+  FLORAL_UV.DUSTY_ROSE,
+  FLORAL_UV.WHITE_ROSE,
+  FLORAL_UV.CREAM_PINK_ROSE,
+];
 
 // ============================================================================
 // GEOMETRY PRIMITIVES
@@ -118,6 +150,8 @@ function appendTaperedLimb(
   colBase,
   colTip,
   flareBase = false,
+  barkSculpt = 0.035,
+  knotSeed = 0,
 ) {
   const curve = new THREE.CatmullRomCurve3(points);
   const frames = curve.computeFrenetFrames(tubularSegs, false);
@@ -129,10 +163,10 @@ function appendTaperedLimb(
     const t = i / tubularSegs;
     curve.getPointAt(t, p);
 
-    let radius = THREE.MathUtils.lerp(rStart, rEnd, Math.pow(t, 0.82));
-    if (flareBase && t < 0.22) {
-      const f = 1 - t / 0.22;
-      radius *= 1 + f * f * 0.42;
+    let radius = THREE.MathUtils.lerp(rStart, rEnd, Math.pow(t, 0.8));
+    if (flareBase && t < 0.24) {
+      const f = 1 - t / 0.24;
+      radius *= 1 + f * f * 0.48;
     }
 
     const N = frames.normals[i];
@@ -145,10 +179,24 @@ function appendTaperedLimb(
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
 
-      const flute =
-        flareBase && t < 0.3
-          ? 1 + Math.sin(theta * 5.0) * 0.13 * (1 - t / 0.3)
-          : 1 + Math.sin(theta * 3.0 + t * 6.0) * 0.035;
+      // Sculpted organic helical bark furrows + optional burl knot swell + root buttress fluting
+      let flute =
+        flareBase && t < 0.34
+          ? 1 + Math.sin(theta * 6.0 + t * 2.5) * 0.16 * (1 - t / 0.34) + Math.sin(theta * 3.0 + t * 4.5) * barkSculpt
+          : 1 +
+            Math.sin(theta * 4.0 + t * 5.2 + knotSeed) * barkSculpt +
+            Math.cos(theta * 7.0 - t * 8.4 + knotSeed * 1.7) * barkSculpt * 0.45;
+
+      if (knotSeed > 0) {
+        // Subtle organic wood burl / branch-scar knot on mature trunks & boughs
+        const dt1 = (t - 0.42) * 7.5;
+        const da1 = Math.sin((theta - knotSeed) * 0.5);
+        const knot1 = Math.exp(-(dt1 * dt1 + da1 * da1 * 12.0)) * 0.16;
+        const dt2 = (t - 0.72) * 8.0;
+        const da2 = Math.sin((theta - knotSeed * 2.3 + 2.1) * 0.5);
+        const knot2 = Math.exp(-(dt2 * dt2 + da2 * da2 * 14.0)) * 0.12;
+        flute += knot1 + knot2;
+      }
 
       n.set(
         cosT * N.x + sinT * B.x,
@@ -157,10 +205,12 @@ function appendTaperedLimb(
       ).normalize();
 
       const rFinal = radius * flute;
+      // Slight crevice AO darkening inside deep bark flutes for 3D relief
+      const barkShade = THREE.MathUtils.clamp(0.92 + (flute - 1.0) * 0.65, 0.82, 1.08);
       part.positions.push(p.x + n.x * rFinal, p.y + n.y * rFinal, p.z + n.z * rFinal);
       part.normals.push(n.x, n.y, n.z);
       part.uvs.push(u * uRepeat, t * vScale);
-      part.colors.push(ringCol[0], ringCol[1], ringCol[2]);
+      part.colors.push(ringCol[0] * barkShade, ringCol[1] * barkShade, ringCol[2] * barkShade);
     }
   }
 
@@ -340,12 +390,20 @@ function append3DDomedCap(
 }
 
 /**
- * Appends a Multi-Tiered Sculpted 3D David Austin English Rose:
- *  1) Outer cupped rose & serrated-leaf base bowl
- *  2) Elevated inner velvet rose-heart 3D dome (real depth & parallax!)
+ * Appends a Multi-Tiered Sculpted 3D Luxury Garden Rose:
+ *  1) Outer cupped rose & serrated-leaf base bowl (high-detail 5x5 curved mesh)
+ *  2) Elevated inner velvet rose-heart 3D dome (real sculpted rosette depth & parallax!)
  *  3) 2 crossed oblique 3D side-profile petal collars (full 3D silhouette even at 0° side view!)
  */
-function append3DPhotorealisticRose(part, center, aimDir, diameter, spin, tintRGB) {
+function append3DPhotorealisticRose(
+  part,
+  center,
+  aimDir,
+  diameter,
+  spin,
+  tintRGB,
+  roseUV = FLORAL_UV.IVORY_ROSE,
+) {
   const up = aimDir.clone().normalize();
 
   // 1. Full outer rose + serrated green base leaves bowl
@@ -354,27 +412,27 @@ function append3DPhotorealisticRose(part, center, aimDir, diameter, spin, tintRG
     center,
     up,
     diameter,
-    diameter * 0.26,
-    diameter * 0.05,
+    diameter * 0.27,
+    diameter * 0.055,
     spin,
-    FLORAL_UV.ROSE_FULL,
+    roseUV.full,
     tintRGB,
-    4,
+    5,
   );
 
-  // 2. Raised inner velvet rose-heart dome (pure petals cropped inside leaves)
-  const heartPos = center.clone().addScaledVector(up, diameter * 0.13);
+  // 2. Raised inner velvet rose-heart dome (pure petals cropped cleanly inside leaves)
+  const heartPos = center.clone().addScaledVector(up, diameter * 0.14);
   append3DDomedCap(
     part,
     heartPos,
     up,
-    diameter * 0.68,
-    diameter * 0.24,
-    diameter * 0.04,
-    spin + 0.62,
-    FLORAL_UV.ROSE_HEART,
+    diameter * 0.72,
+    diameter * 0.26,
+    diameter * 0.045,
+    spin + 0.58,
+    roseUV.heart,
     tintRGB,
-    3,
+    4,
   );
 
   // 3. Crossed 3D side-cupped petal collars so side angles see lush vertical rose fullness
@@ -390,16 +448,16 @@ function append3DPhotorealisticRose(part, center, aimDir, diameter, spin, tintRG
       .addScaledVector(fwd, Math.sin(a) * 0.62)
       .addScaledVector(up, 0.78)
       .normalize();
-    const sidePos = center.clone().addScaledVector(up, diameter * 0.07);
+    const sidePos = center.clone().addScaledVector(up, diameter * 0.08);
     append3DDomedCap(
       part,
       sidePos,
       sideDir,
-      diameter * 0.64,
-      diameter * 0.2,
-      diameter * 0.03,
-      spin + 1.2 + k,
-      FLORAL_UV.ROSE_HEART,
+      diameter * 0.68,
+      diameter * 0.22,
+      diameter * 0.035,
+      spin + 1.15 + k,
+      roseUV.heart,
       tintRGB,
       3,
     );
@@ -460,7 +518,16 @@ function append3DPhotorealisticHydrangea(part, center, aimDir, diameter, spin, t
  * Appends a 3D Weeping Floral Raceme Garland (2 crossed S-curved vertical ribbons pinned directly
  * at `attachPos` so there are ZERO floating petals and full 3D volume from all 360° horizontal angles).
  */
-function appendWeeping3DRaceme(part, attachPos, width, dropLength, yawAngle, tintRGB, crownCenter) {
+function appendWeeping3DRaceme(
+  part,
+  attachPos,
+  width,
+  dropLength,
+  yawAngle,
+  tintRGB,
+  crownCenter,
+  uvSpec = TREE_UV.WEEPING_RACEME,
+) {
   const crossAngles = [yawAngle, yawAngle + 1.22];
   crossAngles.forEach((ang, cIdx) => {
     const ca = Math.cos(ang);
@@ -477,8 +544,8 @@ function appendWeeping3DRaceme(part, attachPos, width, dropLength, yawAngle, tin
       const yOff = -ty * dropLength;
       const sway = Math.sin(ty * Math.PI) * 0.055 * (cIdx === 0 ? 1 : -1);
       const vTex = THREE.MathUtils.lerp(
-        TREE_UV.WEEPING_RACEME.vAttachTop,
-        TREE_UV.WEEPING_RACEME.vHangTip,
+        uvSpec.vAttachTop,
+        uvSpec.vHangTip,
         ty,
       );
 
@@ -500,7 +567,7 @@ function appendWeeping3DRaceme(part, attachPos, width, dropLength, yawAngle, tin
         }
 
         const uRaw = cIdx === 1 ? 1 - tx : tx;
-        const uTex = THREE.MathUtils.lerp(TREE_UV.WEEPING_RACEME.u0, TREE_UV.WEEPING_RACEME.u1, uRaw);
+        const uTex = THREE.MathUtils.lerp(uvSpec.u0, uvSpec.u1, uRaw);
 
         part.positions.push(_vP.x, _vP.y, _vP.z);
         part.normals.push(_vN.x, _vN.y, _vN.z);
@@ -523,505 +590,1757 @@ function appendWeeping3DRaceme(part, attachPos, width, dropLength, yawAngle, tin
 }
 
 // ============================================================================
-// 1. DICHOTOMOUS Y-FORKING 3D SAKURA / BLOSSOM TREE (.glb)
+// 1. ULTRA-REALISTIC SCULPTED 3D CHERRY / PEACH BLOSSOM TREE (.glb, LOD0 + LOD1)
+//    Zero flat alpha cards: thousands of real individual 3D 5-petal & double-petal
+//    flowers, golden-rose stamen crowns, plump buds, and V-creased 3D spring leaves!
 // ============================================================================
+
+const _bX = new THREE.Vector3();
+const _bY = new THREE.Vector3();
+const _bZ = new THREE.Vector3();
+const _pX = new THREE.Vector3();
+const _pY = new THREE.Vector3();
+const _pZ = new THREE.Vector3();
+const _tmpPos = new THREE.Vector3();
+const _tmpNorm = new THREE.Vector3();
+const _stamenBaseRGB = hexToLinearRGB("#c44372");
+const _stamenTipRGB = hexToLinearRGB("#f5c85b");
+
+/**
+ * Sculpts a single real 3D cherry blossom flower with curved, heart-notched petals
+ * (5-petal full, 5-petal deeply cupped half-open, or 10-petal double Yaezakura)
+ * plus a 3D central golden-rose stamen rosette (in LOD0).
+ */
+function append3DCherryBlossom(
+  part,
+  center,
+  aimDir,
+  petalLen,
+  stage,
+  rand,
+  petalTintRGB,
+  aoFactor,
+  crownCenter,
+  isLod1 = false,
+) {
+  _bY.copy(aimDir).normalize();
+  _bX.crossVectors(_upY, _bY);
+  if (_bX.lengthSq() < 1e-5) _bX.crossVectors(_upZ, _bY);
+  _bX.normalize();
+  _bZ.crossVectors(_bX, _bY).normalize();
+
+  const spin0 = rand() * Math.PI * 2;
+  const rings =
+    stage === "double" && !isLod1
+      ? [
+          { count: 5, scale: 1.0, cupMin: 0.2, cupMax: 0.42, angOff: spin0 },
+          { count: 5, scale: 0.72, cupMin: 0.52, cupMax: 0.78, angOff: spin0 + Math.PI / 5 },
+        ]
+      : [
+          {
+            count: 5,
+            scale: 1.0,
+            cupMin: stage === "half" ? 0.58 : 0.22,
+            cupMax: stage === "half" ? 0.9 : 0.46,
+            angOff: spin0,
+          },
+        ];
+
+  const baseR = petalTintRGB[0] * aoFactor * 0.92;
+  const baseG = petalTintRGB[1] * aoFactor * 0.88;
+  const baseB = petalTintRGB[2] * aoFactor * 0.9;
+  const midR = petalTintRGB[0] * aoFactor;
+  const midG = petalTintRGB[1] * aoFactor;
+  const midB = petalTintRGB[2] * aoFactor;
+  const tipR = Math.min(1.0, midR * 1.05);
+  const tipG = Math.min(1.0, midG * 1.05);
+  const tipB = Math.min(1.0, midB * 1.05);
+
+  const pushVert = (lx, ly, lz, u, v, r, g, b, localNx, localNy, localNz) => {
+    _tmpPos
+      .copy(center)
+      .addScaledVector(_pX, lx)
+      .addScaledVector(_pY, ly)
+      .addScaledVector(_pZ, lz);
+    _tmpNorm
+      .set(0, 0, 0)
+      .addScaledVector(_pX, localNx)
+      .addScaledVector(_pY, localNy)
+      .addScaledVector(_pZ, localNz)
+      .normalize();
+    if (crownCenter) {
+      _vRad.subVectors(_tmpPos, crownCenter);
+      if (_vRad.lengthSq() > 1e-6) {
+        _vRad.normalize();
+        _tmpNorm.lerp(_vRad, 0.36).normalize();
+      }
+    }
+    part.positions.push(_tmpPos.x, _tmpPos.y, _tmpPos.z);
+    part.normals.push(_tmpNorm.x, _tmpNorm.y, _tmpNorm.z);
+    part.uvs.push(u, v);
+    part.colors.push(r, g, b);
+  };
+
+  for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+    const ring = rings[rIdx];
+    for (let p = 0; p < ring.count; p++) {
+      const ang = ring.angOff + (p * Math.PI * 2) / ring.count + (rand() - 0.5) * 0.18;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const cup = THREE.MathUtils.lerp(ring.cupMin, ring.cupMax, rand());
+      const cosC = Math.cos(cup);
+      const sinC = Math.sin(cup);
+      const roll = (rand() - 0.5) * 0.24;
+      const cosR = Math.cos(roll);
+      const sinR = Math.sin(roll);
+
+      // Petal forward (+Z) tilted up by cup angle, lateral (+X) tangent with natural organic roll
+      const radX = _bX.x * ca + _bZ.x * sa;
+      const radY = _bX.y * ca + _bZ.y * sa;
+      const radZ = _bX.z * ca + _bZ.z * sa;
+      const tanX = -_bX.x * sa + _bZ.x * ca;
+      const tanY = -_bX.y * sa + _bZ.y * ca;
+      const tanZ = -_bX.z * sa + _bZ.z * ca;
+
+      _pZ.set(radX * cosC + _bY.x * sinC, radY * cosC + _bY.y * sinC, radZ * cosC + _bY.z * sinC).normalize();
+      const up0x = _bY.x * cosC - radX * sinC;
+      const up0y = _bY.y * cosC - radY * sinC;
+      const up0z = _bY.z * cosC - radZ * sinC;
+      _pX.set(tanX * cosR + up0x * sinR, tanY * cosR + up0y * sinR, tanZ * cosR + up0z * sinR).normalize();
+      _pY.crossVectors(_pZ, _pX).normalize();
+
+      const len = petalLen * ring.scale * (0.9 + rand() * 0.22);
+      // Generous wide rounded overlapping Somei-Yoshino sakura petal proportions (matching reference macro photo!)
+      const w = len * (0.9 + rand() * 0.14);
+      const cupH = len * 0.17;
+      const tipArch = len * (stage === "half" ? 0.2 : 0.07);
+      const baseIdx = part.positions.length / 3;
+
+      if (isLod1) {
+        // Optimized 2-triangle wide rounded cupped petal for distant LOD1 (10 tris/flower)
+        pushVert(0, 0, 0, 0.5, 0.03, baseR, baseG, baseB, 0, 1, 0);
+        pushVert(-w * 0.54, cupH, len * 0.62, 0.05, 0.6, midR, midG, midB, -0.35, 0.92, 0.15);
+        pushVert(0, tipArch, len, 0.5, 0.9, tipR, tipG, tipB, 0, 0.95, 0.3);
+        pushVert(w * 0.54, cupH, len * 0.62, 0.95, 0.6, midR, midG, midB, 0.35, 0.92, 0.15);
+        part.indices.push(baseIdx, baseIdx + 1, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 3);
+      } else if (stage === "fill") {
+        // Ultra-efficient 4-triangle wide rounded obovate sakura petal (used for dense inner/mid cushion blooms -> 20 tris/flower!)
+        pushVert(0, 0, 0, 0.5, 0.02, baseR, baseG, baseB, 0, 0.96, -0.2); // 0: base claw
+        pushVert(-w * 0.54, cupH, len * 0.58, 0.05, 0.58, midR, midG, midB, -0.38, 0.91, 0.14); // 1: wide rounded left cheek
+        pushVert(0, tipArch * 0.8 + cupH * 0.25, len * 0.9, 0.5, 0.86, midR, midG, midB, 0, 0.95, 0.26); // 2: sakura notch
+        pushVert(w * 0.54, cupH, len * 0.58, 0.95, 0.58, midR, midG, midB, 0.38, 0.91, 0.14); // 3: wide rounded right cheek
+        pushVert(-w * 0.32, tipArch + cupH * 0.55, len * 0.98, 0.22, 0.91, tipR, tipG, tipB, -0.24, 0.92, 0.32); // 4: soft left lobe
+        pushVert(w * 0.32, tipArch + cupH * 0.55, len * 0.98, 0.78, 0.91, tipR, tipG, tipB, 0.24, 0.92, 0.32); // 5: soft right lobe
+        part.indices.push(
+          baseIdx + 0, baseIdx + 1, baseIdx + 2,
+          baseIdx + 0, baseIdx + 2, baseIdx + 3,
+          baseIdx + 1, baseIdx + 4, baseIdx + 2,
+          baseIdx + 2, baseIdx + 5, baseIdx + 3,
+        );
+      } else {
+        // Silky rounded obovate 6-triangle 3D Somei-Yoshino hero sakura petal (narrow claw -> wide rounded cheeks -> soft twin lobes + notch)
+        const midBowl = cupH * 0.22;
+        pushVert(0, 0, 0, 0.5, 0.02, baseR, baseG, baseB, 0, 0.96, -0.22); // 0: base claw
+        pushVert(-w * 0.52, cupH, len * 0.56, 0.05, 0.56, midR, midG, midB, -0.38, 0.91, 0.12); // 1: wide rounded left cheek
+        pushVert(0, midBowl, len * 0.54, 0.5, 0.54, midR, midG, midB, 0, 0.98, 0.12); // 2: cupped bowl center
+        pushVert(w * 0.52, cupH, len * 0.56, 0.95, 0.56, midR, midG, midB, 0.38, 0.91, 0.12); // 3: wide rounded right cheek
+        pushVert(-w * 0.3, tipArch + cupH * 0.58, len * 0.98, 0.22, 0.91, tipR, tipG, tipB, -0.24, 0.92, 0.32); // 4: soft left tip lobe
+        pushVert(0, tipArch * 0.82 + cupH * 0.28, len * 0.9, 0.5, 0.86, midR, midG, midB, 0, 0.94, 0.28); // 5: authentic sakura apical notch
+        pushVert(w * 0.3, tipArch + cupH * 0.58, len * 0.98, 0.78, 0.91, tipR, tipG, tipB, 0.24, 0.92, 0.32); // 6: soft right tip lobe
+        part.indices.push(
+          baseIdx + 0, baseIdx + 1, baseIdx + 2,
+          baseIdx + 0, baseIdx + 2, baseIdx + 3,
+          baseIdx + 1, baseIdx + 4, baseIdx + 5,
+          baseIdx + 1, baseIdx + 5, baseIdx + 2,
+          baseIdx + 2, baseIdx + 5, baseIdx + 3,
+          baseIdx + 5, baseIdx + 6, baseIdx + 3,
+        );
+      }
+    }
+  }
+
+  // 3D Central Stamen & Golden Anther Crown (LOD0) using neutral white UV band (v = 0.97)
+  if (!isLod1) {
+    const sH = petalLen * 0.34;
+    const sR = petalLen * 0.24;
+    const sW = petalLen * 0.055;
+    const stamenCount = stage === "fill" ? 3 : 5;
+    _pX.copy(_bX);
+    _pY.copy(_bY);
+    _pZ.copy(_bZ);
+    for (let k = 0; k < stamenCount; k++) {
+      const a = spin0 + 0.31 + (k * Math.PI * 2) / stamenCount;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const bIdx = part.positions.length / 3;
+      const hVar = sH * (0.85 + (k % 2) * 0.26);
+      pushVert(ca * sW * 0.4, 0.003, sa * sW * 0.4, 0.5, 0.97, _stamenBaseRGB[0] * aoFactor, _stamenBaseRGB[1] * aoFactor, _stamenBaseRGB[2] * aoFactor, ca, 0.8, sa);
+      pushVert(ca * sR - sa * sW, hVar, sa * sR + ca * sW, 0.48, 0.97, _stamenTipRGB[0], _stamenTipRGB[1], _stamenTipRGB[2], ca, 0.9, sa);
+      pushVert(ca * sR + sa * sW, hVar, sa * sR - ca * sW, 0.52, 0.97, _stamenTipRGB[0], _stamenTipRGB[1], _stamenTipRGB[2], ca, 0.9, sa);
+      part.indices.push(bIdx, bIdx + 1, bIdx + 2);
+    }
+  }
+}
+
+/**
+ * Sculpts a plump 3D unopened pink cherry blossom bud (3 overlapping convex petals meeting at a rose tip, 6 tris).
+ */
+function append3DBlossomBud(part, basePos, aimDir, budLen, rand, budRGB, aoFactor, crownCenter) {
+  _bY.copy(aimDir).normalize();
+  _bX.crossVectors(_upY, _bY);
+  if (_bX.lengthSq() < 1e-5) _bX.crossVectors(_upZ, _bY);
+  _bX.normalize();
+  _bZ.crossVectors(_bX, _bY).normalize();
+
+  const budR = budLen * 0.36;
+  const spin = rand() * Math.PI * 2;
+  const br = budRGB[0] * aoFactor * 0.9;
+  const bg = budRGB[1] * aoFactor * 0.82;
+  const bb = budRGB[2] * aoFactor * 0.86;
+  const tr = Math.min(1.0, budRGB[0] * aoFactor * 1.04);
+  const tg = Math.min(1.0, budRGB[1] * aoFactor * 1.02);
+  const tb = Math.min(1.0, budRGB[2] * aoFactor * 1.04);
+
+  const bIdx = part.positions.length / 3;
+  const addBudVert = (lx, ly, lz, u, v, r, g, b, nx, ny, nz) => {
+    _tmpPos.copy(basePos).addScaledVector(_bX, lx).addScaledVector(_bY, ly).addScaledVector(_bZ, lz);
+    _tmpNorm.set(0, 0, 0).addScaledVector(_bX, nx).addScaledVector(_bY, ny).addScaledVector(_bZ, nz).normalize();
+    if (crownCenter) {
+      _vRad.subVectors(_tmpPos, crownCenter);
+      if (_vRad.lengthSq() > 1e-6) _tmpNorm.lerp(_vRad.normalize(), 0.35).normalize();
+    }
+    part.positions.push(_tmpPos.x, _tmpPos.y, _tmpPos.z);
+    part.normals.push(_tmpNorm.x, _tmpNorm.y, _tmpNorm.z);
+    part.uvs.push(u, v);
+    part.colors.push(r, g, b);
+  };
+
+  // Base (0), 3 mid-belly vertices (1,2,3), pointed apex (4) -> 6 tris closed 3D teardrop bud!
+  addBudVert(0, 0, 0, 0.5, 0.04, br, bg, bb, 0, -1, 0);
+  for (let k = 0; k < 3; k++) {
+    const a = spin + (k * Math.PI * 2) / 3;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    addBudVert(ca * budR, budLen * 0.44, sa * budR, k === 1 ? 0.85 : 0.15, 0.45, tr, tg, tb, ca, 0.25, sa);
+  }
+  addBudVert(0, budLen, 0, 0.5, 0.86, tr, tg, tb, 0, 1, 0);
+
+  part.indices.push(
+    bIdx, bIdx + 2, bIdx + 1,
+    bIdx, bIdx + 3, bIdx + 2,
+    bIdx, bIdx + 1, bIdx + 3,
+    bIdx + 1, bIdx + 2, bIdx + 4,
+    bIdx + 2, bIdx + 3, bIdx + 4,
+    bIdx + 3, bIdx + 1, bIdx + 4,
+  );
+}
+
+/**
+ * Sculpts a real 3D lanceolate cherry/peach leaf with V-creased midrib, natural gravity arch,
+ * and organic twist (8 tris LOD0 / 4 tris LOD1).
+ */
+function append3DCherryLeaf(
+  part,
+  petiolePos,
+  growDir,
+  length,
+  width,
+  archDrop,
+  vFold,
+  rollAngle,
+  leafRGB,
+  aoFactor,
+  crownCenter,
+  isLod1 = false,
+) {
+  _pZ.copy(growDir).normalize();
+  _pX.crossVectors(_upY, _pZ);
+  if (_pX.lengthSq() < 1e-5) _pX.crossVectors(_upZ, _pZ);
+  _pX.normalize();
+  _pY.crossVectors(_pZ, _pX).normalize();
+
+  if (rollAngle !== 0) {
+    const cosR = Math.cos(rollAngle);
+    const sinR = Math.sin(rollAngle);
+    const ox = _pX.x;
+    const oy = _pX.y;
+    const oz = _pX.z;
+    const ux = _pY.x;
+    const uy = _pY.y;
+    const uz = _pY.z;
+    _pX.set(ox * cosR + ux * sinR, oy * cosR + uy * sinR, oz * cosR + uz * sinR);
+    _pY.set(ux * cosR - ox * sinR, uy * cosR - oy * sinR, uz * cosR - oz * sinR);
+  }
+
+  const r0 = leafRGB[0] * aoFactor * 0.88;
+  const g0 = leafRGB[1] * aoFactor * 0.88;
+  const b0 = leafRGB[2] * aoFactor * 0.88;
+  const r1 = leafRGB[0] * aoFactor;
+  const g1 = leafRGB[1] * aoFactor;
+  const b1 = leafRGB[2] * aoFactor;
+  const r2 = Math.min(1.0, r1 * 1.08);
+  const g2 = Math.min(1.0, g1 * 1.08);
+  const b2 = Math.min(1.0, b1 * 1.06);
+
+  const bIdx = part.positions.length / 3;
+  const pushLeafV = (lx, ly, lz, u, v, r, g, b, nx, ny, nz) => {
+    _tmpPos.copy(petiolePos).addScaledVector(_pX, lx).addScaledVector(_pY, ly).addScaledVector(_pZ, lz);
+    _tmpNorm.set(0, 0, 0).addScaledVector(_pX, nx).addScaledVector(_pY, ny).addScaledVector(_pZ, nz).normalize();
+    if (crownCenter) {
+      _vRad.subVectors(_tmpPos, crownCenter);
+      if (_vRad.lengthSq() > 1e-6) _tmpNorm.lerp(_vRad.normalize(), 0.34).normalize();
+    }
+    part.positions.push(_tmpPos.x, _tmpPos.y, _tmpPos.z);
+    part.normals.push(_tmpNorm.x, _tmpNorm.y, _tmpNorm.z);
+    part.uvs.push(u, v);
+    part.colors.push(r, g, b);
+  };
+
+  if (isLod1) {
+    // 4-triangle V-creased arched 3D leaf for LOD1
+    pushLeafV(0, 0, 0, 0.5, 0.03, r0, g0, b0, 0, 1, 0);
+    pushLeafV(-width * 0.5, vFold - archDrop * 0.25, length * 0.45, 0.06, 0.45, r1, g1, b1, -0.35, 0.92, 0.12);
+    pushLeafV(0, -archDrop * 0.25, length * 0.48, 0.5, 0.48, r1, g1, b1, 0, 0.98, 0.14);
+    pushLeafV(width * 0.5, vFold - archDrop * 0.25, length * 0.45, 0.94, 0.45, r1, g1, b1, 0.35, 0.92, 0.12);
+    pushLeafV(0, -archDrop, length, 0.5, 0.97, r2, g2, b2, 0, 0.85, 0.5);
+    part.indices.push(
+      bIdx, bIdx + 1, bIdx + 2,
+      bIdx, bIdx + 2, bIdx + 3,
+      bIdx + 1, bIdx + 4, bIdx + 2,
+      bIdx + 2, bIdx + 4, bIdx + 3,
+    );
+  } else {
+    // 8-triangle sculpted broad oval-ovate V-creased 3D cherry leaf (authentic real Prunus leaf width & pointed drip-tip!)
+    const y1 = -archDrop * 0.14;
+    const y2 = -archDrop * 0.52;
+    const y3 = -archDrop;
+    pushLeafV(0, 0, 0, 0.5, 0.02, r0, g0, b0, 0, 1, -0.1);
+    pushLeafV(-width * 0.54, y1 + vFold, length * 0.36, 0.04, 0.36, r1, g1, b1, -0.38, 0.92, 0.08);
+    pushLeafV(0, y1, length * 0.38, 0.5, 0.38, r1, g1, b1, 0, 0.98, 0.12);
+    pushLeafV(width * 0.54, y1 + vFold, length * 0.36, 0.96, 0.36, r1, g1, b1, 0.38, 0.92, 0.08);
+    pushLeafV(-width * 0.42, y2 + vFold * 0.72, length * 0.7, 0.12, 0.7, r2, g2, b2, -0.3, 0.9, 0.28);
+    pushLeafV(0, y2, length * 0.72, 0.5, 0.72, r2, g2, b2, 0, 0.92, 0.36);
+    pushLeafV(width * 0.42, y2 + vFold * 0.72, length * 0.7, 0.88, 0.7, r2, g2, b2, 0.3, 0.9, 0.28);
+    pushLeafV(0, y3, length, 0.5, 0.98, r2, g2, b2, 0, 0.78, 0.62);
+    part.indices.push(
+      bIdx, bIdx + 1, bIdx + 2,
+      bIdx, bIdx + 2, bIdx + 3,
+      bIdx + 1, bIdx + 4, bIdx + 2,
+      bIdx + 2, bIdx + 4, bIdx + 5,
+      bIdx + 2, bIdx + 5, bIdx + 3,
+      bIdx + 3, bIdx + 5, bIdx + 6,
+      bIdx + 4, bIdx + 7, bIdx + 5,
+      bIdx + 5, bIdx + 7, bIdx + 6,
+    );
+  }
+}
 
 function buildPhotorealistic3DTree(seed, mirrorSign) {
   const rand = mulberry32(seed);
   const wood = createPart();
+  const cloud = createPart();
   const canopy = createPart();
+  const leaves = createPart();
+  const woodLod1 = createPart();
+  const cloudLod1 = createPart();
+  const canopyLod1 = createPart();
+  const leavesLod1 = createPart();
 
-  const barkRootRGB = hexToLinearRGB("#dfd6cc");
-  const barkTrunkRGB = hexToLinearRGB("#f2ece4");
-  const barkTwigRGB = hexToLinearRGB("#e6ddd4");
+  // Photorealistic silvery grey-brown rugged sakura bark (crisp lenticels & fissures visible on every branch!)
+  const barkRootRGB = hexToLinearRGB("#ddd4cb");
+  const barkTrunkRGB = hexToLinearRGB("#e4dcd3");
+  const barkBoughRGB = hexToLinearRGB("#c4b7aa");
+  const barkTwigRGB = hexToLinearRGB("#9d8e82");
 
-  const pureWhiteRGB = hexToLinearRGB("#ffffff");
-  const warmIvoryRGB = hexToLinearRGB("#fffcf7");
-  const coolWhiteRGB = hexToLinearRGB("#f7fbff");
-  const lushLeafRGB = hexToLinearRGB("#f6fbf2");
+  // Delicate pastel sakura pink canopy depth (close to soft v9 Somei-Yoshino with just a gentle warm pink lift!)
+  const cloudInnerRGB = hexToLinearRGB("#ffe0ed");
+  const cloudMidRGB = hexToLinearRGB("#fff0f6");
+  const cloudBrightRGB = hexToLinearRGB("#fff9fb");
 
-  // 1. Gnarled Root-Flared Main Trunk (y = -0.08m .. 1.62m) splitting into natural Y-forks!
+  // Soft blush-white & gentle pastel sakura pink blossom palette
+  const flowerPalette = [
+    hexToLinearRGB("#ffffff"),
+    hexToLinearRGB("#fff5f9"),
+    hexToLinearRGB("#ffeaf2"),
+    hexToLinearRGB("#ffdfec"),
+    hexToLinearRGB("#ffd3e4"),
+  ];
+  const budRGB = hexToLinearRGB("#f4a3c2");
+
+  // Preserved natural spring cherry leaf green palette (per user instruction: keep green color, broaden leaf blade!)
+  const leafPalette = [
+    hexToLinearRGB("#b5d694"),
+    hexToLinearRGB("#9ac47e"),
+    hexToLinearRGB("#86b36d"),
+    hexToLinearRGB("#c2d99a"),
+  ];
+
+  // Helper to append wood to BOTH LOD0 (high detail + knots) and LOD1 (optimized segments)
+  const addWoodLimb = (pts, r0, r1, tSeg, rSeg, uRep, vScale, c0, c1, flare, sculpt, knotSeed, includeInLod1 = true) => {
+    appendTaperedLimb(wood, pts, r0, r1, tSeg, rSeg, uRep, vScale, c0, c1, flare, sculpt, knotSeed);
+    if (includeInLod1) {
+      appendTaperedLimb(
+        woodLod1,
+        pts,
+        r0,
+        r1,
+        Math.max(2, Math.round(tSeg * 0.55)),
+        Math.max(4, Math.round(rSeg * 0.6)),
+        uRep,
+        vScale,
+        c0,
+        c1,
+        flare,
+        sculpt * 0.7,
+        0,
+      );
+    }
+  };
+
+  // 1A. Primary Gnarled Mature Main Trunk (y = -0.08m .. 2.05m) with 3D helical bark furrows & burl knots
   const trunkPts = [
     new THREE.Vector3(0, -0.08, 0),
-    new THREE.Vector3(0.06 * mirrorSign, 0.45, -0.04),
-    new THREE.Vector3(-0.05 * mirrorSign, 1.05, 0.05),
-    new THREE.Vector3(0.03 * mirrorSign, 1.62, -0.02),
+    new THREE.Vector3(0.09 * mirrorSign, 0.52, -0.05),
+    new THREE.Vector3(-0.08 * mirrorSign, 1.25, 0.07),
+    new THREE.Vector3(0.04 * mirrorSign, 2.05, -0.03),
   ];
   const trunkCurve = new THREE.CatmullRomCurve3(trunkPts);
-  appendTaperedLimb(wood, trunkPts, 0.23, 0.142, 12, 11, 1.6, 2.2, barkRootRGB, barkTrunkRGB, true);
+  addWoodLimb(trunkPts, 0.265, 0.148, 16, 14, 2.0, 2.8, barkRootRGB, barkTrunkRGB, true, 0.065, 1.35);
 
-  // 5 Organic Flared Root Buttresses
-  for (let r = 0; r < 5; r++) {
-    const ra = (r * Math.PI * 2) / 5 + 0.25 + (rand() - 0.5) * 0.35;
-    appendTaperedLimb(
-      wood,
+  // 1B. Sculptural Leaning Sister Trunk splitting naturally from lower trunk (y ≈ 0.48m -> 2.18m)
+  const sisterBase = trunkCurve.getPointAt(0.26);
+  const sisterPts = [
+    sisterBase.clone().add(new THREE.Vector3(0.0, -0.1, 0.0)),
+    sisterBase.clone().add(new THREE.Vector3(0.3 * mirrorSign, 0.46, 0.13 * mirrorSign)),
+    sisterBase.clone().add(new THREE.Vector3(0.56 * mirrorSign, 1.06, 0.22 * mirrorSign)),
+    sisterBase.clone().add(new THREE.Vector3(0.78 * mirrorSign, 1.58, 0.16 * mirrorSign)),
+  ];
+  const sisterCurve = new THREE.CatmullRomCurve3(sisterPts);
+  addWoodLimb(sisterPts, 0.145, 0.078, 12, 10, 1.3, 2.2, barkRootRGB, barkTrunkRGB, false, 0.055, 2.7);
+
+  // 1C. Iconic Winding Woody Vine-Shoot curling up along the lower trunk
+  const vinePts = [
+    new THREE.Vector3(0.36 * mirrorSign, -0.05, 0.18),
+    new THREE.Vector3(0.46 * mirrorSign, 0.45, -0.08),
+    new THREE.Vector3(0.24 * mirrorSign, 0.96, -0.22),
+    new THREE.Vector3(0.52 * mirrorSign, 1.48, -0.06),
+    new THREE.Vector3(0.95 * mirrorSign, 1.94, 0.18),
+  ];
+  const vineCurve = new THREE.CatmullRomCurve3(vinePts);
+  addWoodLimb(vinePts, 0.068, 0.02, 12, 7, 0.9, 2.4, barkRootRGB, barkBoughRGB, false, 0.045, 0);
+
+  // 1D. 8 Irregular Spreading Surface Roots gripping the ground naturally
+  for (let r = 0; r < 8; r++) {
+    const ra = (r * Math.PI * 2) / 8 + 0.14 + (rand() - 0.5) * 0.36;
+    const reach = 0.56 + rand() * 0.24;
+    const bend = (r % 2 === 0 ? 1 : -1) * (0.09 + rand() * 0.08);
+    addWoodLimb(
       [
-        new THREE.Vector3(Math.cos(ra) * 0.07, 0.52, Math.sin(ra) * 0.07),
-        new THREE.Vector3(Math.cos(ra) * 0.26, 0.17, Math.sin(ra) * 0.26),
-        new THREE.Vector3(Math.cos(ra) * 0.46, -0.06, Math.sin(ra) * 0.46),
+        new THREE.Vector3(Math.cos(ra) * 0.08, 0.58 + rand() * 0.14, Math.sin(ra) * 0.08),
+        new THREE.Vector3(
+          Math.cos(ra) * reach * 0.52 - Math.sin(ra) * bend,
+          0.16 + rand() * 0.05,
+          Math.sin(ra) * reach * 0.52 + Math.cos(ra) * bend,
+        ),
+        new THREE.Vector3(Math.cos(ra) * reach, -0.05, Math.sin(ra) * reach),
       ],
-      0.088,
-      0.025,
-      5,
-      6,
+      0.098,
+      0.02,
+      7,
+      7,
       0.8,
-      0.9,
+      1.1,
       barkRootRGB,
       barkRootRGB,
       false,
+      0.06,
+      0,
     );
   }
 
-  const crownCenter = new THREE.Vector3(0, 3.45, 0);
-  const canopyNodes = [];
+  const crownCenter = new THREE.Vector3(0.1 * mirrorSign, 3.65, 0);
+  const foliageNodes = [];
 
-  // 2. Recursive Dichotomous Y-Forking (3 Primary Limbs -> 9 Secondary Boughs -> 27 Tertiary Branches -> 54 Fine Twigs)
-  const forkTop = trunkCurve.getPointAt(0.93);
-  const primaryAngles =
-    mirrorSign === 1 ? [0.28, 2.35, 4.42] : [0.92, 3.02, 5.12];
+  // 2. Asymmetrical 5-Level Natural Branching Hierarchy (with extra visible dark twigs & leafy shoots!)
+  const spawnBranchHierarchy = (originCurve, originT, baseAngle, limbCfg) => {
+    const pAnchor = originCurve.getPointAt(originT);
+    const pStart = pAnchor.clone().add(new THREE.Vector3(0, -0.09, 0));
+    const cP = Math.cos(baseAngle);
+    const sP = Math.sin(baseAngle);
+    const sideBend = limbCfg.curveSide * mirrorSign;
 
-  primaryAngles.forEach((pAng, pIdx) => {
-    const cP = Math.cos(pAng);
-    const sP = Math.sin(pAng);
-    const pReach = 0.88 + (pIdx % 2) * 0.12;
-    const pRise = 0.96 + (pIdx === 1 ? 0.14 : 0);
-
-    const pMid = forkTop.clone().add(
-      new THREE.Vector3(cP * pReach * 0.48 - sP * 0.1, pRise * 0.56, sP * pReach * 0.48 + cP * 0.1),
+    const pMid = pAnchor.clone().add(
+      new THREE.Vector3(
+        cP * limbCfg.reach * 0.52 - sP * sideBend,
+        limbCfg.rise * 0.62,
+        sP * limbCfg.reach * 0.52 + cP * sideBend,
+      ),
     );
-    const pEnd = forkTop.clone().add(new THREE.Vector3(cP * pReach, pRise, sP * pReach));
-    const primCurve = new THREE.CatmullRomCurve3([forkTop, pMid, pEnd]);
-    appendTaperedLimb(wood, [forkTop, pMid, pEnd], 0.108, 0.064, 7, 8, 1.1, 1.4, barkTrunkRGB, barkTrunkRGB, false);
+    const pEnd = pAnchor.clone().add(new THREE.Vector3(cP * limbCfg.reach, limbCfg.rise, sP * limbCfg.reach));
+    const primCurve = new THREE.CatmullRomCurve3([pStart, pMid, pEnd]);
+    addWoodLimb(
+      [pStart, pMid, pEnd],
+      limbCfg.r0 * 1.1,
+      limbCfg.r1,
+      9,
+      9,
+      1.1,
+      1.7,
+      barkTrunkRGB,
+      barkBoughRGB,
+      false,
+      0.05,
+      1.9 + baseAngle,
+    );
 
-    // 3 Secondary Boughs forking organically from each Primary Limb (9 secondary boughs)
+    // 3 Irregular Crooked Secondary Boughs per Primary Limb
     const secForks = [
-      { t: 0.58, dAng: -0.68, reach: 1.05, rise: 0.72, r0: 0.058 },
-      { t: 0.95, dAng: -0.34, reach: 1.02, rise: 0.88, r0: 0.052 },
-      { t: 0.96, dAng: 0.48, reach: 0.96, rise: 0.94, r0: 0.05 },
+      { t: 0.48, dAng: -0.66, reach: 1.28, rise: 0.62, r0: limbCfg.r1 * 0.94 },
+      { t: 0.92, dAng: -0.22, reach: 1.22, rise: 0.96, r0: limbCfg.r1 * 0.86 },
+      { t: 0.97, dAng: 0.54, reach: 1.18, rise: 0.74, r0: limbCfg.r1 * 0.82 },
     ];
 
     secForks.forEach((sSpec, sIdx) => {
       const sOrigin = primCurve.getPointAt(sSpec.t);
-      const sAng = pAng + sSpec.dAng + (rand() - 0.5) * 0.18;
+      const sAng = baseAngle + sSpec.dAng + (rand() - 0.5) * 0.26;
       const cs = Math.cos(sAng);
       const ss = Math.sin(sAng);
-      const curveSide = (sIdx % 2 === 0 ? 1 : -1) * 0.14;
+      const kink = (sIdx % 2 === 0 ? 1 : -1) * (0.14 + rand() * 0.08);
+      const sReach = sSpec.reach * (0.88 + rand() * 0.24);
+      const sRise = sSpec.rise * (0.84 + rand() * 0.28);
 
       const sMid = sOrigin.clone().add(
         new THREE.Vector3(
-          cs * sSpec.reach * 0.52 - ss * curveSide,
-          sSpec.rise * 0.62,
-          ss * sSpec.reach * 0.52 + cs * curveSide,
+          cs * sReach * 0.52 - ss * kink,
+          sRise * 0.66,
+          ss * sReach * 0.52 + cs * kink,
         ),
       );
-      const sEnd = sOrigin.clone().add(new THREE.Vector3(cs * sSpec.reach, sSpec.rise, ss * sSpec.reach));
+      const sEnd = sOrigin.clone().add(new THREE.Vector3(cs * sReach, sRise, ss * sReach));
       const secCurve = new THREE.CatmullRomCurve3([sOrigin, sMid, sEnd]);
-      appendTaperedLimb(wood, [sOrigin, sMid, sEnd], sSpec.r0, 0.028, 6, 7, 0.9, 1.2, barkTrunkRGB, barkTwigRGB, false);
+      addWoodLimb(
+        [sOrigin, sMid, sEnd],
+        sSpec.r0,
+        0.024,
+        6,
+        7,
+        0.9,
+        1.3,
+        barkBoughRGB,
+        barkTwigRGB,
+        false,
+        0.04,
+        0,
+      );
 
-      // Inner-crown volume node on secondary bough so the heart of the tree is lush & full!
-      canopyNodes.push({
-        pos: sMid.clone().lerp(sEnd, 0.45),
-        dir: sEnd.clone().sub(sOrigin).normalize(),
-        scale: 1.08 + rand() * 0.18,
-        isBlue: (pIdx + sIdx) % 4 === 2,
-        isOuter: false,
-        canWeep: false,
-      });
+      // Selective lush sakura pom-pom & leaf cluster along secondary bough (trimmed ~25% so rugged branches shine!)
+      if (rand() > 0.25) {
+        foliageNodes.push({
+          curve: secCurve,
+          tMin: 0.44,
+          tMax: 0.94,
+          dir: sEnd.clone().sub(sOrigin).normalize(),
+          flowerCount: 5 + Math.floor(rand() * 3),
+          budCount: 1,
+          leafCount: 4 + Math.floor(rand() * 2),
+          radialSpread: 0.13,
+          cloudScale: 0.94 + rand() * 0.18,
+          tier: "inner",
+          canDrape: false,
+        });
+      }
 
-      // 3 Tertiary Crooked Branches per Secondary Bough (27 tertiary branches)
+      // 3 Crooked Tertiary Branches per Secondary Bough
       const tertForks = [
-        { t: 0.55, dAng: -0.58, len: 0.68, rise: 0.34 },
-        { t: 0.94, dAng: -0.32, len: 0.66, rise: 0.48 },
-        { t: 0.96, dAng: 0.46, len: 0.62, rise: 0.42 },
+        { t: 0.46, dAng: -0.58, len: 0.84, rise: 0.36 },
+        { t: 0.88, dAng: -0.18, len: 0.88, rise: 0.56 },
+        { t: 0.96, dAng: 0.5, len: 0.8, rise: 0.3 },
       ];
 
       tertForks.forEach((tSpec, tIdx) => {
         const tOrigin = secCurve.getPointAt(tSpec.t);
-        const tAng = sAng + tSpec.dAng + (rand() - 0.5) * 0.24;
+        const tAng = sAng + tSpec.dAng + (rand() - 0.5) * 0.28;
         const ct = Math.cos(tAng);
         const st = Math.sin(tAng);
+        const tLen = tSpec.len * (0.88 + rand() * 0.24);
+        const tRise = tSpec.rise + (rand() - 0.5) * 0.2;
 
         const tMid = tOrigin.clone().add(
-          new THREE.Vector3(ct * tSpec.len * 0.54, tSpec.rise * 0.66, st * tSpec.len * 0.54),
+          new THREE.Vector3(ct * tLen * 0.54, tRise * 0.72, st * tLen * 0.54),
         );
-        const tEnd = tOrigin.clone().add(new THREE.Vector3(ct * tSpec.len, tSpec.rise, st * tSpec.len));
+        const tEnd = tOrigin.clone().add(new THREE.Vector3(ct * tLen, tRise, st * tLen));
         const tertCurve = new THREE.CatmullRomCurve3([tOrigin, tMid, tEnd]);
-        appendTaperedLimb(wood, [tOrigin, tMid, tEnd], 0.024, 0.009, 5, 5, 0.6, 0.9, barkTwigRGB, barkTwigRGB, false);
+        addWoodLimb(
+          [tOrigin, tMid, tEnd],
+          0.023,
+          0.008,
+          4,
+          5,
+          0.85,
+          1.35,
+          barkTwigRGB,
+          barkTwigRGB,
+          false,
+          0.035,
+          0,
+        );
 
-        canopyNodes.push({
-          pos: tMid.clone().lerp(tEnd, 0.35),
+        // Balanced mid-canopy sakura cluster + broad spring leaves along tertiary branch
+        foliageNodes.push({
+          curve: tertCurve,
+          tMin: 0.28,
+          tMax: 0.94,
           dir: tEnd.clone().sub(tOrigin).normalize(),
-          scale: 0.98 + rand() * 0.2,
-          isBlue: (pIdx + sIdx + tIdx) % 5 === 1,
-          isOuter: false,
-          canWeep: false,
+          flowerCount: 6 + Math.floor(rand() * 4),
+          budCount: 1 + (tIdx % 2),
+          leafCount: 4 + Math.floor(rand() * 3),
+          radialSpread: 0.125,
+          cloudScale: 0.88 + rand() * 0.2,
+          tier: "mid",
+          canDrape: false,
         });
 
-        // 2 Fine Cherry Twigs per Tertiary Branch (54 outer twigs)
-        [-0.38, 0.36].forEach((twDelta, wIdx) => {
-          const wOrigin = tertCurve.getPointAt(wIdx === 0 ? 0.68 : 0.97);
-          const wAng = tAng + twDelta + (rand() - 0.5) * 0.28;
-          const wLen = 0.28 + rand() * 0.16;
-          const wRise = (wIdx === 1 ? 0.08 : -0.04) + (rand() - 0.5) * 0.14;
+        // 3 Slender Outer Flowering & Leafy Twigs per Tertiary Branch
+        const twigSpecs = [
+          { t: 0.5, dAng: -0.54, leafyBias: true },
+          { t: 0.82, dAng: 0.46, leafyBias: false },
+          { t: 0.98, dAng: -0.14, leafyBias: false },
+        ];
+
+        twigSpecs.forEach((tw, wIdx) => {
+          const wOrigin = tertCurve.getPointAt(tw.t);
+          const wAng = tAng + tw.dAng + (rand() - 0.5) * 0.32;
+          const wLen = 0.42 + rand() * 0.24;
+          const wRise = (wIdx === 2 ? 0.16 : -0.04) + (rand() - 0.5) * 0.2;
           const wMid = wOrigin.clone().add(
-            new THREE.Vector3(Math.cos(wAng) * wLen * 0.5, wRise * 0.6, Math.sin(wAng) * wLen * 0.5),
+            new THREE.Vector3(Math.cos(wAng) * wLen * 0.52, wRise * 0.68, Math.sin(wAng) * wLen * 0.52),
           );
           const wTip = wOrigin.clone().add(
             new THREE.Vector3(Math.cos(wAng) * wLen, wRise, Math.sin(wAng) * wLen),
           );
-          appendTaperedLimb(wood, [wOrigin, wMid, wTip], 0.009, 0.004, 3, 4, 0.4, 0.6, barkTwigRGB, barkTwigRGB, false);
+          const twigCurve = new THREE.CatmullRomCurve3([wOrigin, wMid, wTip]);
+          addWoodLimb(
+            [wOrigin, wMid, wTip],
+            0.0085,
+            0.0032,
+            3,
+            4,
+            0.6,
+            0.9,
+            barkTwigRGB,
+            barkTwigRGB,
+            false,
+            0.025,
+            0,
+            wIdx === 2,
+          );
 
-          canopyNodes.push({
-            pos: wTip,
-            dir: wTip.clone().sub(wOrigin).normalize(),
-            scale: 0.92 + rand() * 0.24,
-            isBlue: (pIdx + sIdx + tIdx + wIdx) % 4 === 3,
-            isOuter: true,
-            canWeep: wIdx === 0 && (pIdx + sIdx + tIdx) % 3 === 0,
-          });
+          const wDir = wTip.clone().sub(wOrigin).normalize();
+          const horizDist = Math.hypot(wTip.x, wTip.z);
+          if (tw.leafyBias) {
+            foliageNodes.push({
+              curve: twigCurve,
+              tMin: 0.2,
+              tMax: 0.98,
+              dir: wDir,
+              flowerCount: 4 + Math.floor(rand() * 3),
+              budCount: 1,
+              leafCount: 5 + Math.floor(rand() * 3),
+              radialSpread: 0.1,
+              cloudScale: 0.78 + rand() * 0.18,
+              tier: "leafy",
+              canDrape: false,
+            });
+          } else {
+            foliageNodes.push({
+              curve: twigCurve,
+              tMin: 0.22,
+              tMax: 1.0,
+              dir: wDir,
+              flowerCount: 5 + Math.floor(rand() * 4),
+              budCount: 1 + (wIdx % 2),
+              leafCount: 3 + Math.floor(rand() * 2),
+              radialSpread: 0.115,
+              cloudScale: 0.85 + rand() * 0.22,
+              tier: "outer",
+              canDrape: horizDist > 1.95 && wIdx === 1 && (tIdx + sIdx) % 3 === 0,
+            });
+          }
         });
       });
     });
+  };
+
+  // 2A. 6 Primary Limbs from Main Trunk: 4 wide-sweeping umbrella limbs + 2 central-crown dome limbs (eliminates hollow V-gap!)
+  const mainLimbSpecs =
+    mirrorSign === 1
+      ? [
+          { t: 0.84, ang: 0.38, reach: 1.44, rise: 1.08, r0: 0.118, r1: 0.064, curveSide: 0.18 },
+          { t: 0.91, ang: 1.92, reach: 1.56, rise: 0.96, r0: 0.12, r1: 0.066, curveSide: -0.2 },
+          { t: 0.94, ang: 3.46, reach: 1.5, rise: 1.04, r0: 0.114, r1: 0.062, curveSide: 0.16 },
+          { t: 0.96, ang: 5.02, reach: 1.38, rise: 1.18, r0: 0.106, r1: 0.058, curveSide: -0.15 },
+          // 2 Central-Crown Upper Limbs filling the entire upper dome lushly!
+          { t: 0.98, ang: 1.12, reach: 0.92, rise: 1.52, r0: 0.092, r1: 0.048, curveSide: 0.12 },
+          { t: 0.99, ang: 4.24, reach: 0.88, rise: 1.58, r0: 0.088, r1: 0.046, curveSide: -0.12 },
+        ]
+      : [
+          { t: 0.84, ang: 1.04, reach: 1.48, rise: 1.06, r0: 0.118, r1: 0.064, curveSide: -0.18 },
+          { t: 0.91, ang: 2.58, reach: 1.56, rise: 0.96, r0: 0.12, r1: 0.066, curveSide: 0.2 },
+          { t: 0.94, ang: 4.12, reach: 1.46, rise: 1.1, r0: 0.114, r1: 0.062, curveSide: -0.16 },
+          { t: 0.96, ang: 5.66, reach: 1.38, rise: 1.18, r0: 0.105, r1: 0.058, curveSide: 0.15 },
+          // 2 Central-Crown Upper Limbs filling the entire upper dome lushly!
+          { t: 0.98, ang: 1.82, reach: 0.9, rise: 1.54, r0: 0.09, r1: 0.047, curveSide: -0.12 },
+          { t: 0.99, ang: 4.92, reach: 0.88, rise: 1.58, r0: 0.088, r1: 0.046, curveSide: 0.12 },
+        ];
+
+  mainLimbSpecs.forEach((cfg) => spawnBranchHierarchy(trunkCurve, cfg.t, cfg.ang, cfg));
+
+  // 2B. 1 Sweeping Primary Limb from Leaning Sister Trunk (7th Primary Limb -> wide asymmetric silhouette!)
+  spawnBranchHierarchy(sisterCurve, 0.94, mirrorSign === 1 ? 0.16 : 2.98, {
+    reach: 1.4,
+    rise: 0.92,
+    r0: 0.082,
+    r1: 0.044,
+    curveSide: 0.15,
   });
 
-  // 3. Clothe all ~90 branch/twig nodes in 3D Curved Photographic Leaf Sprigs, Blossom Bouquets & Weeping Garlands!
-  canopyNodes.forEach((node, nIdx) => {
-    const { pos, dir, scale, isBlue, isOuter, canWeep } = node;
-    const radialOut = pos.clone().sub(crownCenter).normalize();
+  // 2C. Delicate Low Trunk-Sprout & Vine Twigs
+  const lowSproutAnchors = [
+    { pos: trunkCurve.getPointAt(0.58), ang: -0.82 * mirrorSign, len: 0.36, rise: 0.18 },
+    { pos: trunkCurve.getPointAt(0.74), ang: 2.38 * mirrorSign, len: 0.4, rise: 0.22 },
+    { pos: sisterCurve.getPointAt(0.54), ang: 0.36 * mirrorSign, len: 0.44, rise: 0.16 },
+    { pos: vineCurve.getPointAt(0.68), ang: -0.24 * mirrorSign, len: 0.34, rise: 0.15 },
+    { pos: vineCurve.getPointAt(0.98), ang: 0.46 * mirrorSign, len: 0.5, rise: 0.26 },
+  ];
+
+  lowSproutAnchors.forEach((sp) => {
+    const dir = new THREE.Vector3(Math.cos(sp.ang) * sp.len, sp.rise, Math.sin(sp.ang) * sp.len);
+    const tip = sp.pos.clone().add(dir);
+    const mid = sp.pos.clone().addScaledVector(dir, 0.52);
+    mid.y += 0.05;
+    const spCurve = new THREE.CatmullRomCurve3([sp.pos, mid, tip]);
+    addWoodLimb([sp.pos, mid, tip], 0.015, 0.0045, 3, 4, 0.4, 0.6, barkBoughRGB, barkTwigRGB, false, 0.02, 0);
+    foliageNodes.push({
+      curve: spCurve,
+      tMin: 0.4,
+      tMax: 1.0,
+      dir: dir.clone().normalize(),
+      flowerCount: 6,
+      budCount: 2,
+      leafCount: 6,
+      radialSpread: 0.06,
+      cloudScale: 0.58,
+      tier: "accent",
+      canDrape: false,
+    });
+  });
+
+  // 3. Populate Hybrid AAA Foliage:
+  //    (A) Lush Volumetric 3D Somei-Yoshino Sakura & Spring-Leaf Cloud Shells (`cloud` / `cloudLod1`)
+  //    (B) ~2,000+ Real Sculpted 3D 5-Petal Hero Flowers & Golden Stamens (`canopy` / `canopyLod1`)
+  //    (C) ~1,400+ Real Sculpted 3D V-Creased Spring Leaves (`leaves` / `leavesLod1`)
+  let totalFlowersLod0 = 0;
+  let totalBudsLod0 = 0;
+  let totalLeavesLod0 = 0;
+
+  foliageNodes.forEach((node, nIdx) => {
+    const { curve, tMin, tMax, dir, flowerCount, budCount, leafCount, radialSpread, cloudScale, tier, canDrape } = node;
+    const midPos = curve.getPointAt((tMin + tMax) * 0.5);
+    const tipPos = curve.getPointAt(tMax);
+    const radialOut = midPos.clone().sub(crownCenter);
+    const distFromCrown = radialOut.length();
+    if (distFromCrown > 1e-4) radialOut.divideScalar(distFromCrown);
+    else radialOut.set(0, 1, 0);
+
     const baseAim = radialOut.clone().lerp(dir, 0.45).normalize();
+    const heightAo = THREE.MathUtils.clamp((midPos.y - 1.6) / 3.5, 0, 1);
+    const radialAo = THREE.MathUtils.clamp((distFromCrown - 0.8) / 2.7, 0, 1);
+    const nodeAo = 0.8 + 0.1 * heightAo + 0.1 * radialAo;
 
-    // A) 2 Crossed Arched 3D Serrated Cherry Leaf Sprigs (green leafy volume tucked right onto the branch!)
-    for (let lf = 0; lf < 2; lf++) {
-      const yaw = (lf === 0 ? -0.58 : 0.58) + (rand() - 0.5) * 0.3;
-      const leafDir = baseAim
-        .clone()
-        .applyAxisAngle(_upY, yaw)
-        .add(new THREE.Vector3(0, -0.14 + lf * 0.12, 0))
-        .normalize();
-
+    // A) Volumetric 3D Sakura Blossom & Leaf Cloud Shells (creates massive lush full-bloom volume!)
+    const addCloudShell = (targetPart, anchor, aim, w, l, uv, tint, segX = 2, segY = 3) => {
       appendCurvedBotanicalSprig(
-        canopy,
-        pos.clone().addScaledVector(dir, -0.05),
-        leafDir,
+        targetPart,
+        anchor,
+        aim,
         _upY,
-        0.48 * scale,
-        0.52 * scale,
-        0.12 * scale,
-        0.045 * scale,
-        0.03 * scale,
-        (rand() - 0.5) * 0.75,
-        TREE_UV.LEAF_SPRIG,
-        lf === 1,
-        lushLeafRGB,
+        w,
+        l,
+        l * 0.14,
+        w * 0.05,
+        w * 0.11,
+        (rand() - 0.5) * 1.05,
+        uv,
+        (nIdx + Math.floor(rand() * 2)) % 2 === 1,
+        tint,
         crownCenter,
-        0.65,
-        3,
-        3,
+        0.76,
+        segX,
+        segY,
       );
+    };
+
+    if (tier === "inner") {
+      const puffD = (0.52 + rand() * 0.1) * cloudScale;
+      append3DDomedCap(cloud, midPos, baseAim.clone().lerp(_upY, 0.4).normalize(), puffD, puffD * 0.32, 0, rand() * Math.PI * 2, SAKURA_CLOUD_UV.CLOUD_PUFF, cloudInnerRGB, 3);
+      append3DDomedCap(cloudLod1, midPos, baseAim.clone().lerp(_upY, 0.4).normalize(), puffD * 1.18, puffD * 0.32, 0, rand() * Math.PI * 2, SAKURA_CLOUD_UV.CLOUD_PUFF, cloudInnerRGB, 2);
+      for (let s = 0; s < 2; s++) {
+        const sDir = baseAim.clone().applyAxisAngle(_upY, (s === 0 ? -0.85 : 0.85) + (rand() - 0.5) * 0.3).add(new THREE.Vector3(0, s === 0 ? -0.1 : 0.2, 0)).normalize();
+        const uv = s === 1 ? SAKURA_CLOUD_UV.LEAF_MIX : SAKURA_CLOUD_UV.BLOOM_FULL;
+        addCloudShell(cloud, midPos, sDir, 0.6 * cloudScale, 0.66 * cloudScale, uv, s === 0 ? cloudInnerRGB : cloudMidRGB);
+        if (s === 0) addCloudShell(cloudLod1, midPos, sDir, 0.76 * cloudScale, 0.8 * cloudScale, uv, cloudMidRGB, 2, 2);
+      }
+    } else if (tier === "mid") {
+      const puffD = (0.44 + rand() * 0.1) * cloudScale;
+      append3DDomedCap(cloud, midPos, baseAim.clone().lerp(_upY, 0.35).normalize(), puffD, puffD * 0.3, 0.015, rand() * Math.PI * 2, SAKURA_CLOUD_UV.CLOUD_PUFF, cloudMidRGB, 3);
+      for (let s = 0; s < 2; s++) {
+        const sDir = baseAim.clone().applyAxisAngle(_upY, (s === 0 ? -0.7 : 0.7) + (rand() - 0.5) * 0.28).add(new THREE.Vector3(0, s === 1 ? 0.24 : -0.04, 0)).normalize();
+        const uv = s === 1 ? SAKURA_CLOUD_UV.LEAF_MIX : SAKURA_CLOUD_UV.BLOOM_FULL;
+        addCloudShell(cloud, midPos, sDir, 0.58 * cloudScale, 0.64 * cloudScale, uv, s === 1 ? cloudBrightRGB : cloudMidRGB);
+        if (s === 0) addCloudShell(cloudLod1, midPos, sDir, 0.74 * cloudScale, 0.8 * cloudScale, uv, cloudMidRGB, 2, 2);
+      }
+    } else if (tier === "leafy" || tier === "outer") {
+      const count = tier === "outer" ? 2 : 2;
+      for (let s = 0; s < count; s++) {
+        const sDir = baseAim.clone().applyAxisAngle(_upY, (s === 0 ? -0.58 : 0.58) + (rand() - 0.5) * 0.3).add(new THREE.Vector3(0, s === 1 ? 0.22 : -0.04, 0)).normalize();
+        const uv = tier === "leafy" && s === 1 ? SAKURA_CLOUD_UV.LEAF_MIX : SAKURA_CLOUD_UV.BLOOM_FULL;
+        addCloudShell(cloud, tipPos.clone().addScaledVector(dir, -0.08), sDir, 0.56 * cloudScale, 0.62 * cloudScale, uv, s === 0 ? cloudMidRGB : cloudBrightRGB);
+        if (s === 0 && nIdx % 2 === 0) {
+          addCloudShell(cloudLod1, tipPos.clone().addScaledVector(dir, -0.08), sDir, 0.78 * cloudScale, 0.84 * cloudScale, uv, cloudBrightRGB, 2, 2);
+        }
+      }
+      if (canDrape) {
+        appendWeeping3DRaceme(cloud, tipPos, 0.28 * cloudScale, (0.34 + rand() * 0.14) * cloudScale, nIdx * 1.43, cloudBrightRGB, crownCenter, SAKURA_CLOUD_UV.DRAPING_SPRAY);
+      }
+    } else {
+      // Low trunk accent bloom + leaf tuft
+      append3DDomedCap(cloud, tipPos, dir.clone().lerp(_upY, 0.35).normalize(), 0.36, 0.12, 0, rand() * Math.PI * 2, SAKURA_CLOUD_UV.CLOUD_PUFF, cloudBrightRGB, 2);
+      addCloudShell(cloud, midPos, dir, 0.42, 0.46, SAKURA_CLOUD_UV.LEAF_MIX, cloudBrightRGB, 2, 2);
     }
 
-    // B) 3D Multi-Shell Blossom Bouquet (either 3D Pastel-Blue Hydrangea Dome OR 3-Way Star-Cupped White Cherry Blossom Twig Bouquet!)
-    if (isBlue) {
-      const hDiam = 0.44 * scale;
-      const hCenter = pos.clone().addScaledVector(baseAim, hDiam * 0.34);
-      append3DDomedCap(
-        canopy,
-        hCenter,
-        baseAim.clone().lerp(_upY, 0.32).normalize(),
-        hDiam,
-        hDiam * 0.36,
-        0,
-        rand() * Math.PI * 2,
-        {
-          u0: TREE_UV.BLUE_HYDRANGEA.u0,
-          u1: TREE_UV.BLUE_HYDRANGEA.u1,
-          v0: TREE_UV.BLUE_HYDRANGEA.vTop,
-          v1: TREE_UV.BLUE_HYDRANGEA.vBot,
-        },
-        pureWhiteRGB,
-        3,
+    // B) Individual 3D Sculpted Rounded 5-Petal / Double Hero Blossoms emerging in crisp 3D relief along twigs & canopy surface
+    for (let f = 0; f < flowerCount; f++) {
+      const tAlong = THREE.MathUtils.lerp(tMin, tMax, Math.pow(rand(), 0.85));
+      const stemPt = curve.getPointAt(tAlong);
+      const phi = rand() * Math.PI * 2;
+      const cosT = rand() * 2 - 1;
+      const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
+      const rOff = 0.02 + Math.pow(rand(), 0.72) * radialSpread;
+      const fPos = new THREE.Vector3(
+        stemPt.x + sinT * Math.cos(phi) * rOff,
+        stemPt.y + cosT * rOff * 0.85,
+        stemPt.z + sinT * Math.sin(phi) * rOff,
       );
-      // Companion cherry blossom sprig beside the blue hydrangea cluster
-      appendCurvedBotanicalSprig(
-        canopy,
-        pos,
-        baseAim.clone().applyAxisAngle(_upY, 0.65).normalize(),
-        _upY,
-        0.52 * scale,
-        0.54 * scale,
-        0.08 * scale,
-        0.03 * scale,
-        0.06 * scale,
-        (rand() - 0.5) * 0.8,
-        TREE_UV.BLOSSOM_SPRIG,
-        nIdx % 2 === 0,
-        pureWhiteRGB,
-        crownCenter,
-        0.68,
-        3,
-        3,
-      );
-    } else {
-      // 3 mutually angled 3D cupped cherry-blossom twig shells (60° star-bouquet -> lush 3D parallax from EVERY angle!)
-      const shellCount = isOuter ? 3 : 2;
-      for (let s = 0; s < shellCount; s++) {
-        const azOff = (s - (shellCount - 1) * 0.5) * 0.72 + (rand() - 0.5) * 0.2;
-        const pitchLift = s === 1 ? 0.28 : -0.06;
-        const sDir = baseAim
-          .clone()
-          .applyAxisAngle(_upY, azOff)
-          .add(new THREE.Vector3(0, pitchLift, 0))
-          .normalize();
 
-        const tint = s % 2 === 0 ? pureWhiteRGB : nIdx % 2 === 0 ? warmIvoryRGB : coolWhiteRGB;
-        appendCurvedBotanicalSprig(
-          canopy,
-          pos.clone().addScaledVector(dir, -0.03),
-          sDir,
-          _upY,
-          (0.54 + rand() * 0.08) * scale,
-          (0.56 + rand() * 0.08) * scale,
-          0.09 * scale,
-          0.025 * scale,
-          0.075 * scale,
-          (s - 1) * 0.68 + (rand() - 0.5) * 0.4,
-          TREE_UV.BLOSSOM_SPRIG,
-          (nIdx + s) % 2 === 1,
-          tint,
-          crownCenter,
-          0.68,
-          3,
-          3,
-        );
+      const fAim = new THREE.Vector3(
+        sinT * Math.cos(phi) * 0.78 + radialOut.x * 0.42 + (rand() - 0.5) * 0.35,
+        cosT * 0.55 + 0.25 + (rand() - 0.5) * 0.38,
+        sinT * Math.sin(phi) * 0.78 + radialOut.z * 0.42 + (rand() - 0.5) * 0.35,
+      ).normalize();
+
+      const stageRoll = rand();
+      const stage =
+        tier === "inner" || (tier === "mid" && f % 2 === 1)
+          ? "fill"
+          : stageRoll < 0.12
+            ? "double"
+            : stageRoll < 0.34
+              ? "half"
+              : "full";
+      const petalLen = (tier === "accent" ? 0.038 : 0.048) + rand() * 0.022;
+      const paletteCol = flowerPalette[Math.floor(rand() * flowerPalette.length)];
+      const localAo = THREE.MathUtils.clamp(nodeAo * (0.9 + (rOff / Math.max(0.04, radialSpread)) * 0.1), 0.74, 1.0);
+
+      append3DCherryBlossom(canopy, fPos, fAim, petalLen, stage, rand, paletteCol, localAo, crownCenter, false);
+      totalFlowersLod0++;
+
+      if (f % 4 === 0) {
+        append3DCherryBlossom(canopyLod1, fPos, fAim, petalLen * 1.4, "full", rand, paletteCol, localAo, crownCenter, true);
       }
     }
 
-    // C) Graceful Weeping 3D Floral Garland pinned directly to outer twig tip `pos` (ZERO floating petals!)
-    if (canWeep) {
-      appendWeeping3DRaceme(
-        canopy,
-        pos,
-        0.28 * scale,
-        (0.62 + rand() * 0.2) * scale,
-        nIdx * 1.37,
-        pureWhiteRGB,
-        crownCenter,
+    // C) Plump 3D Pink Flower Buds along twig nodes & tips
+    for (let b = 0; b < budCount; b++) {
+      const tAlong = THREE.MathUtils.lerp(tMin + (tMax - tMin) * 0.35, tMax, rand());
+      const stemPt = curve.getPointAt(tAlong);
+      const ba = rand() * Math.PI * 2;
+      const br = 0.014 + rand() * radialSpread * 0.55;
+      const bPos = new THREE.Vector3(
+        stemPt.x + Math.cos(ba) * br,
+        stemPt.y + (rand() - 0.3) * br,
+        stemPt.z + Math.sin(ba) * br,
       );
+      const bAim = dir
+        .clone()
+        .add(new THREE.Vector3((rand() - 0.5) * 0.85, 0.25 + (rand() - 0.5) * 0.55, (rand() - 0.5) * 0.85))
+        .normalize();
+      append3DBlossomBud(canopy, bPos, bAim, 0.036 + rand() * 0.018, rand, budRGB, nodeAo, crownCenter);
+      totalBudsLod0++;
+    }
+
+    // D) Sculpted 3D V-Creased Spring Cherry/Peach Leaves growing directly from twig axils
+    for (let lf = 0; lf < leafCount; lf++) {
+      const tAlong = THREE.MathUtils.lerp(tMin, tMax, (lf + 0.3 + rand() * 0.4) / Math.max(1, leafCount));
+      const stemPt = curve.getPointAt(Math.min(1, tAlong));
+      const la = lf * 2.39996 + rand() * 0.45;
+      const lPos = new THREE.Vector3(
+        stemPt.x + Math.cos(la) * 0.014,
+        stemPt.y + (rand() - 0.5) * 0.016,
+        stemPt.z + Math.sin(la) * 0.014,
+      );
+      const lDir = new THREE.Vector3(
+        Math.cos(la) * 0.72 + dir.x * 0.55,
+        (rand() - 0.28) * 0.62 + (tier === "leafy" ? 0.24 : -0.04),
+        Math.sin(la) * 0.72 + dir.z * 0.55,
+      ).normalize();
+
+      const lLen = (tier === "leafy" ? 0.15 : 0.125) + rand() * 0.05;
+      // Broad natural real cherry leaf blade proportions (~48-59% width-to-length ratio per user instruction!)
+      const lWid = lLen * (0.48 + rand() * 0.11);
+      const leafCol = leafPalette[Math.floor(rand() * leafPalette.length)];
+      const leafAo = THREE.MathUtils.clamp(nodeAo * (0.9 + rand() * 0.12), 0.74, 1.0);
+
+      append3DCherryLeaf(
+        leaves,
+        lPos,
+        lDir,
+        lLen,
+        lWid,
+        lLen * (0.2 + rand() * 0.18),
+        lWid * 0.24,
+        (rand() - 0.5) * 0.85,
+        leafCol,
+        leafAo,
+        crownCenter,
+        false,
+      );
+      totalLeavesLod0++;
+
+      if (lf % 4 === 0) {
+        append3DCherryLeaf(
+          leavesLod1,
+          lPos,
+          lDir,
+          lLen * 1.38,
+          lWid * 1.38,
+          lLen * 0.26,
+          lWid * 0.26,
+          (rand() - 0.5) * 0.7,
+          leafCol,
+          leafAo,
+          crownCenter,
+          true,
+        );
+      }
     }
   });
 
+  console.log(
+    `[Tree seed=${seed}] Hybrid LOD0: Cloud=${cloud.indices.length / 3} tris + ${totalFlowersLod0} 3D flowers + ${totalBudsLod0} buds + ${totalLeavesLod0} 3D leaves | Wood=${wood.indices.length / 3}, Canopy=${canopy.indices.length / 3}, Leaves=${leaves.indices.length / 3} | LOD1 total=${(woodLod1.indices.length + cloudLod1.indices.length + canopyLod1.indices.length + leavesLod1.indices.length) / 3} tris`,
+  );
+
+  const woodMatDef = {
+    name: "PeachBark1KPBR",
+    doubleSided: false,
+    baseColorTex: 0,
+    normalTex: 1,
+    normalScale: 1.38,
+    mrTex: 2,
+    aoStrength: 0.62,
+    roughnessFactor: 0.95,
+    metallicFactor: 0.0,
+  };
+
+  const cloudMatDef = {
+    name: "SakuraCloudAtlasPBR",
+    doubleSided: true,
+    alphaMode: "MASK",
+    alphaCutoff: 0.46,
+    baseColorTex: 3,
+    normalTex: 4,
+    normalScale: 0.42,
+    mrTex: 5,
+    aoStrength: 0.25,
+    roughnessFactor: 1.0,
+    metallicFactor: 0.0,
+  };
+
+  const blossomMatDef = {
+    name: "SculptedBlossomPetalPBR",
+    doubleSided: true,
+    baseColorTex: 6,
+    normalTex: 7,
+    normalScale: 0.45,
+    mrTex: 8,
+    aoStrength: 0.3,
+    roughnessFactor: 1.0,
+    metallicFactor: 0.0,
+  };
+
+  const leafMatDef = {
+    name: "SculptedSpringLeafPBR",
+    doubleSided: true,
+    baseColorTex: 9,
+    normalTex: 10,
+    normalScale: 0.65,
+    mrTex: 11,
+    aoStrength: 0.35,
+    roughnessFactor: 1.0,
+    metallicFactor: 0.0,
+  };
+
   return {
     images: [
-      { name: "sakura-bark-color", path: path.join(PROCESSED_DIR, "sakura-bark-color.jpg"), mimeType: "image/jpeg", repeat: true },
-      { name: "sakura-bark-normal", path: path.join(PROCESSED_DIR, "sakura-bark-normal.jpg"), mimeType: "image/jpeg", repeat: true },
-      { name: "sakura-bark-mr", path: path.join(PROCESSED_DIR, "sakura-bark-mr.jpg"), mimeType: "image/jpeg", repeat: true },
-      { name: "tree-atlas-color", path: path.join(PROCESSED_DIR, "tree-atlas-color.png"), mimeType: "image/png", repeat: false },
-      { name: "tree-atlas-normal", path: path.join(PROCESSED_DIR, "tree-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
-      { name: "tree-atlas-mr", path: path.join(PROCESSED_DIR, "tree-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "peach-bark-color", path: path.join(PROCESSED_DIR, "peach-bark-color.jpg"), mimeType: "image/jpeg", repeat: true },
+      { name: "peach-bark-normal", path: path.join(PROCESSED_DIR, "peach-bark-normal.jpg"), mimeType: "image/jpeg", repeat: true },
+      { name: "peach-bark-mr", path: path.join(PROCESSED_DIR, "peach-bark-mr.jpg"), mimeType: "image/jpeg", repeat: true },
+      { name: "sakura-cloud-atlas-color", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-color.png"), mimeType: "image/png", repeat: false },
+      { name: "sakura-cloud-atlas-normal", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "sakura-cloud-atlas-mr", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "petal-silk-color", path: path.join(PROCESSED_DIR, "petal-silk-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "petal-silk-normal", path: path.join(PROCESSED_DIR, "petal-silk-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "petal-silk-mr", path: path.join(PROCESSED_DIR, "petal-silk-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "leaf-vein-color", path: path.join(PROCESSED_DIR, "leaf-vein-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "leaf-vein-normal", path: path.join(PROCESSED_DIR, "leaf-vein-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "leaf-vein-mr", path: path.join(PROCESSED_DIR, "leaf-vein-mr.jpg"), mimeType: "image/jpeg", repeat: false },
     ],
     meshes: [
-      {
-        name: "Wood",
-        part: wood,
-        material: {
-          name: "SakuraBarkPBR",
-          doubleSided: false,
-          baseColorTex: 0,
-          normalTex: 1,
-          normalScale: 0.9,
-          mrTex: 2,
-          aoStrength: 0.4,
-          roughnessFactor: 0.95,
-          metallicFactor: 0.0,
-        },
-      },
-      {
-        name: "Canopy",
-        part: canopy,
-        material: {
-          name: "TreeBotanicalAtlasPBR",
-          doubleSided: true,
-          alphaMode: "MASK",
-          alphaCutoff: 0.4,
-          baseColorTex: 3,
-          normalTex: 4,
-          normalScale: 0.5,
-          mrTex: 5,
-          aoStrength: 0.3,
-          roughnessFactor: 1.0,
-          metallicFactor: 0.0,
-        },
-      },
+      { name: "Wood", part: wood, material: woodMatDef },
+      { name: "Cloud", part: cloud, material: cloudMatDef },
+      { name: "Canopy", part: canopy, material: blossomMatDef },
+      { name: "Leaves", part: leaves, material: leafMatDef },
+      { name: "WoodLOD1", part: woodLod1, material: { ...woodMatDef, name: "PeachBark1KPBRLOD1" } },
+      { name: "CloudLOD1", part: cloudLod1, material: { ...cloudMatDef, name: "SakuraCloudAtlasPBRLOD1" } },
+      { name: "CanopyLOD1", part: canopyLod1, material: { ...blossomMatDef, name: "SculptedBlossomPetalPBRLOD1" } },
+      { name: "LeavesLOD1", part: leavesLod1, material: { ...leafMatDef, name: "SculptedSpringLeafPBRLOD1" } },
     ],
   };
 }
 
 // ============================================================================
-// 2. PHOTOREALISTIC 3D LUXURY WEDDING FLOWER CLUMP ("KHÓM HOA" .glb)
+// 2. TRUE SCULPTED 3D BVLGARI PASTEL-PINK GARDEN ROSE BUSHES ("KHÓM HOA HỒNG 3D")
+//    100% Solid Opaque PBR 3D Geometry: Multi-Ring Cupped & Recurved Rose Petals,
+//    Green Calyx Receptacles & 5 Pointed Sepals, Pointed Rosebuds, Arching Stems
+//    & V-Creased Compound 3D Rose Leaves (ZERO flat alpha cards / ZERO cut glitches!)
 // ============================================================================
 
-function buildPhotorealistic3DFlowerClump(seed) {
-  const rand = mulberry32(seed);
-  const stems = createPart();
-  const floral = createPart();
+const _rX = new THREE.Vector3();
+const _rY = new THREE.Vector3();
+const _rZ = new THREE.Vector3();
+const _rRad = new THREE.Vector3();
+const _rTan = new THREE.Vector3();
+const _rPt = new THREE.Vector3();
+const _rNorm = new THREE.Vector3();
+const _rU = new THREE.Vector3();
+const _rV = new THREE.Vector3();
+const _roseStamenBaseRGB = hexToLinearRGB("#e8a87c");
+const _roseStamenTipRGB = hexToLinearRGB("#ffe6a3");
 
-  const stemBaseRGB = hexToLinearRGB("#355b39");
-  const stemTipRGB = hexToLinearRGB("#578553");
-  const pureWhiteRGB = hexToLinearRGB("#ffffff");
-  const warmRoseRGB = hexToLinearRGB("#fffdf9");
-  const coolBlueTintRGB = hexToLinearRGB("#f7fbff");
-  const clumpCenter = new THREE.Vector3(0, 0.02, 0);
+/**
+ * Sculpts a single curved, transversely cupped 3D rose petal with authentic outward-rolled upper lip
+ * (or inward-tucked pointed bud tip when `isBud = true`).
+ */
+function appendSculptedRosePetal(
+  part,
+  center,
+  bX,
+  bY,
+  bZ,
+  azim,
+  rBase,
+  petalH,
+  petalW,
+  openTilt,
+  cupDepth,
+  lipCurl,
+  spiralSkew,
+  rufflePhase,
+  colBaseRGB,
+  colTipRGB,
+  segX = 3,
+  segY = 3,
+  isBud = false,
+  rimTintRGB = null,
+) {
+  const ca = Math.cos(azim);
+  const sa = Math.sin(azim);
+  _rRad.set(bX.x * ca + bZ.x * sa, bX.y * ca + bZ.y * sa, bX.z * ca + bZ.z * sa).normalize();
+  _rTan.set(-bX.x * sa + bZ.x * ca, -bX.y * sa + bZ.y * ca, -bX.z * sa + bZ.z * ca).normalize();
 
-  // 1. Lush Skirt of 14 Arched V-Creased 3D Serrated Compound Rose Leaf Stems anchoring the base
-  const leafCount = 14;
-  for (let i = 0; i < leafCount; i++) {
-    const a = (i * Math.PI * 2) / leafCount + (rand() - 0.5) * 0.22;
-    const isLow = i % 2 === 0;
-    const r0 = isLow ? 0.18 + rand() * 0.1 : 0.12 + rand() * 0.08;
-    const y0 = isLow ? -0.24 + rand() * 0.06 : -0.1 + rand() * 0.08;
-    const origin = new THREE.Vector3(Math.cos(a) * r0, y0, Math.sin(a) * r0);
-    const growDir = new THREE.Vector3(
-      Math.cos(a) * 0.92,
-      isLow ? 0.14 + rand() * 0.16 : 0.42 + rand() * 0.2,
-      Math.sin(a) * 0.92,
-    ).normalize();
+  const cols = segX + 1;
+  const rows = segY + 1;
+  const gridPos = new Array(cols * rows);
+  const gridUv = new Array(cols * rows);
+  const gridCol = new Array(cols * rows);
 
-    appendCurvedBotanicalSprig(
-      floral,
-      origin,
-      growDir,
-      _upY,
-      0.34 + rand() * 0.08,
-      0.42 + rand() * 0.1,
-      0.11,
-      0.038,
-      0.02,
-      (rand() - 0.5) * 0.45,
-      FLORAL_UV.ROSE_LEAF_STEM,
-      i % 2 === 1,
-      pureWhiteRGB,
-      clumpCenter,
-      0.45,
-      3,
-      3,
-    );
+  for (let iy = 0; iy <= segY; iy++) {
+    const ty = iy / segY; // 0 = base claw -> 1 = top petal lip
+    // Broad rounded velvet rose petal silhouette (or pointed tulip bud silhouette when isBud)
+    const wEnv = isBud
+      ? 0.24 + 0.76 * Math.sin(Math.pow(ty, 0.72) * Math.PI * 0.94)
+      : ty < 0.001
+        ? 0.22
+        : 0.22 + 0.78 * Math.pow(Math.sin(ty * Math.PI * 0.78), 0.62);
+
+    const baseRowRGB = lerpRGB(colBaseRGB, colTipRGB, Math.pow(ty, 0.82));
+    // Optional painted watercolor petal-rim band (e.g., Ivory-White Rose with Sky-Blue Petal Edges!)
+    const rimMix = rimTintRGB ? Math.pow(Math.max(0, (ty - 0.56) / 0.44), 1.25) : 0;
+    const rowRGB = rimTintRGB && rimMix > 0 ? lerpRGB(baseRowRGB, rimTintRGB, rimMix) : baseRowRGB;
+
+    for (let ix = 0; ix <= segX; ix++) {
+      const tx = ix / segX;
+      const nx = tx * 2 - 1; // -1..+1 across petal width
+
+      // Soft rounded semicircular top corners so petals never look rectangular
+      const topCornerDrop = isBud ? nx * nx * 0.08 * ty : nx * nx * 0.14 * Math.pow(ty, 1.45);
+      const tLen = Math.max(0, ty - topCornerDrop);
+      const s = tLen * petalH;
+
+      // Progressive opening flare + authentic rose upper-lip outward recurve
+      const tiltAtT = openTilt * (0.52 + 0.52 * ty);
+      const lipFactor = Math.pow(Math.max(0, ty - 0.5) / 0.5, 1.75);
+      const budPinch = isBud ? -Math.pow(ty, 2.2) * petalW * 0.34 : 0;
+
+      // Transverse teacup concavity wraps petal smoothly around the rose heart
+      const cupInward = -nx * nx * cupDepth * petalW * Math.sin(ty * Math.PI * 0.88);
+      // Slight spiral asymmetry so each petal tucks gracefully inside its neighbor
+      const spiralOff = nx * spiralSkew * petalW * 0.16 * ty;
+      // Delicate organic velvet edge ruffle on outer petals
+      const ruffle = isBud
+        ? 0
+        : Math.sin(nx * Math.PI * 1.45 + rufflePhase) * 0.026 * petalW * Math.pow(ty, 1.4);
+
+      const rOut = rBase + s * Math.sin(tiltAtT) + lipFactor * lipCurl * petalH + cupInward + spiralOff + ruffle + budPinch;
+      const yUp = s * Math.cos(tiltAtT) - Math.pow(Math.max(0, ty - 0.62) / 0.38, 2.0) * Math.max(0, lipCurl) * petalH * 0.4;
+      const xTan = nx * petalW * 0.5 * wEnv;
+
+      const p = new THREE.Vector3()
+        .copy(center)
+        .addScaledVector(_rRad, rOut)
+        .addScaledVector(bY, yUp)
+        .addScaledVector(_rTan, xTan);
+
+      const gIdx = iy * cols + ix;
+      gridPos[gIdx] = p;
+      gridUv[gIdx] = [tx, ty * 0.91];
+      gridCol[gIdx] = rowRGB;
+    }
   }
 
-  // 2. 9 Multi-Tiered 3D Domed David Austin Ivory-Champagne English Roses + 3D Curved Stems
-  const roseSpecs = [
-    // 2 Tall central-off-axis focal roses
-    { r: 0.11, y: 0.32, ang: 0.35 + rand() * 0.45, diam: 0.34, tilt: 0.24 },
-    { r: 0.15, y: 0.27, ang: 3.45 + rand() * 0.45, diam: 0.33, tilt: 0.32 },
-    // 4 Mid-tier overlapping garden roses
-    { r: 0.33, y: 0.16, ang: 1.2 + rand() * 0.35, diam: 0.31, tilt: 0.58 },
-    { r: 0.35, y: 0.14, ang: 2.65 + rand() * 0.35, diam: 0.3, tilt: 0.64 },
-    { r: 0.32, y: 0.17, ang: 4.35 + rand() * 0.35, diam: 0.31, tilt: 0.56 },
-    { r: 0.34, y: 0.13, ang: 5.55 + rand() * 0.35, diam: 0.29, tilt: 0.62 },
-    // 3 Low wide skirt roses facing gracefully outward
-    { r: 0.5, y: -0.03, ang: 0.2 + rand() * 0.3, diam: 0.29, tilt: 0.88 },
-    { r: 0.48, y: -0.01, ang: 2.15 + rand() * 0.3, diam: 0.3, tilt: 0.85 },
-    { r: 0.51, y: -0.03, ang: 4.15 + rand() * 0.3, diam: 0.29, tilt: 0.9 },
+  // Analytical smooth surface normals blended softly with flower-bowl spherical normal for velvety shading
+  const bowlOrigin = center.clone().addScaledVector(bY, petalH * 0.18);
+  const baseIdx = part.positions.length / 3;
+
+  for (let iy = 0; iy <= segY; iy++) {
+    for (let ix = 0; ix <= segX; ix++) {
+      const gIdx = iy * cols + ix;
+      const p = gridPos[gIdx];
+      const pL = gridPos[iy * cols + Math.max(0, ix - 1)];
+      const pR = gridPos[iy * cols + Math.min(segX, ix + 1)];
+      const pD = gridPos[Math.max(0, iy - 1) * cols + ix];
+      const pU = gridPos[Math.min(segY, iy + 1) * cols + ix];
+
+      _rU.subVectors(pR, pL);
+      _rV.subVectors(pU, pD);
+      _rNorm.crossVectors(_rV, _rU);
+      if (_rNorm.lengthSq() < 1e-8) _rNorm.copy(_rRad);
+      else _rNorm.normalize();
+
+      // Blend 36% spherical bowl normal so sunlit petals transition like silk without hard polygon folds
+      _rPt.subVectors(p, bowlOrigin);
+      if (_rPt.lengthSq() > 1e-6) {
+        _rPt.normalize();
+        _rNorm.lerp(_rPt, 0.36).normalize();
+      }
+
+      const [u, v] = gridUv[gIdx];
+      const c = gridCol[gIdx];
+      part.positions.push(p.x, p.y, p.z);
+      part.normals.push(_rNorm.x, _rNorm.y, _rNorm.z);
+      part.uvs.push(u, v);
+      part.colors.push(c[0], c[1], c[2]);
+    }
+  }
+
+  for (let iy = 0; iy < segY; iy++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = baseIdx + iy * cols + ix;
+      const b = baseIdx + (iy + 1) * cols + ix;
+      const c = baseIdx + (iy + 1) * cols + (ix + 1);
+      const d = baseIdx + iy * cols + (ix + 1);
+      part.indices.push(a, d, c, a, c, b);
+    }
+  }
+}
+
+/**
+ * Sculpts the 3D green rose receptacle bulb & 5 pointed emerald calyx sepals cradling a rose or rosebud.
+ */
+function appendSculptedRoseCalyx(leafPart, center, bX, bY, bZ, radius, sepalLen, budHugMode, spin, rand) {
+  const baseGreen = hexToLinearRGB("#5a8c3c");
+  const tipGreen = hexToLinearRGB("#76aa50");
+
+  // 1. Plump tapered green receptacle cup directly beneath petal base (8 radial x 2 height rings)
+  const radSegs = 7;
+  const cupH = radius * 1.15;
+  const baseIdx = leafPart.positions.length / 3;
+  const profile = [
+    { y: -cupH, r: radius * 0.28, v: 0.05 },
+    { y: -cupH * 0.42, r: radius * 0.88, v: 0.45 },
+    { y: 0.008, r: radius * 0.96, v: 0.82 },
   ];
-
-  roseSpecs.forEach((rs, idx) => {
-    const cx = Math.cos(rs.ang) * rs.r;
-    const cz = Math.sin(rs.ang) * rs.r;
-    const tip = new THREE.Vector3(cx, rs.y, cz);
-    const root = new THREE.Vector3(Math.cos(rs.ang) * 0.05, -0.34, Math.sin(rs.ang) * 0.05);
-    const mid = new THREE.Vector3(cx * 0.55, (rs.y - 0.34) * 0.5, cz * 0.55);
-    appendTaperedLimb(stems, [root, mid, tip], 0.016, 0.008, 4, 5, 1.0, 1.0, stemBaseRGB, stemTipRGB, false);
-
-    const aim = new THREE.Vector3(
-      Math.cos(rs.ang) * Math.sin(rs.tilt),
-      Math.cos(rs.tilt),
-      Math.sin(rs.ang) * Math.sin(rs.tilt),
-    ).normalize();
-
-    append3DPhotorealisticRose(
-      floral,
-      tip,
-      aim,
-      rs.diam * (0.94 + rand() * 0.12),
-      rand() * Math.PI * 2,
-      idx % 2 === 0 ? pureWhiteRGB : warmRoseRGB,
-    );
+  profile.forEach((ring) => {
+    for (let j = 0; j <= radSegs; j++) {
+      const a = (j / radSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      _rRad.set(bX.x * ca + bZ.x * sa, bX.y * ca + bZ.y * sa, bX.z * ca + bZ.z * sa);
+      _rPt.copy(center).addScaledVector(bY, ring.y).addScaledVector(_rRad, ring.r);
+      _rNorm.copy(_rRad).addScaledVector(bY, -0.25).normalize();
+      leafPart.positions.push(_rPt.x, _rPt.y, _rPt.z);
+      leafPart.normals.push(_rNorm.x, _rNorm.y, _rNorm.z);
+      leafPart.uvs.push(j / radSegs, ring.v);
+      leafPart.colors.push(baseGreen[0], baseGreen[1], baseGreen[2]);
+    }
   });
+  const stride = radSegs + 1;
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < radSegs; j++) {
+      const a = baseIdx + i * stride + j;
+      const b = baseIdx + (i + 1) * stride + j;
+      const c = baseIdx + (i + 1) * stride + (j + 1);
+      const d = baseIdx + i * stride + (j + 1);
+      leafPart.indices.push(a, d, c, a, c, b);
+    }
+  }
 
-  // 3. 6 Plump 3D Hemispherical Pastel Sky-Blue Hydrangea Mophead Domes nestled between the roses
-  const hydraSpecs = [
-    { r: 0.05, y: 0.24, ang: 1.95, diam: 0.38, tilt: 0.18 },
-    { r: 0.34, y: 0.12, ang: 0.78, diam: 0.36, tilt: 0.62 },
-    { r: 0.36, y: 0.1, ang: 1.92, diam: 0.37, tilt: 0.66 },
-    { r: 0.35, y: 0.11, ang: 3.38, diam: 0.36, tilt: 0.64 },
-    { r: 0.37, y: 0.09, ang: 4.88, diam: 0.37, tilt: 0.66 },
-    { r: 0.48, y: -0.02, ang: 3.05, diam: 0.34, tilt: 0.86 },
-  ];
+  // 2. 5 Slender Pointed 3D Green Calyx Sepals (hugging tightly upward on buds, flaring gracefully on open roses!)
+  for (let k = 0; k < 5; k++) {
+    const a = spin + (k * Math.PI * 2) / 5 + (rand() - 0.5) * 0.14;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    _rRad.set(bX.x * ca + bZ.x * sa, bX.y * ca + bZ.y * sa, bX.z * ca + bZ.z * sa).normalize();
+    _rTan.set(-bX.x * sa + bZ.x * ca, -bX.y * sa + bZ.y * ca, -bX.z * sa + bZ.z * ca).normalize();
 
-  hydraSpecs.forEach((hs, hIdx) => {
-    const a = hs.ang + (rand() - 0.5) * 0.25;
-    const center = new THREE.Vector3(Math.cos(a) * hs.r, hs.y, Math.sin(a) * hs.r);
-    const root = new THREE.Vector3(Math.cos(a) * 0.04, -0.34, Math.sin(a) * 0.04);
-    const mid = new THREE.Vector3(center.x * 0.5, -0.14, center.z * 0.5);
-    appendTaperedLimb(stems, [root, mid, center], 0.015, 0.008, 3, 4, 1.0, 1.0, stemBaseRGB, stemTipRGB, false);
+    const sW = radius * 0.42;
+    const sL = sepalLen * (0.9 + rand() * 0.22);
+    const bV = leafPart.positions.length / 3;
 
-    const aim = new THREE.Vector3(
-      Math.cos(a) * Math.sin(hs.tilt),
-      Math.cos(hs.tilt),
-      Math.sin(a) * Math.sin(hs.tilt),
-    ).normalize();
+    const pushS = (rOff, yOff, tOff, u, v, rgb) => {
+      _rPt.copy(center).addScaledVector(_rRad, rOff).addScaledVector(bY, yOff).addScaledVector(_rTan, tOff);
+      _rNorm.copy(_rRad).addScaledVector(bY, budHugMode ? 0.2 : -0.45).normalize();
+      leafPart.positions.push(_rPt.x, _rPt.y, _rPt.z);
+      leafPart.normals.push(_rNorm.x, _rNorm.y, _rNorm.z);
+      leafPart.uvs.push(u, v);
+      leafPart.colors.push(rgb[0], rgb[1], rgb[2]);
+    };
 
-    append3DPhotorealisticHydrangea(
-      floral,
-      center,
-      aim,
-      hs.diam * (0.94 + rand() * 0.12),
-      hIdx * 1.3 + rand(),
-      coolBlueTintRGB,
+    if (budHugMode) {
+      // Hugging upward around the pointed rosebud with delicate outward-flicked green tips (like BVLGARI photo!)
+      pushS(radius * 0.88, -0.002, -sW * 0.55, 0.2, 0.05, baseGreen);
+      pushS(radius * 0.88, -0.002, sW * 0.55, 0.8, 0.05, baseGreen);
+      pushS(radius * 1.18, sL * 0.54, -sW * 0.34, 0.25, 0.55, tipGreen);
+      pushS(radius * 1.18, sL * 0.54, sW * 0.34, 0.75, 0.55, tipGreen);
+      pushS(radius * 1.38 + sL * 0.28, sL * 0.96, 0, 0.5, 0.98, tipGreen);
+    } else {
+      // Spreading gracefully beneath the outer rose bowl
+      pushS(radius * 0.85, -0.002, -sW * 0.55, 0.2, 0.05, baseGreen);
+      pushS(radius * 0.85, -0.002, sW * 0.55, 0.8, 0.05, baseGreen);
+      pushS(radius * 0.9 + sL * 0.58, sL * 0.04, -sW * 0.3, 0.25, 0.55, tipGreen);
+      pushS(radius * 0.9 + sL * 0.58, sL * 0.04, sW * 0.3, 0.75, 0.55, tipGreen);
+      pushS(radius * 0.9 + sL * 1.02, -sL * 0.24, 0, 0.5, 0.98, tipGreen);
+    }
+
+    leafPart.indices.push(
+      bV + 0, bV + 1, bV + 3,
+      bV + 0, bV + 3, bV + 2,
+      bV + 2, bV + 3, bV + 4,
     );
-  });
+  }
+}
 
-  // 4. 8 Feathery 3D Crossed Baby's Breath (Gypsophila) & Rosebud Sprays weaving above & around the clump!
-  for (let b = 0; b < 8; b++) {
-    const ba = (b * Math.PI * 2) / 8 + 0.35 + (rand() - 0.5) * 0.3;
-    const isTall = b % 2 === 0;
-    const r0 = isTall ? 0.1 + rand() * 0.1 : 0.24 + rand() * 0.1;
-    const y0 = isTall ? 0.04 : -0.08;
-    const origin = new THREE.Vector3(Math.cos(ba) * r0, y0, Math.sin(ba) * r0);
-    const growDir = new THREE.Vector3(
-      Math.cos(ba) * (isTall ? 0.52 : 0.84),
-      isTall ? 0.85 : 0.54,
-      Math.sin(ba) * (isTall ? 0.52 : 0.84),
-    ).normalize();
+/**
+ * Harmonious 60% Crystal Sky Blue/Green + 40% Soft Pastel Pink & Creamy Pearl-White Rose Palette:
+ *  0: Crystal Sky-Blue Rose (vibrant azure-sky blue)
+ *  1: Luxury Ivory-White Rose with Painted Sky-Blue Petal Rims
+ *  2: Dreamy Ice Baby-Blue Pastel Rose
+ *  3: Fresh Chartreuse Lime-Green Garden Rose
+ *  4: Soft Baby-Blush Pastel Pink Rose
+ *  5: Sweet Lively Candy-Blush Pastel Pink Rose
+ *  6: Creamy Pearl-White Bridal Rose
+ */
+const BRIDAL_ROSE_PALETTE = [
+  // 0. Crystal Sky-Blue Rose (Image 2 — luminous vibrant sky-blue petals!)
+  {
+    heartBase: hexToLinearRGB("#218ed4"),
+    heartTip: hexToLinearRGB("#5bc4f5"),
+    midBase: hexToLinearRGB("#3baee8"),
+    midTip: hexToLinearRGB("#8cd9fc"),
+    outerBase: hexToLinearRGB("#5ec7f5"),
+    outerTip: hexToLinearRGB("#c4efff"),
+    rimTint: null,
+  },
+  // 1. Luxury Ivory-White Rose with Sky-Blue Painted Petal Edges (Image 3 — couture white + blue tip!)
+  {
+    heartBase: hexToLinearRGB("#f5edd2"),
+    heartTip: hexToLinearRGB("#fffdf6"),
+    midBase: hexToLinearRGB("#fbf9ef"),
+    midTip: hexToLinearRGB("#ffffff"),
+    outerBase: hexToLinearRGB("#f6fbff"),
+    outerTip: hexToLinearRGB("#ffffff"),
+    rimTint: hexToLinearRGB("#59a2ee"),
+  },
+  // 2. Dreamy Ice Baby-Blue Pastel Rose (Image 4 — airy soft sky-pastel blue!)
+  {
+    heartBase: hexToLinearRGB("#63add8"),
+    heartTip: hexToLinearRGB("#aad8f0"),
+    midBase: hexToLinearRGB("#87c6e8"),
+    midTip: hexToLinearRGB("#cdeaf9"),
+    outerBase: hexToLinearRGB("#addcf4"),
+    outerTip: hexToLinearRGB("#eaf7fe"),
+    rimTint: null,
+  },
+  // 3. Fresh Lime-Green / Chartreuse Apple-Green Rose (Image 1 — fresh crisp lime highlight!)
+  {
+    heartBase: hexToLinearRGB("#7ec01a"),
+    heartTip: hexToLinearRGB("#b8e642"),
+    midBase: hexToLinearRGB("#9cd82c"),
+    midTip: hexToLinearRGB("#cff26c"),
+    outerBase: hexToLinearRGB("#b7e548"),
+    outerTip: hexToLinearRGB("#e6fa9b"),
+    rimTint: null,
+  },
+  // 4. Signature Soft Baby-Blush Pink Rose (luminous romantic BVLGARI pink)
+  {
+    heartBase: hexToLinearRGB("#eb7fa6"),
+    heartTip: hexToLinearRGB("#ffc2d8"),
+    midBase: hexToLinearRGB("#f79ec0"),
+    midTip: hexToLinearRGB("#ffdbe8"),
+    outerBase: hexToLinearRGB("#ffbed6"),
+    outerTip: hexToLinearRGB("#fff0f6"),
+    rimTint: null,
+  },
+  // 5. Sweet Lively Pastel Rose-Pink Hero Accent (pops vividly against green meadow grass!)
+  {
+    heartBase: hexToLinearRGB("#df588c"),
+    heartTip: hexToLinearRGB("#ff8ab6"),
+    midBase: hexToLinearRGB("#f074a4"),
+    midTip: hexToLinearRGB("#ffaccb"),
+    outerBase: hexToLinearRGB("#ff95bc"),
+    outerTip: hexToLinearRGB("#ffd6e6"),
+    rimTint: null,
+  },
+  // 6. Creamy Pearl-White Bridal Rose with Soft Blush-Pink Rim
+  {
+    heartBase: hexToLinearRGB("#f7ebd6"),
+    heartTip: hexToLinearRGB("#fffdf8"),
+    midBase: hexToLinearRGB("#fff9f2"),
+    midTip: hexToLinearRGB("#ffffff"),
+    outerBase: hexToLinearRGB("#fff7fa"),
+    outerTip: hexToLinearRGB("#ffffff"),
+    rimTint: hexToLinearRGB("#ffa8c8"),
+  },
+  // 7. Warm Pastel Peach-Blush Rose (soft romantic bridge between pink & cream)
+  {
+    heartBase: hexToLinearRGB("#f2969c"),
+    heartTip: hexToLinearRGB("#ffd0cc"),
+    midBase: hexToLinearRGB("#fab2b5"),
+    midTip: hexToLinearRGB("#ffe2df"),
+    outerBase: hexToLinearRGB("#ffcbc9"),
+    outerTip: hexToLinearRGB("#fff2f0"),
+    rimTint: null,
+  },
+];
 
-    // Crossed pair at 65° roll difference -> real 3D airy spray from every view
-    for (let c = 0; c < 2; c++) {
-      appendCurvedBotanicalSprig(
-        floral,
-        origin,
-        growDir,
-        _upY,
-        0.42 + rand() * 0.08,
-        0.46 + rand() * 0.08,
-        0.06,
-        0.02,
-        0.05,
-        c === 0 ? -0.55 : 0.55,
-        FLORAL_UV.BABYS_BREATH,
-        (b + c) % 2 === 1,
-        pureWhiteRGB,
-        clumpCenter,
-        0.58,
-        3,
-        3,
+/**
+ * Sculpts a complete 3D Luxury Bridal Pastel Rose (`stage = "full"` or `"half"`)
+ * with concentric Fibonacci cupped & recurved 3D petals, inner golden-cream stamens & fresh green calyx!
+ */
+function appendSculpted3DRose(rosePart, leafPart, center, aimDir, diameter, stage, rand, paletteSpec) {
+  _rY.copy(aimDir).normalize();
+  _rX.crossVectors(_upY, _rY);
+  if (_rX.lengthSq() < 1e-5) _rX.crossVectors(_upZ, _rY);
+  _rX.normalize();
+  _rZ.crossVectors(_rX, _rY).normalize();
+
+  const rad = diameter * 0.5;
+  const spin0 = rand() * Math.PI * 2;
+
+  const { heartBase, heartTip, midBase, midTip, outerBase, outerTip, rimTint } = paletteSpec;
+
+  // 1. 3D Green Receptacle & 5 Calyx Sepals cradling the bloom base
+  appendSculptedRoseCalyx(leafPart, center, _rX, _rY, _rZ, rad * 0.25, rad * 0.42, false, spin0, rand);
+
+  // 2. Concentric Fibonacci Rose Petal Rings — Lush Deep Teacup BVLGARI Proportions with Silky Rounded Rims
+  const rings =
+    stage === "half"
+      ? [
+          { count: 5, rBase: rad * 0.07, h: rad * 0.76, w: rad * 0.64, tilt: 0.16, cup: 0.32, curl: 0.06, skew: 0.68, cB: heartBase, cT: heartTip, sx: 3, sy: 2, aOff: spin0 },
+          { count: 6, rBase: rad * 0.15, h: rad * 0.9, w: rad * 0.86, tilt: 0.32, cup: 0.3, curl: 0.16, skew: 0.45, cB: midBase, cT: midTip, sx: 4, sy: 3, aOff: spin0 + 0.55 },
+          { count: 6, rBase: rad * 0.23, h: rad * 0.96, w: rad * 0.98, tilt: 0.5, cup: 0.28, curl: 0.24, skew: 0.26, cB: outerBase, cT: outerTip, sx: 4, sy: 3, aOff: spin0 + 1.12 },
+        ]
+      : [
+          { count: 5, rBase: rad * 0.08, h: rad * 0.64, w: rad * 0.58, tilt: 0.2, cup: 0.3, curl: 0.06, skew: 0.72, cB: heartBase, cT: heartTip, sx: 3, sy: 2, aOff: spin0 },
+          { count: 6, rBase: rad * 0.16, h: rad * 0.82, w: rad * 0.8, tilt: 0.4, cup: 0.28, curl: 0.16, skew: 0.48, cB: midBase, cT: midTip, sx: 4, sy: 3, aOff: spin0 + 0.52 },
+          { count: 7, rBase: rad * 0.24, h: rad * 0.94, w: rad * 0.96, tilt: 0.62, cup: 0.26, curl: 0.24, skew: 0.28, cB: midBase, cT: outerTip, sx: 4, sy: 3, aOff: spin0 + 1.04 },
+          { count: 8, rBase: rad * 0.3, h: rad * 1.02, w: rad * 1.08, tilt: 0.84, cup: 0.22, curl: 0.28, skew: 0.16, cB: outerBase, cT: outerTip, sx: 4, sy: 3, aOff: spin0 + 1.56 },
+        ];
+
+  rings.forEach((ring, rIdx) => {
+    for (let p = 0; p < ring.count; p++) {
+      const azim = ring.aOff + (p * Math.PI * 2) / ring.count + (rand() - 0.5) * 0.16;
+      const hVar = ring.h * (0.94 + rand() * 0.12);
+      const wVar = ring.w * (0.94 + rand() * 0.12);
+      const tiltVar = ring.tilt + (rand() - 0.5) * 0.08;
+      // Subtle vertical elevation per ring so inner heart petals never clip underneath outer bowl
+      const ringCenter = center.clone().addScaledVector(_rY, (rings.length - 1 - rIdx) * rad * 0.028);
+
+      appendSculptedRosePetal(
+        rosePart,
+        ringCenter,
+        _rX,
+        _rY,
+        _rZ,
+        azim,
+        ring.rBase,
+        hVar,
+        wVar,
+        tiltVar,
+        ring.cup,
+        ring.curl,
+        ring.skew,
+        azim * 2.3 + rIdx,
+        ring.cB,
+        ring.cT,
+        ring.sx,
+        ring.sy,
+        false,
+        rIdx >= 1 ? rimTint : null,
       );
     }
+  });
+
+  // 3. Delicate Warm Golden-Cream Stamen Cushion peeking subtly inside full-bloom garden roses
+  if (stage === "full") {
+    const sCount = 6;
+    const sH = rad * 0.28;
+    const sR = rad * 0.12;
+    const sW = rad * 0.032;
+    for (let k = 0; k < sCount; k++) {
+      const a = spin0 + 0.4 + (k * Math.PI * 2) / sCount;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      _rRad.set(_rX.x * ca + _rZ.x * sa, _rX.y * ca + _rZ.y * sa, _rX.z * ca + _rZ.z * sa);
+      _rTan.set(-_rX.x * sa + _rZ.x * ca, -_rX.y * sa + _rZ.y * ca, -_rX.z * sa + _rZ.z * ca);
+
+      const bIdx = rosePart.positions.length / 3;
+      const p0 = center.clone().addScaledVector(_rY, rad * 0.08);
+      const p1 = center.clone().addScaledVector(_rY, rad * 0.08 + sH).addScaledVector(_rRad, sR).addScaledVector(_rTan, -sW);
+      const p2 = center.clone().addScaledVector(_rY, rad * 0.08 + sH).addScaledVector(_rRad, sR).addScaledVector(_rTan, sW);
+
+      [
+        [p0, _roseStamenBaseRGB],
+        [p1, _roseStamenTipRGB],
+        [p2, _roseStamenTipRGB],
+      ].forEach(([pt, rgb]) => {
+        rosePart.positions.push(pt.x, pt.y, pt.z);
+        rosePart.normals.push(_rY.x, _rY.y, _rY.z);
+        rosePart.uvs.push(0.5, 0.97);
+        rosePart.colors.push(rgb[0], rgb[1], rgb[2]);
+      });
+      rosePart.indices.push(bIdx, bIdx + 1, bIdx + 2);
+    }
+  }
+}
+
+/**
+ * Sculpts a plump pointed 3D Pastel Rosebud hugged tightly by 5 pointed fresh-green sepals!
+ */
+function appendSculpted3DRoseBud(rosePart, leafPart, center, aimDir, budHeight, rand, paletteSpec) {
+  _rY.copy(aimDir).normalize();
+  _rX.crossVectors(_upY, _rY);
+  if (_rX.lengthSq() < 1e-5) _rX.crossVectors(_upZ, _rY);
+  _rX.normalize();
+  _rZ.crossVectors(_rX, _rY).normalize();
+
+  const spin0 = rand() * Math.PI * 2;
+  const budR = budHeight * 0.28;
+
+  // Plump fresh-green receptacle & 5 tall hugging sepals curving gracefully up around the bud
+  appendSculptedRoseCalyx(leafPart, center, _rX, _rY, _rZ, budR * 0.72, budHeight * 0.82, true, spin0, rand);
+
+  const budBase = paletteSpec.midBase;
+  const budTip = paletteSpec.outerTip;
+
+  // 5 tight spiraled teardrop petals forming an authentic opening pink rosebud
+  for (let p = 0; p < 5; p++) {
+    const azim = spin0 + 0.31 + (p * Math.PI * 2) / 5;
+    const outerLift = p >= 3 ? 0.14 : 0.06;
+    appendSculptedRosePetal(
+      rosePart,
+      center,
+      _rX,
+      _rY,
+      _rZ,
+      azim,
+      budR * (0.28 + (p % 2) * 0.1),
+      budHeight * (0.94 + (p % 2) * 0.08),
+      budHeight * 0.62,
+      outerLift,
+      0.34,
+      p >= 3 ? 0.08 : -0.06,
+      0.55,
+      azim,
+      budBase,
+      budTip,
+      2,
+      2,
+      true,
+      paletteSpec.rimTint,
+    );
+  }
+}
+
+/**
+ * Sculpts a single 3D V-creased oval-pointed garden rose leaflet (8 tris, solid opaque veined PBR).
+ */
+function appendSculpted3DRoseLeaflet(leafPart, basePos, growDir, length, width, archDrop, vFold, rollAngle, leafRGB) {
+  const zAxis = growDir.clone().normalize();
+  let xAxis = new THREE.Vector3().crossVectors(_upY, zAxis);
+  if (xAxis.lengthSq() < 1e-5) xAxis.crossVectors(_upZ, zAxis);
+  xAxis.normalize();
+  const yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
+
+  if (rollAngle !== 0) {
+    const qRoll = new THREE.Quaternion().setFromAxisAngle(zAxis, rollAngle);
+    xAxis.applyQuaternion(qRoll);
+    yAxis.applyQuaternion(qRoll);
+  }
+
+  const baseIdx = leafPart.positions.length / 3;
+  const pushV = (lx, ly, lz, u, v, nLocalX, nLocalY, nLocalZ, shade) => {
+    _rPt.copy(basePos).addScaledVector(xAxis, lx).addScaledVector(yAxis, ly).addScaledVector(zAxis, lz);
+    _rNorm
+      .set(0, 0, 0)
+      .addScaledVector(xAxis, nLocalX)
+      .addScaledVector(yAxis, nLocalY)
+      .addScaledVector(zAxis, nLocalZ)
+      .normalize();
+    leafPart.positions.push(_rPt.x, _rPt.y, _rPt.z);
+    leafPart.normals.push(_rNorm.x, _rNorm.y, _rNorm.z);
+    leafPart.uvs.push(u, v);
+    leafPart.colors.push(leafRGB[0] * shade, leafRGB[1] * shade, leafRGB[2] * shade);
+  };
+
+  // Classic broad ovate-pointed rose leaflet silhouette (petiole -> plump lower/upper belly -> crisp apex)
+  pushV(0, 0, 0, 0.5, 0.03, 0, 0.98, -0.18, 0.88); // 0: base
+  pushV(-width * 0.5, vFold, length * 0.36, 0.04, 0.38, -0.34, 0.94, 0.04, 0.98); // 1: lower-left
+  pushV(0, -archDrop * 0.14, length * 0.38, 0.5, 0.4, 0, 0.99, 0.08, 0.96); // 2: lower-midrib
+  pushV(width * 0.5, vFold, length * 0.36, 0.96, 0.38, 0.34, 0.94, 0.04, 0.98); // 3: lower-right
+  pushV(-width * 0.38, vFold * 0.72 - archDrop * 0.46, length * 0.74, 0.12, 0.74, -0.28, 0.91, 0.28, 1.03); // 4: upper-left
+  pushV(0, -archDrop * 0.54, length * 0.75, 0.5, 0.75, 0, 0.94, 0.32, 1.0); // 5: upper-midrib
+  pushV(width * 0.38, vFold * 0.72 - archDrop * 0.46, length * 0.74, 0.88, 0.74, 0.28, 0.91, 0.28, 1.03); // 6: upper-right
+  pushV(0, -archDrop, length, 0.5, 0.99, 0, 0.86, 0.5, 1.05); // 7: pointed tip
+
+  leafPart.indices.push(
+    baseIdx + 0, baseIdx + 2, baseIdx + 1,
+    baseIdx + 0, baseIdx + 3, baseIdx + 2,
+    baseIdx + 1, baseIdx + 2, baseIdx + 5,
+    baseIdx + 1, baseIdx + 5, baseIdx + 4,
+    baseIdx + 2, baseIdx + 3, baseIdx + 6,
+    baseIdx + 2, baseIdx + 6, baseIdx + 5,
+    baseIdx + 4, baseIdx + 5, baseIdx + 7,
+    baseIdx + 5, baseIdx + 6, baseIdx + 7,
+  );
+}
+
+/**
+ * Sculpts a natural 3- or 5-leaflet compound 3D garden rose leaf sprig sprouting from `anchor` along `growDir`.
+ */
+function appendSculpted3DRoseLeafSprig(stemPart, leafPart, anchor, growDir, scale, isFiveLeaf, rand) {
+  const stemRGB = hexToLinearRGB("#447430");
+  const leafPalette = [
+    hexToLinearRGB("#ffffff"),
+    hexToLinearRGB("#f2fce8"),
+    hexToLinearRGB("#e6f5dc"),
+  ];
+  const leafCol = leafPalette[Math.floor(rand() * leafPalette.length)];
+
+  const dir = growDir.clone().normalize();
+  let right = new THREE.Vector3().crossVectors(_upY, dir);
+  if (right.lengthSq() < 1e-5) right.crossVectors(_upZ, dir);
+  right.normalize();
+  const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+
+  const petioleLen = (isFiveLeaf ? 0.17 : 0.11) * scale;
+  const pMid = anchor.clone().addScaledVector(dir, petioleLen * 0.55).addScaledVector(up, 0.015 * scale);
+  const pEnd = anchor.clone().addScaledVector(dir, petioleLen).addScaledVector(up, -0.01 * scale);
+  appendTaperedLimb(stemPart, [anchor, pMid, pEnd], 0.0055 * scale, 0.003 * scale, 2, 4, 1, 1, stemRGB, stemRGB, false);
+
+  // Terminal leaflet at tip
+  const termLen = 0.115 * scale * (0.9 + rand() * 0.2);
+  appendSculpted3DRoseLeaflet(
+    leafPart,
+    pEnd,
+    dir.clone().addScaledVector(up, -0.12).normalize(),
+    termLen,
+    termLen * 0.64,
+    termLen * 0.24,
+    termLen * 0.12,
+    (rand() - 0.5) * 0.24,
+    leafCol,
+  );
+
+  // Side leaflet pairs (1 pair for 3-leaflet, 2 pairs for 5-leaflet)
+  const pairFracs = isFiveLeaf ? [0.42, 0.74] : [0.58];
+  pairFracs.forEach((f, pIdx) => {
+    const node = anchor.clone().lerp(pEnd, f);
+    const lLen = (pIdx === 0 && isFiveLeaf ? 0.088 : 0.098) * scale * (0.9 + rand() * 0.18);
+    [-1, 1].forEach((side) => {
+      const sideDir = dir
+        .clone()
+        .multiplyScalar(0.45)
+        .addScaledVector(right, side * 0.88)
+        .addScaledVector(up, 0.12 - pIdx * 0.06)
+        .normalize();
+      appendSculpted3DRoseLeaflet(
+        leafPart,
+        node,
+        sideDir,
+        lLen,
+        lLen * 0.64,
+        lLen * 0.22,
+        lLen * 0.12,
+        side * 0.22 + (rand() - 0.5) * 0.2,
+        leafCol,
+      );
+    });
+  });
+}
+
+function buildPhotorealistic3DFlowerClump(seed, variantIdx = 0) {
+  const rand = mulberry32(seed);
+  const stems = createPart();
+  const roses = createPart();
+  const leaves = createPart();
+
+  const stemBaseRGB = hexToLinearRGB("#42742d");
+  const stemTipRGB = hexToLinearRGB("#6ba647");
+
+  // Romantic ~60% Multi-Shade Pastel Pink & Blush-White (4: Baby-Blush, 5: Sweet Rose-Pink, 6: Blush-Rim White, 7: Peach-Blush)
+  // + ~40% Tasteful Crystal-Sky Blue & Lime Accents (0: Sky-Blue, 1: White-Blue-Rim, 2: Ice Baby-Blue, 3: Lime-Green)
+  // 9/15 pink-family (incl. prominent hero crown & foreground blooms!) + 6/15 all 4 blue/green accent shades
+  const shadeOrderA = [5, 4, 1, 7, 0, 4, 5, 2, 6, 3, 4, 1, 5, 2, 7];
+  const shadeOrderB = [4, 5, 2, 6, 3, 7, 1, 4, 0, 5, 7, 0, 4, 1, 6];
+  const shadeOrder = variantIdx === 0 ? shadeOrderA : shadeOrderB;
+
+  // Airy, multi-height staggered rose stems growing gracefully upward & outward (zero dense packed ball!)
+  // Base stems anchor at y = -0.34, rising to y = 0.08..0.68 with open air & fresh green foliage between stems
+  const roseStems = [
+    // 2 Tall Hero Full-Bloom Focal Roses rising gracefully above the bush
+    { r: 0.13, y: 0.62, ang: 0.45 + variantIdx * 1.1, diam: 0.34, tilt: 0.22, kind: "full" },
+    { r: 0.24, y: 0.52, ang: 3.35 + variantIdx * 0.9, diam: 0.31, tilt: 0.36, kind: "full" },
+    // 4 Lush Mid-Tier Roses (mix of full-bloom & classic cupped half-open BVLGARI roses)
+    { r: 0.34, y: 0.38, ang: 1.48 + variantIdx * 0.5, diam: 0.29, tilt: 0.52, kind: "full" },
+    { r: 0.38, y: 0.32, ang: 2.52 + variantIdx * 0.5, diam: 0.25, tilt: 0.48, kind: "half" },
+    { r: 0.36, y: 0.36, ang: 4.42 + variantIdx * 0.5, diam: 0.3, tilt: 0.54, kind: "full" },
+    { r: 0.35, y: 0.3, ang: 5.58 + variantIdx * 0.5, diam: 0.24, tilt: 0.46, kind: "half" },
+    // 4 Lower-Tier Sweeping Perimeter Roses opening outward above the meadow grass
+    { r: 0.52, y: 0.14, ang: 0.18 + variantIdx * 0.4, diam: 0.28, tilt: 0.74, kind: "full" },
+    { r: 0.5, y: 0.17, ang: 1.98 + variantIdx * 0.4, diam: 0.24, tilt: 0.68, kind: "half" },
+    { r: 0.53, y: 0.12, ang: 3.78 + variantIdx * 0.4, diam: 0.28, tilt: 0.78, kind: "full" },
+    { r: 0.49, y: 0.18, ang: 5.05 + variantIdx * 0.4, diam: 0.23, tilt: 0.65, kind: "half" },
+    // 5 Graceful Rising Pointed Pink Rosebuds with Tall Emerald Sepals (iconic BVLGARI silhouette!)
+    { r: 0.26, y: 0.7, ang: 1.85 + variantIdx * 0.7, diam: 0.135, tilt: 0.25, kind: "bud" },
+    { r: 0.32, y: 0.64, ang: 4.95 + variantIdx * 0.7, diam: 0.13, tilt: 0.32, kind: "bud" },
+    { r: 0.46, y: 0.44, ang: 0.88 + variantIdx * 0.7, diam: 0.125, tilt: 0.48, kind: "bud" },
+    { r: 0.48, y: 0.4, ang: 2.95 + variantIdx * 0.7, diam: 0.125, tilt: 0.52, kind: "bud" },
+    { r: 0.56, y: 0.28, ang: 4.18 + variantIdx * 0.7, diam: 0.12, tilt: 0.64, kind: "bud" },
+  ];
+
+  roseStems.forEach((st, idx) => {
+    const ang = st.ang + (rand() - 0.5) * 0.22;
+    const rad = st.r * (0.92 + rand() * 0.16);
+    const yTip = st.y + (rand() - 0.5) * 0.05;
+    const cx = Math.cos(ang) * rad;
+    const cz = Math.sin(ang) * rad;
+
+    const root = new THREE.Vector3(Math.cos(ang) * (0.04 + rand() * 0.06), -0.34, Math.sin(ang) * (0.04 + rand() * 0.06));
+    const tip = new THREE.Vector3(cx, yTip, cz);
+    // Graceful organic stem bow outward before lifting up to the flower head
+    const mid = new THREE.Vector3(
+      cx * 0.68 + Math.sin(ang) * (rand() - 0.5) * 0.08,
+      THREE.MathUtils.lerp(-0.34, yTip, 0.48),
+      cz * 0.68 - Math.cos(ang) * (rand() - 0.5) * 0.08,
+    );
+    const stemCurve = new THREE.CatmullRomCurve3([root, mid, tip]);
+
+    appendTaperedLimb(
+      stems,
+      [root, mid, tip],
+      st.kind === "bud" ? 0.011 : 0.015,
+      st.kind === "bud" ? 0.0055 : 0.008,
+      5,
+      5,
+      1.0,
+      1.0,
+      stemBaseRGB,
+      stemTipRGB,
+      false,
+    );
+
+    const aim = new THREE.Vector3(
+      Math.cos(ang) * Math.sin(st.tilt),
+      Math.cos(st.tilt),
+      Math.sin(ang) * Math.sin(st.tilt),
+    ).normalize();
+
+    const paletteSpec = BRIDAL_ROSE_PALETTE[shadeOrder[idx % shadeOrder.length]];
+
+    if (st.kind === "bud") {
+      appendSculpted3DRoseBud(roses, leaves, tip, aim, st.diam * (0.92 + rand() * 0.16), rand, paletteSpec);
+    } else {
+      appendSculpted3DRose(roses, leaves, tip, aim, st.diam * (0.94 + rand() * 0.12), st.kind, rand, paletteSpec);
+    }
+
+    // Sprout 1-2 fresh 3D compound rose leaf sprigs along the upper & mid stem nodes (zero crowded clutter!)
+    const sprigNodes = st.kind === "bud" ? [0.58] : [0.44, 0.72];
+    sprigNodes.forEach((tNode, sIdx) => {
+      const nodePt = stemCurve.getPointAt(tNode);
+      const leafYaw = ang + (sIdx === 0 ? 0.75 : -0.82) + (rand() - 0.5) * 0.35;
+      const leafDir = new THREE.Vector3(
+        Math.cos(leafYaw) * 0.9,
+        0.24 + (rand() - 0.3) * 0.25,
+        Math.sin(leafYaw) * 0.9,
+      ).normalize();
+      appendSculpted3DRoseLeafSprig(
+        stems,
+        leaves,
+        nodePt,
+        leafDir,
+        0.95 + rand() * 0.28,
+        sIdx === 0 && idx % 2 === 0,
+        rand,
+      );
+    });
+  });
+
+  // 4 Low Base Arching Foliage Shoots framing the grass transition cleanly
+  for (let b = 0; b < 4; b++) {
+    const ba = (b * Math.PI * 2) / 4 + 0.4 + variantIdx * 0.5;
+    const basePt = new THREE.Vector3(Math.cos(ba) * 0.14, -0.14, Math.sin(ba) * 0.14);
+    const outDir = new THREE.Vector3(Math.cos(ba) * 0.94, 0.26, Math.sin(ba) * 0.94).normalize();
+    appendSculpted3DRoseLeafSprig(stems, leaves, basePt, outDir, 1.18 + rand() * 0.2, true, rand);
   }
 
   return {
     images: [
-      { name: "floral-atlas-color", path: path.join(PROCESSED_DIR, "floral-atlas-color.png"), mimeType: "image/png", repeat: false },
-      { name: "floral-atlas-normal", path: path.join(PROCESSED_DIR, "floral-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
-      { name: "floral-atlas-mr", path: path.join(PROCESSED_DIR, "floral-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-color", path: path.join(PROCESSED_DIR, "rose-petal-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-normal", path: path.join(PROCESSED_DIR, "rose-petal-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-mr", path: path.join(PROCESSED_DIR, "rose-petal-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-color", path: path.join(PROCESSED_DIR, "rose-leaf-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-normal", path: path.join(PROCESSED_DIR, "rose-leaf-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-mr", path: path.join(PROCESSED_DIR, "rose-leaf-mr.jpg"), mimeType: "image/jpeg", repeat: false },
     ],
     meshes: [
       {
@@ -1030,23 +2349,36 @@ function buildPhotorealistic3DFlowerClump(seed) {
         material: {
           name: "BotanicalStemPBR",
           doubleSided: false,
-          roughnessFactor: 0.68,
+          roughnessFactor: 0.64,
           metallicFactor: 0.0,
         },
       },
       {
-        name: "Floral",
-        part: floral,
+        name: "Roses",
+        part: roses,
         material: {
-          name: "FloralSpecimenAtlasPBR",
+          name: "SculptedBvlgariRosePBR",
           doubleSided: true,
-          alphaMode: "MASK",
-          alphaCutoff: 0.4,
           baseColorTex: 0,
           normalTex: 1,
-          normalScale: 0.5,
+          normalScale: 0.48,
           mrTex: 2,
-          aoStrength: 0.3,
+          aoStrength: 0.34,
+          roughnessFactor: 1.0,
+          metallicFactor: 0.0,
+        },
+      },
+      {
+        name: "Leaves",
+        part: leaves,
+        material: {
+          name: "SculptedGardenRoseLeafPBR",
+          doubleSided: true,
+          baseColorTex: 3,
+          normalTex: 4,
+          normalScale: 0.68,
+          mrTex: 5,
+          aoStrength: 0.32,
           roughnessFactor: 1.0,
           metallicFactor: 0.0,
         },
@@ -1056,86 +2388,74 @@ function buildPhotorealistic3DFlowerClump(seed) {
 }
 
 // ============================================================================
-// 3. PHOTOREALISTIC 3D SUSPENDED CEILING FLORAL CLOUD (.glb)
+// 3. SCULPTED 3D SUSPENDED BVLGARI PINK ROSE CEILING CLOUD (.glb)
 // ============================================================================
 
 function buildPhotorealistic3DCeilingCloud(seed) {
   const rand = mulberry32(seed);
-  const floral = createPart();
+  const roses = createPart();
+  const leaves = createPart();
   const garlands = createPart();
 
   const pureWhiteRGB = hexToLinearRGB("#ffffff");
-  const warmIvoryRGB = hexToLinearRGB("#fffdf9");
   const cloudCenter = new THREE.Vector3(0, 0.05, 0);
 
-  // 1. Billowing Cloud Mound of 10 3D Roses & 9 3D Pastel-Blue Hydrangeas (facing downward & outward!)
+  // 1. Billowing Overhead Cloud of 16 Sculpted 3D Pastel-Pink Roses + 6 Rosebuds (like top-left BVLGARI canopy!)
   const cloudNodes = [
-    { x: 0.0, y: -0.15, z: 0.0, dx: 0.0, dy: -1.0, dz: 0.04, kind: "rose", d: 0.42 },
-    { x: -0.44, y: -0.08, z: 0.22, dx: -0.42, dy: -0.84, dz: 0.34, kind: "hydra", d: 0.48 },
-    { x: 0.46, y: -0.08, z: -0.2, dx: 0.42, dy: -0.84, dz: -0.34, kind: "hydra", d: 0.48 },
-    { x: 0.36, y: -0.1, z: 0.32, dx: 0.4, dy: -0.8, dz: 0.44, kind: "rose", d: 0.38 },
-    { x: -0.36, y: -0.1, z: -0.32, dx: -0.4, dy: -0.8, dz: -0.44, kind: "rose", d: 0.38 },
-    { x: -0.8, y: 0.02, z: -0.06, dx: -0.8, dy: -0.55, dz: -0.1, kind: "rose", d: 0.36 },
-    { x: 0.8, y: 0.02, z: 0.06, dx: 0.8, dy: -0.55, dz: 0.1, kind: "rose", d: 0.36 },
-    { x: -0.7, y: 0.06, z: 0.32, dx: -0.72, dy: -0.48, dz: 0.44, kind: "hydra", d: 0.44 },
-    { x: 0.7, y: 0.06, z: -0.32, dx: 0.72, dy: -0.48, dz: -0.44, kind: "hydra", d: 0.44 },
-    { x: 0.06, y: 0.04, z: 0.56, dx: 0.1, dy: -0.62, dz: 0.78, kind: "hydra", d: 0.46 },
-    { x: -0.06, y: 0.04, z: -0.56, dx: -0.1, dy: -0.62, dz: -0.78, kind: "hydra", d: 0.46 },
-    { x: -1.06, y: 0.1, z: 0.08, dx: -0.9, dy: -0.35, dz: 0.15, kind: "hydra", d: 0.4 },
-    { x: 1.06, y: 0.1, z: -0.08, dx: 0.9, dy: -0.35, dz: -0.15, kind: "hydra", d: 0.4 },
-    { x: -0.26, y: 0.18, z: 0.18, dx: -0.35, dy: 0.85, dz: 0.35, kind: "rose", d: 0.36 },
-    { x: 0.26, y: 0.18, z: -0.18, dx: 0.35, dy: 0.85, dz: -0.35, kind: "rose", d: 0.36 },
-    { x: -0.6, y: 0.14, z: -0.24, dx: -0.68, dy: 0.65, dz: -0.32, kind: "rose", d: 0.35 },
-    { x: 0.6, y: 0.14, z: 0.24, dx: 0.68, dy: 0.65, dz: 0.32, kind: "rose", d: 0.35 },
+    { x: 0.0, y: -0.14, z: 0.0, dx: 0.0, dy: -1.0, dz: 0.05, d: 0.38, kind: "full" },
+    { x: -0.42, y: -0.08, z: 0.22, dx: -0.4, dy: -0.85, dz: 0.34, d: 0.35, kind: "full" },
+    { x: 0.44, y: -0.08, z: -0.2, dx: 0.4, dy: -0.85, dz: -0.34, d: 0.35, kind: "full" },
+    { x: 0.36, y: -0.1, z: 0.34, dx: 0.4, dy: -0.78, dz: 0.46, d: 0.32, kind: "half" },
+    { x: -0.36, y: -0.1, z: -0.34, dx: -0.4, dy: -0.78, dz: -0.46, d: 0.32, kind: "half" },
+    { x: -0.82, y: 0.02, z: -0.06, dx: -0.82, dy: -0.54, dz: -0.1, d: 0.33, kind: "full" },
+    { x: 0.82, y: 0.02, z: 0.06, dx: 0.82, dy: -0.54, dz: 0.1, d: 0.33, kind: "full" },
+    { x: -0.68, y: 0.06, z: 0.34, dx: -0.72, dy: -0.46, dz: 0.48, d: 0.3, kind: "half" },
+    { x: 0.68, y: 0.06, z: -0.34, dx: 0.72, dy: -0.46, dz: -0.48, d: 0.3, kind: "half" },
+    { x: 0.06, y: 0.02, z: 0.56, dx: 0.1, dy: -0.6, dz: 0.78, d: 0.34, kind: "full" },
+    { x: -0.06, y: 0.02, z: -0.56, dx: -0.1, dy: -0.6, dz: -0.78, d: 0.34, kind: "full" },
+    { x: -1.06, y: 0.08, z: 0.08, dx: -0.92, dy: -0.34, dz: 0.16, d: 0.28, kind: "half" },
+    { x: 1.06, y: 0.08, z: -0.08, dx: 0.92, dy: -0.34, dz: -0.16, d: 0.28, kind: "half" },
+    { x: -0.28, y: 0.16, z: 0.18, dx: -0.35, dy: 0.85, dz: 0.35, d: 0.31, kind: "full" },
+    { x: 0.28, y: 0.16, z: -0.18, dx: 0.35, dy: 0.85, dz: -0.35, d: 0.31, kind: "full" },
+    { x: -0.62, y: 0.12, z: -0.24, dx: -0.68, dy: 0.65, dz: -0.32, d: 0.29, kind: "half" },
+    // Hanging buds peeking out along the lower fringe
+    { x: -0.54, y: -0.16, z: 0.05, dx: -0.5, dy: -0.84, dz: 0.18, d: 0.15, kind: "bud" },
+    { x: 0.54, y: -0.16, z: -0.05, dx: 0.5, dy: -0.84, dz: -0.18, d: 0.15, kind: "bud" },
+    { x: 0.14, y: -0.18, z: -0.36, dx: 0.2, dy: -0.86, dz: -0.45, d: 0.15, kind: "bud" },
+    { x: -0.14, y: -0.18, z: 0.36, dx: -0.2, dy: -0.86, dz: 0.45, d: 0.15, kind: "bud" },
   ];
 
+  const cloudShadeOrder = [4, 5, 1, 7, 2, 4, 0, 6, 5, 3, 4, 1, 7, 2, 5, 6, 4, 0, 5, 1];
   cloudNodes.forEach((cn, idx) => {
     const pos = new THREE.Vector3(cn.x, cn.y, cn.z);
     const dir = new THREE.Vector3(cn.dx, cn.dy, cn.dz).normalize();
-    if (cn.kind === "rose") {
-      append3DPhotorealisticRose(floral, pos, dir, cn.d, idx * 1.15, warmIvoryRGB);
+    const paletteSpec = BRIDAL_ROSE_PALETTE[cloudShadeOrder[idx % cloudShadeOrder.length]];
+    if (cn.kind === "bud") {
+      appendSculpted3DRoseBud(roses, leaves, pos, dir, cn.d, rand, paletteSpec);
     } else {
-      append3DPhotorealisticHydrangea(floral, pos, dir, cn.d, idx * 0.95, pureWhiteRGB);
+      appendSculpted3DRose(roses, leaves, pos, dir, cn.d, cn.kind, rand, paletteSpec);
     }
   });
 
-  // 2. Feathery Baby's Breath & Serrated Rose Foliage framing lateral cloud edges
-  for (let s = 0; s < 12; s++) {
-    const sa = (s * Math.PI * 2) / 12 + 0.2;
-    const origin = new THREE.Vector3(Math.cos(sa) * 0.58, -0.02, Math.sin(sa) * 0.42);
-    const dir = new THREE.Vector3(Math.cos(sa) * 0.9, -0.28 + (s % 2) * 0.35, Math.sin(sa) * 0.9).normalize();
-
-    appendCurvedBotanicalSprig(
-      floral,
-      origin,
-      dir,
-      _upY,
-      0.46,
-      0.52,
-      0.08,
-      0.03,
-      0.04,
-      (rand() - 0.5) * 0.7,
-      s % 3 === 0 ? FLORAL_UV.ROSE_LEAF_STEM : FLORAL_UV.BABYS_BREATH,
-      s % 2 === 1,
-      pureWhiteRGB,
-      cloudCenter,
-      0.62,
-      3,
-      3,
-    );
+  // 2. Fresh Emerald 3D Rose Leaflets framing the overhead canopy cloud
+  const cloudLeafRGB = hexToLinearRGB("#f2fce8");
+  for (let s = 0; s < 24; s++) {
+    const sa = (s * Math.PI * 2) / 24 + 0.15;
+    const rad = 0.55 + (s % 3) * 0.22;
+    const origin = new THREE.Vector3(Math.cos(sa) * rad, -0.02 + (s % 2) * 0.1, Math.sin(sa) * rad * 0.65);
+    const dir = new THREE.Vector3(Math.cos(sa) * 0.88, -0.32 + (s % 3) * 0.24, Math.sin(sa) * 0.88).normalize();
+    appendSculpted3DRoseLeaflet(leaves, origin, dir, 0.2 + rand() * 0.06, 0.13, 0.045, 0.024, (rand() - 0.5) * 0.5, cloudLeafRGB);
   }
 
-  // 3. 8 Graceful Weeping 3D Wisteria / Cherry Floral Racemes pinned directly under the cloud!
+  // 3. 7 Graceful Pastel-Pink Draping Blossom Garlands hanging gently beneath the cloud
   const racemeAnchors = [
-    [-0.74, -0.06, 0.14, 0.88],
-    [-0.3, -0.12, -0.26, 1.02],
-    [0.04, -0.14, 0.24, 1.12],
-    [0.36, -0.1, -0.18, 0.96],
-    [0.76, -0.06, -0.12, 0.84],
-    [-0.54, -0.08, -0.34, 0.78],
-    [0.54, -0.08, 0.34, 0.8],
-    [-0.08, -0.12, -0.44, 0.9],
+    [-0.72, -0.06, 0.14, 0.86],
+    [-0.28, -0.12, -0.26, 0.98],
+    [0.04, -0.14, 0.24, 1.06],
+    [0.36, -0.1, -0.18, 0.94],
+    [0.74, -0.06, -0.12, 0.82],
+    [-0.52, -0.08, -0.34, 0.78],
+    [0.52, -0.08, 0.34, 0.8],
   ];
 
   racemeAnchors.forEach(([rx, ry, rz, len], rIdx) => {
@@ -1147,32 +2467,49 @@ function buildPhotorealistic3DCeilingCloud(seed) {
       rIdx * 1.27,
       pureWhiteRGB,
       cloudCenter,
+      SAKURA_CLOUD_UV.DRAPING_SPRAY,
     );
   });
 
   return {
     images: [
-      { name: "floral-atlas-color", path: path.join(PROCESSED_DIR, "floral-atlas-color.png"), mimeType: "image/png", repeat: false },
-      { name: "floral-atlas-normal", path: path.join(PROCESSED_DIR, "floral-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
-      { name: "floral-atlas-mr", path: path.join(PROCESSED_DIR, "floral-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
-      { name: "tree-atlas-color", path: path.join(PROCESSED_DIR, "tree-atlas-color.png"), mimeType: "image/png", repeat: false },
-      { name: "tree-atlas-normal", path: path.join(PROCESSED_DIR, "tree-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
-      { name: "tree-atlas-mr", path: path.join(PROCESSED_DIR, "tree-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-color", path: path.join(PROCESSED_DIR, "rose-petal-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-normal", path: path.join(PROCESSED_DIR, "rose-petal-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-mr", path: path.join(PROCESSED_DIR, "rose-petal-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-color", path: path.join(PROCESSED_DIR, "rose-leaf-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-normal", path: path.join(PROCESSED_DIR, "rose-leaf-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-mr", path: path.join(PROCESSED_DIR, "rose-leaf-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "sakura-cloud-atlas-color", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-color.png"), mimeType: "image/png", repeat: false },
+      { name: "sakura-cloud-atlas-normal", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "sakura-cloud-atlas-mr", path: path.join(PROCESSED_DIR, "sakura-cloud-atlas-mr.jpg"), mimeType: "image/jpeg", repeat: false },
     ],
     meshes: [
       {
-        name: "CloudBody",
-        part: floral,
+        name: "CloudRoses",
+        part: roses,
         material: {
-          name: "CloudSpecimenAtlasPBR",
+          name: "CloudBvlgariRosePBR",
           doubleSided: true,
-          alphaMode: "MASK",
-          alphaCutoff: 0.4,
           baseColorTex: 0,
           normalTex: 1,
-          normalScale: 0.5,
+          normalScale: 0.48,
           mrTex: 2,
-          aoStrength: 0.3,
+          aoStrength: 0.34,
+          roughnessFactor: 1.0,
+          metallicFactor: 0.0,
+        },
+      },
+      {
+        name: "CloudLeaves",
+        part: leaves,
+        material: {
+          name: "CloudRoseLeafPBR",
+          doubleSided: true,
+          baseColorTex: 3,
+          normalTex: 4,
+          normalScale: 0.68,
+          mrTex: 5,
+          aoStrength: 0.32,
           roughnessFactor: 1.0,
           metallicFactor: 0.0,
         },
@@ -1184,12 +2521,12 @@ function buildPhotorealistic3DCeilingCloud(seed) {
           name: "CloudGarlandAtlasPBR",
           doubleSided: true,
           alphaMode: "MASK",
-          alphaCutoff: 0.4,
-          baseColorTex: 3,
-          normalTex: 4,
-          normalScale: 0.5,
-          mrTex: 5,
-          aoStrength: 0.3,
+          alphaCutoff: 0.44,
+          baseColorTex: 6,
+          normalTex: 7,
+          normalScale: 0.45,
+          mrTex: 8,
+          aoStrength: 0.28,
           roughnessFactor: 1.0,
           metallicFactor: 0.0,
         },
@@ -1275,7 +2612,11 @@ function writeEmbeddedPBRGLB(filePath, assetSpec) {
     const posArr = new Float32Array(part.positions);
     const normArr = new Float32Array(part.normals);
     const uvArr = new Float32Array(part.uvs);
-    const colArr = new Float32Array(part.colors);
+    // Pack vertex colors as normalized UNSIGNED_BYTE (saves 75% of vertex color bytes in GLB with identical visual precision!)
+    const colArr = new Uint8Array(part.colors.length);
+    for (let ci = 0; ci < part.colors.length; ci++) {
+      colArr[ci] = Math.min(255, Math.max(0, Math.round(part.colors[ci] * 255)));
+    }
 
     const minPos = [Infinity, Infinity, Infinity];
     const maxPos = [-Infinity, -Infinity, -Infinity];
@@ -1329,7 +2670,8 @@ function writeEmbeddedPBRGLB(filePath, assetSpec) {
     const colAcc = accessors.length;
     accessors.push({
       bufferView: colView,
-      componentType: 5126,
+      componentType: 5121,
+      normalized: true,
       count: vertexCount,
       type: "VEC3",
     });
@@ -1463,6 +2805,6 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 
 writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-a.glb"), buildPhotorealistic3DTree(20261220, 1));
 writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-b.glb"), buildPhotorealistic3DTree(20269917, -1));
-writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-a.glb"), buildPhotorealistic3DFlowerClump(42088));
-writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-b.glb"), buildPhotorealistic3DFlowerClump(88531));
+writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-a.glb"), buildPhotorealistic3DFlowerClump(42088, 0));
+writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-b.glb"), buildPhotorealistic3DFlowerClump(88531, 1));
 writeEmbeddedPBRGLB(path.join(OUT_DIR, "ceiling-floral-cloud.glb"), buildPhotorealistic3DCeilingCloud(77301));

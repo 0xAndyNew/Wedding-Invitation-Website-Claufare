@@ -101,8 +101,9 @@ export function GroundMist() {
     >
       <meshBasicMaterial
         map={mistCloudMap}
+        color="#fffaf0"
         transparent
-        opacity={0.78}
+        opacity={0.16}
         depthWrite={false}
       />
     </instancedMesh>

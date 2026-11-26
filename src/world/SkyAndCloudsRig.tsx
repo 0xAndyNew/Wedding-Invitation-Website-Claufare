@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { useWeddingStore } from "@/state/useWeddingStore";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 /** Shared normalized world direction toward the morning sun (visible upper-right over the palace). */
@@ -21,6 +22,7 @@ const SKY_DOME_VERTEX_SHADER = /* glsl */ `
 const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uTime;
+  uniform float uNightMix;
   varying vec3 vWorldDir;
 
   float hash21(vec2 p) {
@@ -55,24 +57,36 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec3 dir = normalize(vWorldDir);
     float up = clamp(dir.y, 0.0, 1.0);
+    float dayWeight = 1.0 - uNightMix;
 
-    // Clear photographic cerulean sky gradient
+    // Clear photographic cerulean day sky gradient
     vec3 zenithColor   = vec3(0.075, 0.345, 0.800);
     vec3 upperSkyColor = vec3(0.195, 0.545, 0.940);
     vec3 lowerSkyColor = vec3(0.455, 0.740, 0.985);
     vec3 horizonColor  = vec3(0.790, 0.915, 1.000);
 
-    vec3 sky = mix(horizonColor, lowerSkyColor, smoothstep(0.0, 0.16, up));
-    sky = mix(sky, upperSkyColor, smoothstep(0.14, 0.48, up));
-    sky = mix(sky, zenithColor, smoothstep(0.44, 0.96, up));
-
+    vec3 daySky = mix(horizonColor, lowerSkyColor, smoothstep(0.0, 0.16, up));
+    daySky = mix(daySky, upperSkyColor, smoothstep(0.14, 0.48, up));
+    daySky = mix(daySky, zenithColor, smoothstep(0.44, 0.96, up));
     if (dir.y < 0.0) {
-      sky = mix(horizonColor, vec3(0.84, 0.92, 0.99), clamp(-dir.y * 4.0, 0.0, 1.0));
+      daySky = mix(horizonColor, vec3(0.84, 0.92, 0.99), clamp(-dir.y * 4.0, 0.0, 1.0));
     }
+
+    // Royal romantic starry midnight sapphire gradient
+    vec3 nZenith  = vec3(0.014, 0.032, 0.088);
+    vec3 nUpper   = vec3(0.032, 0.072, 0.175);
+    vec3 nHorizon = vec3(0.075, 0.140, 0.280);
+    vec3 nightSky = mix(nHorizon, nUpper, smoothstep(0.0, 0.32, up));
+    nightSky = mix(nightSky, nZenith, smoothstep(0.28, 0.92, up));
+    if (dir.y < 0.0) {
+      nightSky = mix(nHorizon, vec3(0.035, 0.065, 0.135), clamp(-dir.y * 4.0, 0.0, 1.0));
+    }
+
+    vec3 sky = mix(daySky, nightSky, uNightMix);
 
     float sunCos = max(dot(dir, uSunDir), 0.0);
 
-    // High-altitude feathery cirrus clouds + subtle cumulus wisps
+    // High-altitude feathery cirrus clouds
     if (dir.y > 0.03) {
       vec2 skyUv = dir.xz / (dir.y + 0.22) * 1.35 + vec2(uTime * 0.0045, uTime * 0.0018);
       float wisp = fbmCirrus(skyUv * vec2(1.0, 1.55));
@@ -80,17 +94,39 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
       float cirrusMask = smoothstep(0.48, 0.82, wisp * 0.68 + wispDetail * 0.32)
                        * smoothstep(0.05, 0.25, up)
                        * (1.0 - smoothstep(0.78, 0.98, up));
-      vec3 cirrusColor = mix(vec3(0.98, 0.995, 1.0), vec3(1.0, 0.97, 0.88), pow(sunCos, 5.0) * 0.6);
-      sky = mix(sky, cirrusColor, cirrusMask * 0.42);
+      vec3 dayCirrus = mix(vec3(0.98, 0.995, 1.0), vec3(1.0, 0.97, 0.88), pow(sunCos, 5.0) * 0.6);
+      vec3 nightCirrus = vec3(0.16, 0.24, 0.42);
+      sky = mix(sky, mix(dayCirrus, nightCirrus, uNightMix), cirrusMask * mix(0.42, 0.22, uNightMix));
     }
 
-    // Tight, realistic solar corona + crisp golden-white solar disc (no giant washed-out white blob!)
-    sky += vec3(1.0, 0.91, 0.70) * pow(sunCos, 10.0) * 0.16;
-    sky += vec3(1.0, 0.95, 0.80) * pow(sunCos, 85.0) * 0.48;
-    sky += vec3(1.0, 0.98, 0.90) * pow(sunCos, 520.0) * 0.95;
+    // Daytime solar corona + crisp golden-white solar disc
+    if (dayWeight > 0.005) {
+      sky += vec3(1.0, 0.91, 0.70) * pow(sunCos, 10.0) * 0.16 * dayWeight;
+      sky += vec3(1.0, 0.95, 0.80) * pow(sunCos, 85.0) * 0.48 * dayWeight;
+      sky += vec3(1.0, 0.98, 0.90) * pow(sunCos, 520.0) * 0.95 * dayWeight;
+      float sunDisc = smoothstep(0.99945, 0.99982, sunCos);
+      sky += vec3(1.0, 0.995, 0.95) * sunDisc * 1.55 * dayWeight;
+    }
 
-    float sunDisc = smoothstep(0.99945, 0.99982, sunCos);
-    sky += vec3(1.0, 0.995, 0.95) * sunDisc * 1.55;
+    // Nighttime crisp twinkling starfield + soft silver full moon aura
+    if (uNightMix > 0.005 && dir.y > 0.02) {
+      vec2 starGrid = floor((dir.xz / (dir.y + 0.38)) * 115.0);
+      vec2 starCell = fract((dir.xz / (dir.y + 0.38)) * 115.0) - vec2(0.5);
+      float starRand = hash21(starGrid);
+      float isStar = step(0.986, starRand);
+      float distStar = length(starCell - (vec2(hash21(starGrid + 13.7), hash21(starGrid + 29.3)) - 0.5) * 0.62);
+      float twinkle = 0.65 + 0.35 * sin(uTime * (2.2 + fract(starRand * 19.3) * 3.0) + starRand * 40.0);
+      float starCore = exp(-distStar * distStar * 110.0) * isStar * twinkle * smoothstep(0.04, 0.26, up);
+      vec3 starTint = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.95, 0.84), fract(starRand * 7.13));
+      sky += starTint * starCore * 1.25 * uNightMix;
+
+      vec3 moonDir = normalize(vec3(-0.34, 0.42, -0.84));
+      float moonCos = max(dot(dir, moonDir), 0.0);
+      sky += vec3(0.45, 0.64, 0.95) * pow(moonCos, 16.0) * 0.14 * uNightMix;
+      sky += vec3(0.76, 0.88, 1.0) * pow(moonCos, 140.0) * 0.36 * uNightMix;
+      float moonDisc = smoothstep(0.99915, 0.99955, moonCos);
+      sky += vec3(0.96, 0.98, 1.0) * moonDisc * 1.15 * uNightMix;
+    }
 
     sky = sky / (vec3(1.0) + max(sky - vec3(0.86), vec3(0.0)) * 0.38);
 
@@ -135,6 +171,7 @@ const CLOUD_PUFF_VERTEX_SHADER = /* glsl */ `
 
 const CLOUD_PUFF_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uCloudMap;
+  uniform float uNightMix;
 
   varying vec2 vUv;
   varying vec3 vTint;
@@ -142,10 +179,12 @@ const CLOUD_PUFF_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     vec4 tex = texture(uCloudMap, vUv);
-    float alpha = tex.a * vAlpha;
+    float alpha = tex.a * vAlpha * mix(1.0, 0.48, uNightMix);
     if (alpha < 0.008) discard;
 
-    vec3 col = tex.rgb * vTint;
+    vec3 dayCol = tex.rgb * vTint;
+    vec3 nightCol = dayCol * vec3(0.16, 0.25, 0.42);
+    vec3 col = mix(dayCol, nightCol, uNightMix);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -199,6 +238,8 @@ const PUFF_LOBES: [number, number, number, number, number, "base" | "mid" | "cro
 const RADIAL_SUNRAY_ANGLES = [-0.68, -0.42, -0.18, 0.05, 0.28, 0.52, 0.78];
 
 export function SkyAndCloudsRig() {
+  const nightMode = useWeddingStore((s) => s.nightMode);
+  const nightMixRef = useRef(0);
   const sunHaloPrimaryRef = useRef<THREE.Sprite>(null);
   const sunHaloSecondaryRef = useRef<THREE.Sprite>(null);
   const radialRaysGroupRef = useRef<THREE.Group>(null);
@@ -215,6 +256,7 @@ export function SkyAndCloudsRig() {
         uniforms: {
           uSunDir: { value: SUN_WORLD_DIRECTION.clone() },
           uTime: { value: 0 },
+          uNightMix: { value: 0 },
         },
         vertexShader: SKY_DOME_VERTEX_SHADER,
         fragmentShader: SKY_DOME_FRAGMENT_SHADER,
@@ -291,6 +333,7 @@ export function SkyAndCloudsRig() {
       uniforms: {
         uCloudMap: { value: cumulusCloudMap },
         uTime: { value: 0 },
+        uNightMix: { value: 0 },
       },
       vertexShader: CLOUD_PUFF_VERTEX_SHADER,
       fragmentShader: CLOUD_PUFF_FRAGMENT_SHADER,
@@ -331,24 +374,37 @@ export function SkyAndCloudsRig() {
     };
   }, [skyMat, cloudGeo, cloudMat, radialRayGeo, puffCount, dummyMatrix]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
+    const targetNight = nightMode ? 1 : 0;
+    nightMixRef.current += (targetNight - nightMixRef.current) * Math.min(1, delta * 2.4);
+    if (Math.abs(targetNight - nightMixRef.current) < 0.001) nightMixRef.current = targetNight;
+    const nm = nightMixRef.current;
+    const dayWeight = 1 - nm;
+
     skyMat.uniforms.uTime.value = t;
+    skyMat.uniforms.uNightMix.value = nm;
     cloudMat.uniforms.uTime.value = t;
+    cloudMat.uniforms.uNightMix.value = nm;
 
     if (sunHaloPrimaryRef.current) {
+      sunHaloPrimaryRef.current.visible = dayWeight > 0.01;
       const s = 28 + Math.sin(t * 1.3) * 1.4;
       sunHaloPrimaryRef.current.scale.set(s, s, 1);
+      (sunHaloPrimaryRef.current.material as THREE.SpriteMaterial).opacity = 0.92 * dayWeight;
     }
     if (sunHaloSecondaryRef.current) {
+      sunHaloSecondaryRef.current.visible = dayWeight > 0.01;
       const s2 = 42 + Math.cos(t * 0.9) * 1.8;
       sunHaloSecondaryRef.current.scale.set(s2, s2, 1);
+      (sunHaloSecondaryRef.current.material as THREE.SpriteMaterial).opacity = 0.55 * dayWeight;
     }
     if (radialRaysGroupRef.current) {
+      radialRaysGroupRef.current.visible = dayWeight > 0.01;
       radialRaysGroupRef.current.lookAt(state.camera.position);
       radialRaysGroupRef.current.children.forEach((ray, idx) => {
         const mat = (ray as THREE.Mesh).material as THREE.MeshBasicMaterial;
-        mat.opacity = 0.24 * (0.85 + Math.sin(t * 0.8 + idx * 1.1) * 0.15);
+        mat.opacity = 0.24 * dayWeight * (0.85 + Math.sin(t * 0.8 + idx * 1.1) * 0.15);
       });
     }
   });

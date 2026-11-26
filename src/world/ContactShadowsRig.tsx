@@ -4,6 +4,12 @@ import { useEffect, useMemo, useRef } from "react";
 import { ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
 import { BANQUET_TABLES, LOVE_STORY_MILESTONES } from "@/data/weddingData";
+import {
+  BLOSSOM_TREES,
+  PARTERRE_BEDS,
+  PARTERRE_TURF_Y,
+  isTreeInParterreBed,
+} from "@/world/materials/treePlanterSystem";
 
 interface BlobShadowSpec {
   x: number;
@@ -20,22 +26,6 @@ const NOOP_RAYCAST = () => null;
 const LOWER_PLAZA_Y = -1.76;
 const STAGE_Z = -41.5;
 const STAGE_DECK_Y = 1.36;
-
-const BLOSSOM_TREES: [number, number][] = [
-  [-12.5, 55.5], [12.5, 55.5],
-  [-23.0, 54.0], [23.0, 54.0],
-  [-11.8, 66.0], [11.8, 66.0],
-  [-23.0, 68.0], [23.0, 68.0],
-  [-11.8, 77.0], [11.8, 77.0],
-  [-23.0, 82.0], [23.0, 82.0],
-  [-7.0, 85.0],  [7.0, 85.0],
-];
-
-const PARTERRE_BEDS: [number, number][] = [
-  [-15.5, 57.5], [15.5, 57.5],
-  [-15.5, 69.5], [15.5, 69.5],
-  [-15.5, 81.5], [15.5, 81.5],
-];
 
 const FLORAL_CRYSTAL_PILLARS: [number, number][] = [
   [-10.4, 21.2], [10.4, 21.2],
@@ -124,10 +114,30 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     // Fountain 13m basin base AO
     radials.push({ x: 0, y: gardenFloorY, z: 68.5, sx: 14.8, sz: 14.8, opacityScale: 0.95 });
 
-    // 14 Peach Blossom Tree Trunk & Wide Umbrella Canopy soft ground AO
+    // 14 Peach Blossom Trees: planter-base AO on plaza for 8 standalone planters + elevated turf/soil AO for 6 parterre trees
     BLOSSOM_TREES.forEach(([tx, tz]) => {
-      radials.push({ x: tx, y: gardenFloorY, z: tz, sx: 1.75, sz: 1.75, opacityScale: 1.0 });
-      radials.push({ x: tx, y: gardenFloorY + 0.001, z: tz, sx: 6.4, sz: 6.4, opacityScale: 0.44 });
+      if (isTreeInParterreBed(tx, tz)) {
+        radials.push({
+          x: tx,
+          y: LOWER_PLAZA_Y + PARTERRE_TURF_Y + 0.018,
+          z: tz,
+          sx: 1.75,
+          sz: 1.75,
+          opacityScale: 0.85,
+        });
+        radials.push({
+          x: tx,
+          y: LOWER_PLAZA_Y + PARTERRE_TURF_Y + 0.014,
+          z: tz,
+          sx: 4.8,
+          sz: 4.8,
+          opacityScale: 0.36,
+        });
+      } else {
+        // Grounded AO rim around the 2.68m diameter Carrara marble tree planter plinth
+        radials.push({ x: tx, y: gardenFloorY, z: tz, sx: 3.12, sz: 3.12, opacityScale: 0.92 });
+        radials.push({ x: tx, y: gardenFloorY + 0.001, z: tz, sx: 6.4, sz: 6.4, opacityScale: 0.36 });
+      }
     });
 
     // 6 Parterre garden bed stone borders

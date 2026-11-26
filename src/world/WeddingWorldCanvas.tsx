@@ -34,7 +34,7 @@ export function WeddingWorldCanvas() {
           stencil: false,
           outputColorSpace: THREE.SRGBColorSpace,
           toneMapping: THREE.NeutralToneMapping,
-          toneMappingExposure: 0.98,
+          toneMappingExposure: 1.04,
         }}
       >
         <color attach="background" args={["#6eb6f8"]} />

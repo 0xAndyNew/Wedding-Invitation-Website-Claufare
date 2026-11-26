@@ -29,7 +29,7 @@ export const liveTourState = {
   freeRoamActive: false,
   freeTargetPos: [0, 0.95, 61.5] as [number, number, number],
   freeBaseTheta: Math.PI, // Looking toward -Z
-  freeBasePhi: Math.PI * 0.52,
+  freeBasePhi: Math.PI / 2,
 
   // Smooth object focus state on click
   manualFocusActive: false,
@@ -42,7 +42,7 @@ export function resetCameraLookAngle() {
   liveTourState.targetPitchOffset = 0;
   if (liveTourState.freeRoamActive) {
     liveTourState.freeBaseTheta = Math.PI;
-    liveTourState.freeBasePhi = Math.PI * 0.51;
+    liveTourState.freeBasePhi = Math.PI / 2;
   }
 }
 
@@ -59,6 +59,7 @@ interface WeddingStore {
   tourMode: "playing" | "paused" | "focusing";
   activeStation: StationId;
   wireframeMode: boolean;
+  nightMode: boolean;
   soundEnabled: boolean;
   activeModal: ActiveModalState | null;
   hoveredLabel: string | null;
@@ -79,6 +80,7 @@ interface WeddingStore {
   closeModal: (resumeTour?: boolean) => void;
   setHoveredLabel: (label: string | null) => void;
   toggleWireframeMode: () => void;
+  toggleNightMode: () => void;
   toggleSound: () => void;
   triggerSparkleBurst: () => void;
   setQualityTier: (tier: "high" | "balanced") => void;
@@ -90,6 +92,7 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   tourMode: "paused",
   activeStation: "garden",
   wireframeMode: false,
+  nightMode: false,
   soundEnabled: true,
   activeModal: null,
   hoveredLabel: null,
@@ -187,12 +190,10 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   closeModal: (resumeTour = false) => {
     if (liveTourState.manualFocusActive) {
       const dx = liveTourState.focusLookAt[0] - liveTourState.focusCamPos[0];
-      const dy = liveTourState.focusLookAt[1] - liveTourState.focusCamPos[1];
       const dz = liveTourState.focusLookAt[2] - liveTourState.focusCamPos[2];
-      const r = Math.hypot(dx, dy, dz) || 1;
       liveTourState.freeTargetPos = [...liveTourState.focusCamPos];
       liveTourState.freeBaseTheta = Math.atan2(dx, dz);
-      liveTourState.freeBasePhi = Math.acos(Math.max(-1, Math.min(1, dy / r)));
+      liveTourState.freeBasePhi = Math.PI / 2;
       liveTourState.yawOffset = 0;
       liveTourState.targetYawOffset = 0;
       liveTourState.pitchOffset = 0;
@@ -213,6 +214,8 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   },
 
   toggleWireframeMode: () => set((s) => ({ wireframeMode: !s.wireframeMode })),
+
+  toggleNightMode: () => set((s) => ({ nightMode: !s.nightMode })),
 
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 

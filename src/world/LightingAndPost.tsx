@@ -9,44 +9,65 @@ import { getWeddingHDRITexture } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 import { SUN_WORLD_DIRECTION, SkyAndCloudsRig } from "@/world/SkyAndCloudsRig";
 
-// Soft Shimmering Starlight Halos on all 10 Ballroom Chandeliers + 4 Stage Chandeliers + Crown
+// Soft Shimmering Warm Champagne Halos on all 14 Ballroom Chandeliers + 4 Stage Chandeliers + Crown
 const HALO_POSITIONS: [number, number, number, number, string][] = [
-  [0, 9.7, 25.5, 2.3, "#fff6db"],
-  [-13.6, 9.5, 16.5, 2.0, "#e0f2fe"],
-  [13.6, 9.5, 16.5, 2.0, "#e0f2fe"],
-  [0, 9.7, 7.0, 2.3, "#fff6db"],
-  [-13.6, 9.5, -2.5, 2.0, "#e0f2fe"],
-  [13.6, 9.5, -2.5, 2.0, "#e0f2fe"],
-  [0, 9.7, -13.5, 2.3, "#fff6db"],
-  [-13.6, 9.5, -21.5, 2.0, "#e0f2fe"],
-  [13.6, 9.5, -21.5, 2.0, "#e0f2fe"],
-  [0, 9.7, -26.5, 2.3, "#fff6db"],
-  [-15.0, 9.4, -41.1, 2.4, "#fff6db"],
-  [-6.8, 9.4, -41.1, 2.4, "#e0f2fe"],
-  [6.8, 9.4, -41.1, 2.4, "#e0f2fe"],
-  [15.0, 9.4, -41.1, 2.4, "#fff6db"],
-  [0, 10.6, -42.9, 2.5, "#e0f2fe"],
+  [0, 10.6, 28.6, 2.5, "#ffe8ad"],
+  [-17.8, 10.5, 28.6, 2.2, "#ffefc4"],
+  [17.8, 10.5, 28.6, 2.2, "#ffefc4"],
+  [0, 10.6, 15.0, 2.5, "#ffe8ad"],
+  [-17.8, 10.5, 15.0, 2.2, "#ffefc4"],
+  [17.8, 10.5, 15.0, 2.2, "#ffefc4"],
+  [-17.8, 10.5, 1.4, 2.2, "#ffefc4"],
+  [17.8, 10.5, 1.4, 2.2, "#ffefc4"],
+  [0, 10.6, -12.2, 2.5, "#ffe8ad"],
+  [-17.8, 10.5, -12.2, 2.2, "#ffefc4"],
+  [17.8, 10.5, -12.2, 2.2, "#ffefc4"],
+  [0, 10.6, -25.8, 2.5, "#ffe8ad"],
+  [-17.8, 10.5, -25.8, 2.2, "#ffefc4"],
+  [17.8, 10.5, -25.8, 2.2, "#ffefc4"],
+  [-15.0, 10.1, -41.1, 2.5, "#ffe8ad"],
+  [-6.8, 10.1, -41.1, 2.5, "#ffefc4"],
+  [6.8, 10.1, -41.1, 2.5, "#ffefc4"],
+  [15.0, 10.1, -41.1, 2.5, "#ffe8ad"],
+  [0, 10.6, -42.9, 2.5, "#ffe8ad"],
 ];
 
-// Physically-attenuated warm champagne interior lights positioned in clear mid-air volume (y = 6.2m)
-// so indoor tables, goblets, silver, florals, and stage match outdoor exposure naturally without flat emissives.
+// Physically-attenuated warm champagne interior lights balanced with bright natural arched-window daylight
 const INTERIOR_CHANDELIER_LIGHTS: { pos: [number, number, number]; intensity: number; distance: number; color: string }[] = [
-  { pos: [0, 6.2, 25.0], intensity: 40, distance: 36, color: "#ffffff" },
-  { pos: [0, 6.2, 7.5], intensity: 40, distance: 36, color: "#ffffff" },
-  { pos: [0, 6.2, -10.5], intensity: 40, distance: 36, color: "#ffffff" },
-  { pos: [0, 6.2, -26.5], intensity: 38, distance: 34, color: "#f5faff" },
-  { pos: [0, 6.8, -37.2], intensity: 52, distance: 36, color: "#ffffff" },
-  { pos: [-14.5, 6.5, -38.5], intensity: 28, distance: 26, color: "#eef7ff" },
-  { pos: [14.5, 6.5, -38.5], intensity: 28, distance: 26, color: "#eef7ff" },
+  { pos: [0, 7.2, 27.0], intensity: 56, distance: 40, color: "#ffebd0" },
+  { pos: [0, 7.2, 11.0], intensity: 56, distance: 40, color: "#ffebd0" },
+  { pos: [0, 7.2, -9.5], intensity: 56, distance: 40, color: "#ffebd0" },
+  { pos: [0, 7.2, -26.0], intensity: 52, distance: 38, color: "#fff0d6" },
+  { pos: [0, 7.5, -37.2], intensity: 64, distance: 38, color: "#fff2db" },
+  { pos: [-16.5, 6.8, 8.0], intensity: 36, distance: 32, color: "#fff6e5" },
+  { pos: [16.5, 6.8, 8.0], intensity: 36, distance: 32, color: "#fff6e5" },
+  { pos: [-15.5, 6.8, -36.5], intensity: 34, distance: 30, color: "#fff0d6" },
+  { pos: [15.5, 6.8, -36.5], intensity: 34, distance: 30, color: "#fff0d6" },
 ];
 
 const NOOP_RAYCAST = () => null;
+const DAY_BG_COL = new THREE.Color("#6eb6f8");
+const NIGHT_BG_COL = new THREE.Color("#081326");
+const DAY_FOG_COL = new THREE.Color("#c7e5ff");
+const NIGHT_FOG_COL = new THREE.Color("#0d1c38");
+const DAY_SUN_COL = new THREE.Color("#fff2d9");
+const NIGHT_MOON_COL = new THREE.Color("#96beff");
+const DAY_AMB_COL = new THREE.Color("#fff8ee");
+const NIGHT_AMB_COL = new THREE.Color("#213861");
+const DAY_HEMI_SKY = new THREE.Color("#fff7e8");
+const NIGHT_HEMI_SKY = new THREE.Color("#294775");
+const DAY_HEMI_GND = new THREE.Color("#dfd2bc");
+const NIGHT_HEMI_GND = new THREE.Color("#142138");
 
 export function LightingAndPost() {
   const scene = useThree((s) => s.scene);
 
   const halosGroupRef = useRef<THREE.Group>(null);
   const sunLightRef = useRef<THREE.DirectionalLight>(null);
+  const ambientLightRef = useRef<THREE.AmbientLight>(null);
+  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
+  const counterLightRef = useRef<THREE.DirectionalLight>(null);
+  const nightMixRef = useRef(0);
   const sunTargetObj = useMemo(() => {
     const obj = new THREE.Object3D();
     obj.position.set(0, 1.2, 28);
@@ -56,6 +77,7 @@ export function LightingAndPost() {
 
   const hasEntered = useWeddingStore((s) => s.hasEntered);
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
+  const nightMode = useWeddingStore((s) => s.nightMode);
 
   const shadowRes = useMemo(
     () => (typeof window !== "undefined" && window.innerWidth < 768 ? 2048 : 4096),
@@ -70,7 +92,7 @@ export function LightingAndPost() {
     const prevEnv = scene.environment;
     const prevIntensity = scene.environmentIntensity;
     scene.environment = hdriEnvTexture;
-    scene.environmentIntensity = 0.58;
+    scene.environmentIntensity = 0.68;
 
     return () => {
       scene.environment = prevEnv;
@@ -116,12 +138,46 @@ export function LightingAndPost() {
     };
   }, [wireframeMode, hasEntered]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     // Freeze static architectural shadow map after initial settle -> 0ms per-frame shadow GPU cost
     if (sunLightRef.current && shadowBakedFramesRef.current < 24) {
       shadowBakedFramesRef.current += 1;
       if (shadowBakedFramesRef.current === 24) {
         sunLightRef.current.shadow.autoUpdate = false;
+      }
+    }
+
+    // Smooth Day <-> Night lighting & atmospheric transition
+    const targetNight = nightMode ? 1 : 0;
+    const prevNm = nightMixRef.current;
+    if (Math.abs(targetNight - prevNm) > 0.0005) {
+      nightMixRef.current += (targetNight - prevNm) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - nightMixRef.current) < 0.001) {
+        nightMixRef.current = targetNight;
+      }
+      const nm = nightMixRef.current;
+      scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 0.22, nm);
+      if (scene.background instanceof THREE.Color) {
+        scene.background.copy(DAY_BG_COL).lerp(NIGHT_BG_COL, nm);
+      }
+      if (scene.fog instanceof THREE.Fog) {
+        scene.fog.color.copy(DAY_FOG_COL).lerp(NIGHT_FOG_COL, nm);
+      }
+      if (sunLightRef.current) {
+        sunLightRef.current.intensity = THREE.MathUtils.lerp(2.38, 0.58, nm);
+        sunLightRef.current.color.copy(DAY_SUN_COL).lerp(NIGHT_MOON_COL, nm);
+      }
+      if (ambientLightRef.current) {
+        ambientLightRef.current.intensity = THREE.MathUtils.lerp(0.22, 0.16, nm);
+        ambientLightRef.current.color.copy(DAY_AMB_COL).lerp(NIGHT_AMB_COL, nm);
+      }
+      if (hemiLightRef.current) {
+        hemiLightRef.current.intensity = THREE.MathUtils.lerp(0.5, 0.3, nm);
+        hemiLightRef.current.color.copy(DAY_HEMI_SKY).lerp(NIGHT_HEMI_SKY, nm);
+        hemiLightRef.current.groundColor.copy(DAY_HEMI_GND).lerp(NIGHT_HEMI_GND, nm);
+      }
+      if (counterLightRef.current) {
+        counterLightRef.current.intensity = THREE.MathUtils.lerp(0.26, 0.14, nm);
       }
     }
 
@@ -143,9 +199,9 @@ export function LightingAndPost() {
       {/* Grounded Contact Shadows & Architectural Crevice AO across all 135m */}
       <ContactShadowsRig wireframe={wireframeMode} />
 
-      {/* Low flat ambient + natural sky-to-limestone hemisphere bounce for deep architectural contrast */}
-      <ambientLight intensity={0.11} color="#eef5fc" />
-      <hemisphereLight args={["#85c2fa", "#dbd0bf", 0.34]} />
+      {/* Warm sunlit ivory ambient + cream marble hemisphere bounce */}
+      <ambientLight ref={ambientLightRef} intensity={0.22} color="#fff8ee" />
+      <hemisphereLight ref={hemiLightRef} args={["#fff7e8", "#dfd2bc", 0.5]} />
 
       {/* Raking Golden Morning Sunlight casting crisp 4K shadows across Garden Trees, Flowers & Palace */}
       <primitive object={sunTargetObj} />
@@ -164,7 +220,7 @@ export function LightingAndPost() {
       />
 
       {/* Cool Azure Sky Counter-Fill into Sun Shadows */}
-      <directionalLight position={[-34, 28, 48]} intensity={0.26} color="#cae4ff" />
+      <directionalLight ref={counterLightRef} position={[-34, 28, 48]} intensity={0.26} color="#cae4ff" />
 
       {/* Physically-Attenuated Warm Champagne Interior Ballroom & Stage Illumination */}
       {INTERIOR_CHANDELIER_LIGHTS.map((light, idx) => (

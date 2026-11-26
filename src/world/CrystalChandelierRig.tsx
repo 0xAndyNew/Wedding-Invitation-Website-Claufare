@@ -7,11 +7,11 @@ import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddin
 
 const NOOP_RAYCAST = () => null;
 
-/** Crown height of the barrel-vault ceiling at x = 0 (see HallArchitecture VAULT_RISE). */
-const VAULT_CROWN_Y = 14.8;
-/** World x, z of the grand amethyst chandelier at the center of the hall ceiling. */
+/** Height of the recessed neoclassical coffer panel ceiling (matches HallArchitecture CEILING_PANEL_Y). */
+const VAULT_CROWN_Y = 13.84;
+/** World x, z of the grand champagne crystal chandelier anchored to the central coffer medallion. */
 const GRAND_X = 0;
-const GRAND_Z = -3.0;
+const GRAND_Z = 1.4;
 
 function hash01(i: number, salt: number): number {
   const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
@@ -148,13 +148,13 @@ const SMALL_RINGS = [
   { n: 8, r: 0.42, y: -0.88 },
 ];
 
-// Tier layout of the grand amethyst chandelier (local to a group hung from the vault crown)
+// Tier layout of the grand champagne crystal chandelier (local to a group hung from the central coffer rose)
 const GRAND_TIERS = [
-  { r: 3.2, y: -2.7, arms: 10, bulbs: 12 },
-  { r: 2.6, y: -3.4, arms: 8, bulbs: 10 },
-  { r: 1.95, y: -4.05, arms: 8, bulbs: 0 },
-  { r: 1.3, y: -4.65, arms: 6, bulbs: 0 },
-  { r: 0.7, y: -5.2, arms: 5, bulbs: 0 },
+  { r: 3.1, y: -2.05, arms: 10, bulbs: 14 },
+  { r: 2.5, y: -2.72, arms: 8, bulbs: 12 },
+  { r: 1.88, y: -3.34, arms: 8, bulbs: 8 },
+  { r: 1.25, y: -3.9, arms: 6, bulbs: 0 },
+  { r: 0.68, y: -4.42, arms: 5, bulbs: 0 },
 ];
 
 function GrandCrystalChandelier({
@@ -231,14 +231,14 @@ function GrandCrystalChandelier({
     });
 
     // Large terminal teardrop + 5 long pendants beneath the lowest tier
-    dropList.push({ x: 0, y: -5.62, z: 0, len: 0.95, w: 4.6, rotY: 0.4 });
-    pts.push(0, -5.62 - 0.95, 0);
+    dropList.push({ x: 0, y: -4.84, z: 0, len: 0.92, w: 4.4, rotY: 0.4 });
+    pts.push(0, -4.84 - 0.92, 0);
     for (let k = 0; k < 5; k++) {
       const a = (k * Math.PI * 2) / 5 + 0.3;
-      const x = Math.cos(a) * 0.5;
-      const z = Math.sin(a) * 0.5;
-      dropList.push({ x, y: -5.6, z, len: 0.7, w: 2.4, rotY: a });
-      pts.push(x, -5.6 - 0.7, z);
+      const x = Math.cos(a) * 0.48;
+      const z = Math.sin(a) * 0.48;
+      dropList.push({ x, y: -4.82, z, len: 0.68, w: 2.3, rotY: a });
+      pts.push(x, -4.82 - 0.68, z);
     }
 
     // Extra glints scattered through the tiers
@@ -300,37 +300,37 @@ function GrandCrystalChandelier({
       </mesh>
 
       {/* Central gold column with knops */}
-      <mesh position={[0, -3.5, 0]} raycast={NOOP_RAYCAST}>
-        <cylinderGeometry args={[0.13, 0.13, 3.4, 16]} />
+      <mesh position={[0, -2.85, 0]} raycast={NOOP_RAYCAST}>
+        <cylinderGeometry args={[0.13, 0.13, 3.2, 16]} />
         <meshStandardMaterial {...goldProps} wireframe={wireframe} />
       </mesh>
-      {[-2.2, -3.2, -4.2].map((ky) => (
+      {[-1.65, -2.6, -3.55].map((ky) => (
         <mesh key={ky} position={[0, ky, 0]} raycast={NOOP_RAYCAST}>
           <sphereGeometry args={[0.24, 16, 12]} />
           <meshStandardMaterial {...goldProps} wireframe={wireframe} />
         </mesh>
       ))}
 
-      {/* 5 amethyst crystal tiers with gold rim rings */}
+      {/* 5 warm champagne crystal tiers with gold rim rings */}
       {GRAND_TIERS.map((t, i) => (
         <group key={i}>
           <mesh position={[0, t.y + 0.03, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
-            <torusGeometry args={[t.r, 0.045, 10, 72]} />
+            <torusGeometry args={[t.r, 0.048, 10, 72]} />
             <meshStandardMaterial {...goldProps} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, t.y - 0.22, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[t.r, t.r * 0.86, 0.5, 56, 1, true]} />
             <meshPhysicalMaterial
-              color="#ffffff"
-              emissive="#eaf3ff"
-              emissiveIntensity={0.12}
+              color="#fffaf0"
+              emissive="#ffe2a3"
+              emissiveIntensity={0.34}
               roughness={0.04}
               metalness={0.0}
-              ior={1.52}
+              ior={1.56}
               clearcoat={1}
               envMapIntensity={2.2}
               transparent
-              opacity={0.3}
+              opacity={0.42}
               side={THREE.DoubleSide}
               depthWrite={false}
               wireframe={wireframe}
@@ -349,7 +349,7 @@ function GrandCrystalChandelier({
         <meshStandardMaterial {...goldProps} wireframe={wireframe} />
       </instancedMesh>
 
-      {/* Glowing white-violet candle bulbs on the two upper tiers */}
+      {/* Glowing warm golden candle bulbs on the upper tiers */}
       <instancedMesh
         ref={bulbRef}
         args={[bulbGeo, undefined, bulbs.length]}
@@ -357,43 +357,44 @@ function GrandCrystalChandelier({
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
-          color="#ffffff"
-          emissive="#f4f8ff"
-          emissiveIntensity={1.6}
-          roughness={0.2}
+          color="#fff9e8"
+          emissive="#ffda82"
+          emissiveIntensity={2.1}
+          roughness={0.18}
+          toneMapped={false}
           wireframe={wireframe}
         />
       </instancedMesh>
 
-      {/* Faceted amethyst crystal drops */}
+      {/* Faceted warm champagne crystal drops */}
       <CrystalDrops geometry={dropGeo} drops={drops}>
         <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#dcecff"
-          emissiveIntensity={0.2}
+          color="#fffbf2"
+          emissive="#ffe2a6"
+          emissiveIntensity={0.32}
           roughness={0.03}
           metalness={0.0}
           ior={1.65}
           clearcoat={1}
           envMapIntensity={2.6}
           transparent
-          opacity={0.72}
+          opacity={0.78}
           flatShading
           depthWrite={false}
           wireframe={wireframe}
         />
       </CrystalDrops>
 
-      {/* Twinkling glints, soft violet glow & violet light cast onto the white vault */}
+      {/* Twinkling warm gold glints, soft champagne glow & warm light cast down the center aisle */}
       {!wireframe && (
         <>
-          <TwinkleLayers positions={sparkles} size={0.42} color="#ffffff" map={sparkleGlowMap} baseOpacity={0.95} />
-          <sprite position={[0, -3.9, 0]} scale={[8.5, 8.5, 1]} raycast={NOOP_RAYCAST}>
+          <TwinkleLayers positions={sparkles} size={0.4} color="#fff3cc" map={sparkleGlowMap} baseOpacity={0.95} />
+          <sprite position={[0, -3.2, 0]} scale={[9.0, 9.0, 1]} raycast={NOOP_RAYCAST}>
             <spriteMaterial
               map={sparkleGlowMap}
-              color="#eaf3ff"
+              color="#ffe6a8"
               transparent
-              opacity={0.2}
+              opacity={0.28}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               toneMapped={false}
@@ -401,7 +402,7 @@ function GrandCrystalChandelier({
           </sprite>
         </>
       )}
-      <pointLight position={[0, -3.9, 0]} color="#f4f8ff" intensity={50} distance={28} decay={2} />
+      <pointLight position={[0, -3.3, 0]} color="#ffe5b2" intensity={68} distance={34} decay={2} />
     </group>
   );
 }
@@ -455,16 +456,16 @@ export function CrystalChandelierRig({
     <group>
       <CrystalDrops geometry={dropGeo} drops={smallDrops}>
         <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#e8f2ff"
-          emissiveIntensity={0.28}
+          color="#fffaf0"
+          emissive="#ffe2a3"
+          emissiveIntensity={0.38}
           roughness={0.02}
           metalness={0.0}
-          ior={1.6}
+          ior={1.62}
           clearcoat={1}
           envMapIntensity={2.4}
           transparent
-          opacity={0.84}
+          opacity={0.86}
           flatShading
           depthWrite={false}
           wireframe={wireframe}
@@ -474,10 +475,10 @@ export function CrystalChandelierRig({
       {!wireframe && (
         <TwinkleLayers
           positions={smallSparkles}
-          size={0.26}
-          color="#ffffff"
+          size={0.28}
+          color="#fff3cc"
           map={sparkleGlowMap}
-          baseOpacity={0.9}
+          baseOpacity={0.92}
         />
       )}
 

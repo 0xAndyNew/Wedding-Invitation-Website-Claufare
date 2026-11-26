@@ -20,14 +20,15 @@ export function getWeddingHDRITexture(sunWorldDir: THREE.Vector3): THREE.DataTex
   const sun = sunWorldDir.clone().normalize();
   const dir = new THREE.Vector3();
 
-  // Warm chandelier & skylight reflection lobes in upper-mid hemisphere so indoor gold/silver/glass sparkle
+  // Rich warm champagne chandelier & skylight reflection lobes so indoor gold/crystal/marble gleam
   const warmAccents: [number, number, number, number][] = [
-    [0.0, 0.78, 0.62, 1.35],
-    [-0.55, 0.65, 0.52, 1.1],
-    [0.55, 0.65, 0.52, 1.1],
-    [0.0, 0.72, -0.69, 1.3],
-    [-0.62, 0.6, -0.5, 1.05],
-    [0.62, 0.6, -0.5, 1.05],
+    [0.0, 0.78, 0.62, 1.85],
+    [-0.55, 0.65, 0.52, 1.5],
+    [0.55, 0.65, 0.52, 1.5],
+    [0.0, 0.72, -0.69, 1.8],
+    [-0.62, 0.6, -0.5, 1.45],
+    [0.62, 0.6, -0.5, 1.45],
+    [0.0, 0.96, 0.0, 1.35],
   ];
 
   const toHalf = THREE.DataUtils.toHalfFloat;
@@ -82,26 +83,26 @@ export function getWeddingHDRITexture(sunWorldDir: THREE.Vector3): THREE.DataTex
         g += (glowWide * 0.92 + glowMid * 0.9 + sunCore * 0.94);
         b += (glowWide * 0.74 + glowMid * 0.72 + sunCore * 0.82);
 
-        // Subtle warm architectural chandelier specular lobes
+        // Warm architectural champagne chandelier specular lobes
         for (let k = 0; k < warmAccents.length; k++) {
           const [ax, ay, az, strength] = warmAccents[k];
           const len = Math.hypot(ax, ay, az) || 1;
           const d = Math.max(0, (dir.x * ax + dir.y * ay + dir.z * az) / len);
-          if (d > 0.88) {
-            const spec = Math.pow((d - 0.88) / 0.12, 4) * strength;
-            r += spec * 1.0;
-            g += spec * 0.86;
-            b += spec * 0.62;
+          if (d > 0.85) {
+            const spec = Math.pow((d - 0.85) / 0.15, 3.6) * strength;
+            r += spec * 1.05;
+            g += spec * 0.88;
+            b += spec * 0.58;
           }
         }
       } else {
-        // Below horizon: Warm Calacatta marble & French limestone bounce so undersides have rich warm fill
+        // Below horizon: Warm ivory Calacatta marble & French limestone bounce so undersides stay warm
         const down = Math.min(1, -dir.y * 2.8);
         const sDown = down * down * (3 - 2 * down);
-        // Horizon bounce [0.62, 0.72, 0.84] -> Warm marble/stone floor bounce [0.34, 0.33, 0.32]
-        r = 0.62 + (0.34 - 0.62) * sDown;
-        g = 0.72 + (0.33 - 0.72) * sDown;
-        b = 0.84 + (0.32 - 0.84) * sDown;
+        // Horizon bounce [0.74, 0.70, 0.64] -> Warm marble/stone floor bounce [0.44, 0.40, 0.34]
+        r = 0.74 + (0.44 - 0.74) * sDown;
+        g = 0.70 + (0.40 - 0.70) * sDown;
+        b = 0.64 + (0.34 - 0.64) * sDown;
       }
 
       const idx = (y * width + x) * 4;
@@ -286,5 +287,154 @@ export function applyOrganicTranslucency(
         totalDiffuse += sssLight;
         `,
       );
+  };
+}
+
+export interface BotanicalWindAndSSSOptions {
+  sunWorldDir: THREE.Vector3;
+  timeUniform: { value: number };
+  /** Shared bough sway amplitude (must match identically between Wood, Canopy, and Leaves so flowers/leaves stay glued to branches!) */
+  boughSwayAmp?: number;
+  /** Mid-tier cluster breeze wave amplitude (0 for Wood, small for Canopy/Leaves) */
+  clusterFlutterAmp?: number;
+  /** High-frequency individual petal/leaf tip tremor weighted by uv.y (0 for Wood) */
+  tipFlutterAmp?: number;
+  /** Enable thin-petal / leaf translucent subsurface scattering (false for opaque bark Wood) */
+  enableSSS?: boolean;
+  wrapAmount?: number;
+  translucencyStrength?: number;
+  tintColor?: THREE.ColorRepresentation;
+  innerOcclusionStrength?: number;
+  cacheKeySuffix: string;
+}
+
+/**
+ * Injects synchronized 3-tier GPU environmental wind animation + physically-inspired
+ * translucent petal/leaf subsurface scattering into MeshStandardMaterial.
+ * Because Wood, Canopy (3D sculpted blossoms), and Leaves share the EXACT same Tier-1
+ * trunk/bough sway displacement function driven by the shared `timeUniform`, flower
+ * clusters and leaves remain 100% anchored to swaying branches with zero detachment.
+ */
+export function applyBotanicalWindAndSSS(
+  material: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial,
+  options: BotanicalWindAndSSSOptions,
+): void {
+  const {
+    sunWorldDir,
+    timeUniform,
+    boughSwayAmp = 0.055,
+    clusterFlutterAmp = 0.0,
+    tipFlutterAmp = 0.0,
+    enableSSS = false,
+    wrapAmount = 0.62,
+    translucencyStrength = 0.52,
+    tintColor = "#ffebf4",
+    innerOcclusionStrength = 0.14,
+    cacheKeySuffix,
+  } = options;
+
+  const tint = new THREE.Color(tintColor);
+  const sunVec = sunWorldDir.clone().normalize();
+
+  material.customProgramCacheKey = () => `wedding-botanical-wind-sss-${cacheKeySuffix}`;
+
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = timeUniform;
+    shader.uniforms.uBoughSwayAmp = { value: boughSwayAmp };
+    shader.uniforms.uClusterFlutterAmp = { value: clusterFlutterAmp };
+    shader.uniforms.uTipFlutterAmp = { value: tipFlutterAmp };
+    shader.uniforms.uSunWorldDir = { value: sunVec };
+    shader.uniforms.uSssWrap = { value: wrapAmount };
+    shader.uniforms.uSssStrength = { value: enableSSS ? translucencyStrength : 0.0 };
+    shader.uniforms.uSssTint = { value: tint };
+    shader.uniforms.uInnerAoStrength = { value: enableSSS ? innerOcclusionStrength : 0.0 };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        uniform float uWindTime;
+        uniform float uBoughSwayAmp;
+        uniform float uClusterFlutterAmp;
+        uniform float uTipFlutterAmp;
+        uniform vec3 uSunWorldDir;
+        varying vec3 vSunViewDir;
+        varying float vOrganicRadial;
+        `,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        /* glsl */ `
+        #include <begin_vertex>
+        // Compute per-instance world anchor phase so neighboring trees sway asynchronously in the breeze
+        vec3 instOriginW = vec3( 0.0 );
+        #ifdef USE_INSTANCING
+          instOriginW = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+        #endif
+        float treePhase = instOriginW.x * 0.23 + instOriginW.z * 0.19;
+
+        // Tier 1: Shared trunk & bough sway (strictly 0.0 at roots/lower trunk y < 1.25m, smooth cubic ramp upward/outward)
+        float hFactor = smoothstep( 1.25, 5.4, position.y );
+        float rFactor = smoothstep( 0.35, 3.6, length( position.xz ) );
+        float boughWeight = hFactor * ( 0.42 + 0.58 * rFactor );
+        float gust = sin( uWindTime * 0.85 + treePhase ) * 0.65 + sin( uWindTime * 1.48 + treePhase * 1.7 + 1.1 ) * 0.35;
+        vec3 sharedBoughOffset = vec3(
+          gust * uBoughSwayAmp * boughWeight,
+          -abs( gust ) * uBoughSwayAmp * 0.16 * boughWeight,
+          cos( uWindTime * 0.72 + treePhase * 1.3 ) * uBoughSwayAmp * 0.58 * boughWeight
+        );
+        transformed += sharedBoughOffset;
+
+        // Tier 2: Branch-cluster organic breeze wave (spatial phase across canopy)
+        if ( uClusterFlutterAmp > 0.0 ) {
+          float clPhase = position.x * 1.65 + position.z * 1.42 + position.y * 0.85 + treePhase * 2.1;
+          float clWave = sin( uWindTime * 2.15 + clPhase ) * 0.6 + cos( uWindTime * 3.1 - clPhase * 0.8 ) * 0.4;
+          transformed += vec3( clWave * 0.85, clWave * 0.42, sin( uWindTime * 1.85 + clPhase ) * 0.7 ) * uClusterFlutterAmp * boughWeight;
+        }
+
+        // Tier 3: Delicate individual petal & leaf tip micro-tremor weighted by uv.y (0 at base stem -> 1 at petal/leaf tip)
+        if ( uTipFlutterAmp > 0.0 ) {
+          float tipWeight = smoothstep( 0.12, 0.92, uv.y );
+          float microPhase = position.x * 9.5 + position.y * 7.2 + position.z * 8.8 + treePhase * 3.0;
+          float tremor = sin( uWindTime * 4.4 + microPhase ) * 0.65 + sin( uWindTime * 6.8 + microPhase * 1.4 ) * 0.35;
+          transformed += normal * ( tremor * uTipFlutterAmp * tipWeight * ( 0.45 + 0.55 * hFactor ) );
+        }
+
+        vSunViewDir = normalize( ( viewMatrix * vec4( uSunWorldDir, 0.0 ) ).xyz );
+        vOrganicRadial = clamp( length( position - vec3( 0.0, 3.55, 0.0 ) ) * 0.42, 0.0, 1.25 );
+        `,
+      );
+
+    if (enableSSS) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          /* glsl */ `
+          #include <common>
+          uniform float uSssWrap;
+          uniform float uSssStrength;
+          uniform vec3 uSssTint;
+          uniform float uInnerAoStrength;
+          varying vec3 vSunViewDir;
+          varying float vOrganicRadial;
+          `,
+        )
+        .replace(
+          "vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;",
+          /* glsl */ `
+          float organicClusterAo = mix( 1.0 - uInnerAoStrength, 1.0, smoothstep( 0.2, 0.95, vOrganicRadial ) );
+          vec3 totalDiffuse = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * organicClusterAo;
+
+          // Translucent thin-petal / spring-leaf subsurface scattering & backlit sun glow
+          vec3 sssSunDir = normalize( vSunViewDir );
+          float wrapNdotL = clamp( ( dot( geometryNormal, sssSunDir ) + uSssWrap ) / ( 1.0 + uSssWrap ), 0.0, 1.0 );
+          float backTrans = pow( clamp( dot( -geometryViewDir, sssSunDir ), 0.0, 1.0 ), 2.2 );
+          float grazingRim = pow( 1.0 - clamp( abs( dot( geometryNormal, geometryViewDir ) ), 0.0, 1.0 ), 2.0 );
+          vec3 sssLight = diffuseColor.rgb * uSssTint * ( backTrans * 0.6 + wrapNdotL * 0.25 + grazingRim * 0.18 ) * uSssStrength;
+          totalDiffuse += sssLight;
+          `,
+        );
+    }
   };
 }

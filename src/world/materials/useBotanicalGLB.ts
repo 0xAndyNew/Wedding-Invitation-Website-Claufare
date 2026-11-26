@@ -4,11 +4,11 @@ import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
-const TREE_A_GLB = "/models/blossom-tree-a.glb?v=4";
-const TREE_B_GLB = "/models/blossom-tree-b.glb?v=4";
-const CLUMP_A_GLB = "/models/floral-clump-a.glb?v=3";
-const CLUMP_B_GLB = "/models/floral-clump-b.glb?v=3";
-const CEILING_CLOUD_GLB = "/models/ceiling-floral-cloud.glb?v=3";
+const TREE_A_GLB = "/models/blossom-tree-a.glb?v=11";
+const TREE_B_GLB = "/models/blossom-tree-b.glb?v=11";
+const CLUMP_A_GLB = "/models/floral-clump-a.glb?v=9";
+const CLUMP_B_GLB = "/models/floral-clump-b.glb?v=9";
+const CEILING_CLOUD_GLB = "/models/ceiling-floral-cloud.glb?v=9";
 
 export interface ExtractedGLBMesh {
   geometry: THREE.BufferGeometry;
@@ -17,16 +17,24 @@ export interface ExtractedGLBMesh {
 
 export interface TreeGLBAsset {
   wood: ExtractedGLBMesh;
+  cloud: ExtractedGLBMesh;
   canopy: ExtractedGLBMesh;
+  leaves: ExtractedGLBMesh;
+  woodLod1: ExtractedGLBMesh;
+  cloudLod1: ExtractedGLBMesh;
+  canopyLod1: ExtractedGLBMesh;
+  leavesLod1: ExtractedGLBMesh;
 }
 
 export interface FloralClumpGLBAsset {
   stems: ExtractedGLBMesh;
-  floral: ExtractedGLBMesh;
+  roses: ExtractedGLBMesh;
+  leaves: ExtractedGLBMesh;
 }
 
 export interface CeilingCloudGLBAsset {
-  body: ExtractedGLBMesh;
+  roses: ExtractedGLBMesh;
+  leaves: ExtractedGLBMesh;
   garlands: ExtractedGLBMesh;
 }
 
@@ -60,8 +68,8 @@ function extractNamedMesh(root: THREE.Object3D, meshName: string): ExtractedGLBM
 }
 
 /**
- * Loads the two distinct 3D Sakura/Crabapple Blossom Tree `.glb` models (with embedded
- * Poly Haven CC0 `sakura_bark` PBR maps & macro cherry blossom / serrated leaf / hydrangea PBR atlas).
+ * Loads the two distinct ultra-realistic 3D Cherry/Peach Blossom Tree `.glb` models
+ * (1K `sakura_bark` PBR + sculpted individual 3D 5-petal/double blossoms & stamens + 3D spring leaves, LOD0 & LOD1).
  */
 export function useBotanicalTreeGLBs(): {
   treeA: TreeGLBAsset;
@@ -74,11 +82,23 @@ export function useBotanicalTreeGLBs(): {
     () => ({
       treeA: {
         wood: extractNamedMesh(gltfA.scene, "Wood"),
+        cloud: extractNamedMesh(gltfA.scene, "Cloud"),
         canopy: extractNamedMesh(gltfA.scene, "Canopy"),
+        leaves: extractNamedMesh(gltfA.scene, "Leaves"),
+        woodLod1: extractNamedMesh(gltfA.scene, "WoodLOD1"),
+        cloudLod1: extractNamedMesh(gltfA.scene, "CloudLOD1"),
+        canopyLod1: extractNamedMesh(gltfA.scene, "CanopyLOD1"),
+        leavesLod1: extractNamedMesh(gltfA.scene, "LeavesLOD1"),
       },
       treeB: {
         wood: extractNamedMesh(gltfB.scene, "Wood"),
+        cloud: extractNamedMesh(gltfB.scene, "Cloud"),
         canopy: extractNamedMesh(gltfB.scene, "Canopy"),
+        leaves: extractNamedMesh(gltfB.scene, "Leaves"),
+        woodLod1: extractNamedMesh(gltfB.scene, "WoodLOD1"),
+        cloudLod1: extractNamedMesh(gltfB.scene, "CloudLOD1"),
+        canopyLod1: extractNamedMesh(gltfB.scene, "CanopyLOD1"),
+        leavesLod1: extractNamedMesh(gltfB.scene, "LeavesLOD1"),
       },
     }),
     [gltfA.scene, gltfB.scene],
@@ -102,14 +122,17 @@ export function useBotanicalFloralGLBs(): {
     () => ({
       clumpA: {
         stems: extractNamedMesh(gltfClumpA.scene, "Stems"),
-        floral: extractNamedMesh(gltfClumpA.scene, "Floral"),
+        roses: extractNamedMesh(gltfClumpA.scene, "Roses"),
+        leaves: extractNamedMesh(gltfClumpA.scene, "Leaves"),
       },
       clumpB: {
         stems: extractNamedMesh(gltfClumpB.scene, "Stems"),
-        floral: extractNamedMesh(gltfClumpB.scene, "Floral"),
+        roses: extractNamedMesh(gltfClumpB.scene, "Roses"),
+        leaves: extractNamedMesh(gltfClumpB.scene, "Leaves"),
       },
       ceilingCloud: {
-        body: extractNamedMesh(gltfCloud.scene, "CloudBody"),
+        roses: extractNamedMesh(gltfCloud.scene, "CloudRoses"),
+        leaves: extractNamedMesh(gltfCloud.scene, "CloudLeaves"),
         garlands: extractNamedMesh(gltfCloud.scene, "CloudGarlands"),
       },
     }),

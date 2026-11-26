@@ -39,6 +39,10 @@ export interface WeddingProceduralTextures {
   treeBarkAoMap: THREE.CanvasTexture;
   metalRoughnessMap: THREE.CanvasTexture;
   metalNormalMap: THREE.CanvasTexture;
+  cofferCeilingPanelMap: THREE.CanvasTexture;
+  cofferCeilingNormalMap: THREE.CanvasTexture;
+  neoclassicalWallPanelMap: THREE.CanvasTexture;
+  neoclassicalWallNormalMap: THREE.CanvasTexture;
   galleryAlphaLeftMap: THREE.CanvasTexture;
   galleryAlphaRightMap: THREE.CanvasTexture;
   extSideAlphaPlusX: THREE.CanvasTexture;
@@ -466,21 +470,21 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
 
       const veinMask = Math.min(1, ridge1 * 0.92 + ridge2 * 0.68);
 
-      // Base pearl-alabaster marble (kept at ~234-242 sRGB so sunlight never clips to 255 flat white!)
-      const slabToneShift = ((slabRow * 3 + slabCol * 5) % 5 - 2) * 1.8;
-      let r = 237 + slabToneShift - cloud * 15;
-      let g = 242 + slabToneShift - cloud * 11;
-      let b = 247 + slabToneShift - cloud * 6;
+      // Base warm cream-ivory Calacatta marble (never clips to flat 255 white, warm luxury undertone)
+      const slabToneShift = ((slabRow * 3 + slabCol * 5) % 5 - 2) * 1.6;
+      let r = 243 + slabToneShift - cloud * 12;
+      let g = 238 + slabToneShift - cloud * 11;
+      let b = 229 + slabToneShift - cloud * 10;
 
-      // Blend rich Italian Calacatta slate-azure mineral vein (#6e90b5)
-      r = r * (1 - veinMask * 0.52) + 108 * (veinMask * 0.52);
-      g = g * (1 - veinMask * 0.46) + 142 * (veinMask * 0.46);
-      b = b * (1 - veinMask * 0.34) + 178 * (veinMask * 0.34);
+      // Blend warm dove-taupe Italian Calacatta mineral vein (#9c9386)
+      r = r * (1 - veinMask * 0.44) + 156 * (veinMask * 0.44);
+      g = g * (1 - veinMask * 0.44) + 147 * (veinMask * 0.44);
+      b = b * (1 - veinMask * 0.44) + 134 * (veinMask * 0.44);
 
-      // Blend delicate warm champagne-gold Calacatta vein accent (#bfaa88)
-      r = r * (1 - goldThread) + 192 * goldThread;
-      g = g * (1 - goldThread) + 170 * goldThread;
-      b = b * (1 - goldThread) + 136 * goldThread;
+      // Blend delicate warm champagne-gold Calacatta vein accent (#ccb27f)
+      r = r * (1 - goldThread) + 204 * goldThread;
+      g = g * (1 - goldThread) + 178 * goldThread;
+      b = b * (1 - goldThread) + 127 * goldThread;
 
       // Rectified hairline architectural slab joint (1.5px micro-bevel)
       const distEdgeU = Math.min(localU, 1 - localU) * (mSize / slabsX);
@@ -489,17 +493,17 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
       const jointFactor = minEdgePx < 1.5 ? 1.0 - minEdgePx / 1.5 : 0.0;
 
       if (jointFactor > 0) {
-        r = r * (1 - jointFactor * 0.34) + 148 * (jointFactor * 0.34);
-        g = g * (1 - jointFactor * 0.32) + 165 * (jointFactor * 0.32);
-        b = b * (1 - jointFactor * 0.28) + 184 * (jointFactor * 0.28);
+        r = r * (1 - jointFactor * 0.3) + 176 * (jointFactor * 0.3);
+        g = g * (1 - jointFactor * 0.3) + 166 * (jointFactor * 0.3);
+        b = b * (1 - jointFactor * 0.3) + 150 * (jointFactor * 0.3);
       }
 
-      // Height for normal map: flat polished slab (225), subtle mineral vein dip (206), recessed grout (110)
-      const heightVal = Math.round(226 - veinMask * 18 - goldThread * 10 - jointFactor * 115);
+      // Height for normal map: flat polished slab (228), subtle mineral vein dip (210), recessed grout (118)
+      const heightVal = Math.round(228 - veinMask * 16 - goldThread * 8 - jointFactor * 108);
 
-      // Roughness: polished calcite ~0.13 (33), crystalline vein ~0.30 (76), grout joint ~0.68 (174)
+      // Roughness: mirror-honed marble ~0.09 (23), mineral vein ~0.22 (56), grout joint ~0.58 (148)
       const roughVal = Math.round(
-        Math.min(255, 33 + cloud * 12 + veinMask * 44 + goldThread * 26 + jointFactor * 138),
+        Math.min(255, 23 + cloud * 9 + veinMask * 34 + goldThread * 22 + jointFactor * 124),
       );
 
       // Ambient Occlusion: 255 on polished face, 192 inside micro-bevel joint
@@ -579,9 +583,9 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const sCtx = silkCanvas.getContext("2d")!;
   for (let x = 0; x < 256; x++) {
     const wave = Math.sin((x / 256) * Math.PI * 28) * 0.5 + 0.5;
-    const r = Math.round(234 + wave * 14);
-    const g = Math.round(240 + wave * 11);
-    const b = Math.round(247 + wave * 7);
+    const r = Math.round(240 + wave * 13);
+    const g = Math.round(235 + wave * 12);
+    const b = Math.round(226 + wave * 11);
     sCtx.fillStyle = `rgb(${r},${g},${b})`;
     sCtx.fillRect(x, 0, 1, 256);
   }
@@ -1084,6 +1088,220 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const metalNormalMap = heightCanvasToNormalTexture(mtlHeightCanvas, 0.35, 2, 2);
 
   // =========================================================================
+  // 14b. NEOCLASSICAL COFFERED CEILING RELIEF PANEL + MEDALLION PBR (512x512)
+  // =========================================================================
+  const cofSize = 512;
+  const cofferCanvas = document.createElement("canvas");
+  cofferCanvas.width = cofSize;
+  cofferCanvas.height = cofSize;
+  const cfCtx = cofferCanvas.getContext("2d")!;
+
+  const cofferHeightCanvas = document.createElement("canvas");
+  cofferHeightCanvas.width = cofSize;
+  cofferHeightCanvas.height = cofSize;
+  const cfhCtx = cofferHeightCanvas.getContext("2d")!;
+
+  // Soft recessed warm-ivory plaster base with subtle warm cove glow near borders
+  const cfBg = cfCtx.createRadialGradient(256, 256, 40, 256, 256, 360);
+  cfBg.addColorStop(0, "#f6f0e4");
+  cfBg.addColorStop(0.72, "#f2e9d8");
+  cfBg.addColorStop(0.92, "#faefd9");
+  cfBg.addColorStop(1, "#f7e3ba");
+  cfCtx.fillStyle = cfBg;
+  cfCtx.fillRect(0, 0, cofSize, cofSize);
+
+  cfhCtx.fillStyle = "#888888";
+  cfhCtx.fillRect(0, 0, cofSize, cofSize);
+
+  // Double stepped gilded & plaster molding frames inside the coffer panel
+  const frameInsets = [
+    { pad: 18, lw: 9, col: "#d7b56b", hCol: "#e6e6e6" },
+    { pad: 30, lw: 3.5, col: "#c49f54", hCol: "#606060" },
+    { pad: 44, lw: 6, col: "#efe5d2", hCol: "#dcdcdc" },
+    { pad: 52, lw: 2.5, col: "#d9ba74", hCol: "#efefef" },
+  ];
+  frameInsets.forEach(({ pad, lw, col, hCol }) => {
+    cfCtx.strokeStyle = col;
+    cfCtx.lineWidth = lw;
+    cfCtx.strokeRect(pad, pad, cofSize - pad * 2, cofSize - pad * 2);
+
+    cfhCtx.strokeStyle = hCol;
+    cfhCtx.lineWidth = lw;
+    cfhCtx.strokeRect(pad, pad, cofSize - pad * 2, cofSize - pad * 2);
+  });
+
+  // Baroque gilded acanthus corner scrollwork motifs in all 4 corners
+  const drawCornerScroll = (ctx: CanvasRenderingContext2D, stroke: string, fill: string) => {
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle = fill;
+    ctx.lineWidth = 3.2;
+    for (let corner = 0; corner < 4; corner++) {
+      ctx.save();
+      ctx.translate(256, 256);
+      ctx.rotate((corner * Math.PI) / 2);
+      ctx.translate(-256, -256);
+
+      ctx.beginPath();
+      ctx.moveTo(58, 128);
+      ctx.bezierCurveTo(60, 74, 74, 60, 128, 58);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(64, 108);
+      ctx.quadraticCurveTo(86, 86, 108, 64);
+      ctx.stroke();
+
+      // Delicate corner rosette & leaf droplets
+      for (const [lx, ly, lr] of [
+        [72, 72, 9],
+        [94, 66, 5.5],
+        [66, 94, 5.5],
+        [86, 86, 4.5],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  };
+  drawCornerScroll(cfCtx, "#cfa95c", "#dec07b");
+  drawCornerScroll(cfhCtx, "#eaeaea", "#f5f5f5");
+
+  // Ornate Central Neoclassical Ceiling Rosette / Medallion (256, 256)
+  const drawMedallion = (
+    ctx: CanvasRenderingContext2D,
+    ringCol: string,
+    petalCol: string,
+    innerCol: string,
+  ) => {
+    ctx.save();
+    ctx.translate(256, 256);
+
+    ctx.strokeStyle = ringCol;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 86, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 16 radial sculpted acanthus petals
+    ctx.fillStyle = petalCol;
+    for (let p = 0; p < 16; p++) {
+      const a = (p * Math.PI * 2) / 16;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, -48, 8.5, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = innerCol;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ringCol;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    ctx.restore();
+  };
+  drawMedallion(cfCtx, "#d4b062", "#e8dcc4", "#f5efe2");
+  drawMedallion(cfhCtx, "#f0f0f0", "#dedede", "#ffffff");
+
+  const cofferCeilingPanelMap = new THREE.CanvasTexture(cofferCanvas);
+  cofferCeilingPanelMap.colorSpace = THREE.SRGBColorSpace;
+  cofferCeilingPanelMap.anisotropy = 8;
+  cofferCeilingPanelMap.needsUpdate = true;
+
+  const cofferCeilingNormalMap = heightCanvasToNormalTexture(cofferHeightCanvas, 1.9, 1, 1);
+
+  // =========================================================================
+  // 14c. NEOCLASSICAL IVORY WALL WAINSCOTING & PANEL MOLDING PBR (512x512)
+  // =========================================================================
+  const wallCanvas = document.createElement("canvas");
+  wallCanvas.width = 512;
+  wallCanvas.height = 512;
+  const wlCtx = wallCanvas.getContext("2d")!;
+
+  const wallHeightCanvas = document.createElement("canvas");
+  wallHeightCanvas.width = 512;
+  wallHeightCanvas.height = 512;
+  const wlhCtx = wallHeightCanvas.getContext("2d")!;
+
+  // Warm ivory-cream European plaster gradient (subtle vertical warmth)
+  const wGrad = wlCtx.createLinearGradient(0, 0, 0, 512);
+  wGrad.addColorStop(0, "#f1e8d8");
+  wGrad.addColorStop(0.18, "#f5eee1");
+  wGrad.addColorStop(0.75, "#f2eadb");
+  wGrad.addColorStop(1, "#e8decb");
+  wlCtx.fillStyle = wGrad;
+  wlCtx.fillRect(0, 0, 512, 512);
+
+  wlhCtx.fillStyle = "#888888";
+  wlhCtx.fillRect(0, 0, 512, 512);
+
+  // Lower baseboard (bottom 8%), chair rail (at ~78% down), upper frieze cornice (top 8%)
+  wlCtx.fillStyle = "#e6dac4";
+  wlCtx.fillRect(0, 474, 512, 38);
+  wlCtx.fillStyle = "#d9b974";
+  wlCtx.fillRect(0, 472, 512, 4);
+  wlCtx.fillRect(0, 392, 512, 4);
+  wlCtx.fillStyle = "#eae0cc";
+  wlCtx.fillRect(0, 396, 512, 10);
+  wlCtx.fillStyle = "#d9b974";
+  wlCtx.fillRect(0, 34, 512, 4);
+
+  wlhCtx.fillStyle = "#dcdcdc";
+  wlhCtx.fillRect(0, 472, 512, 40);
+  wlhCtx.fillRect(0, 392, 512, 14);
+  wlhCtx.fillRect(0, 30, 512, 10);
+
+  // Recessed neoclassical picture-frame wall panels (2 side-by-side panels per repeat)
+  for (const [px, pw] of [
+    [28, 208],
+    [276, 208],
+  ]) {
+    // Upper tall panel
+    wlCtx.strokeStyle = "#dfd3bd";
+    wlCtx.lineWidth = 7;
+    wlCtx.strokeRect(px, 68, pw, 292);
+    wlCtx.strokeStyle = "#d8b976";
+    wlCtx.lineWidth = 2;
+    wlCtx.strokeRect(px + 9, 77, pw - 18, 274);
+
+    wlhCtx.strokeStyle = "#d8d8d8";
+    wlhCtx.lineWidth = 7;
+    wlhCtx.strokeRect(px, 68, pw, 292);
+    wlhCtx.strokeStyle = "#626262";
+    wlhCtx.lineWidth = 3;
+    wlhCtx.strokeRect(px + 6, 74, pw - 12, 280);
+
+    // Lower wainscoting dado panel
+    wlCtx.strokeStyle = "#dcd0ba";
+    wlCtx.lineWidth = 5;
+    wlCtx.strokeRect(px, 418, pw, 44);
+    wlhCtx.strokeStyle = "#d4d4d4";
+    wlhCtx.lineWidth = 5;
+    wlhCtx.strokeRect(px, 418, pw, 44);
+  }
+
+  const neoclassicalWallPanelMap = new THREE.CanvasTexture(wallCanvas);
+  neoclassicalWallPanelMap.colorSpace = THREE.SRGBColorSpace;
+  neoclassicalWallPanelMap.wrapS = THREE.RepeatWrapping;
+  neoclassicalWallPanelMap.wrapT = THREE.ClampToEdgeWrapping;
+  neoclassicalWallPanelMap.repeat.set(12, 1);
+  neoclassicalWallPanelMap.anisotropy = 8;
+
+  const neoclassicalWallNormalMap = heightCanvasToNormalTexture(wallHeightCanvas, 1.4, 12, 1);
+  neoclassicalWallNormalMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  // =========================================================================
   // 15. ARCHITECTURAL SIDE-GALLERY WINDOW CUTOUT ALPHA MAPS (Exact Bay Match)
   // =========================================================================
   const sideBayZ = [28, 14, 0, -14, -28, -40];
@@ -1131,6 +1349,10 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     treeBarkAoMap,
     metalRoughnessMap,
     metalNormalMap,
+    cofferCeilingPanelMap,
+    cofferCeilingNormalMap,
+    neoclassicalWallPanelMap,
+    neoclassicalWallNormalMap,
     galleryAlphaLeftMap,
     galleryAlphaRightMap,
     extSideAlphaPlusX,

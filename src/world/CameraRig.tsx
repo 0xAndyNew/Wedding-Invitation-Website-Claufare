@@ -19,6 +19,7 @@ const spherical = new THREE.Spherical();
 const BOUNDS_X = 32.0;
 const BOUNDS_Z_MIN = -38.5;
 const BOUNDS_Z_MAX = 88.0;
+const LEVEL_PHI = Math.PI / 2;
 
 /**
  * Critically-damped 2nd-order spring (Unity SmoothDamp / Game Programming Gems 4).
@@ -82,6 +83,7 @@ function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
   liveTourState.freeTargetPos[0] += dxWorld;
   liveTourState.freeTargetPos[2] += dzWorld;
   clampHorizontalBounds(liveTourState.freeTargetPos);
+  liveTourState.targetPitchOffset = 0;
 
   const approxProgress = THREE.MathUtils.clamp(
     (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
@@ -94,9 +96,9 @@ function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
 
 export function CameraRig() {
   const { camera, gl } = useThree();
-  const currentLookDir = useRef(new THREE.Vector3(0, -0.04, -1));
+  const currentLookDir = useRef(new THREE.Vector3(0, 0, -1));
   const currentTheta = useRef(Math.PI);
-  const currentPhi = useRef(Math.PI * 0.51);
+  const currentPhi = useRef(LEVEL_PHI);
 
   // Continuous spring velocities (never resets abruptly!)
   const velPosX = useRef({ v: 0 });
@@ -125,9 +127,9 @@ export function CameraRig() {
           camera.position.y,
           camera.position.z,
         ];
-        // Lock current world look angles so moving NEVER whiplashes camera rotation!
+        // Lock current horizontal look direction and keep pitch level straight ahead
         liveTourState.freeBaseTheta = currentTheta.current;
-        liveTourState.freeBasePhi = currentPhi.current;
+        liveTourState.freeBasePhi = LEVEL_PHI;
         liveTourState.yawOffset = 0;
         liveTourState.targetYawOffset = 0;
         liveTourState.pitchOffset = 0;
@@ -257,6 +259,7 @@ export function CameraRig() {
       prevPinchDist = dist;
 
       enterFreeRoamSeamlessly();
+      liveTourState.targetPitchOffset = 0;
       const fwd = currentLookDir.current;
       const hLen = Math.hypot(fwd.x, fwd.z) || 1;
       const step = THREE.MathUtils.clamp(deltaPinch * 0.06, -1.8, 1.8);
@@ -317,7 +320,7 @@ export function CameraRig() {
             camera.position.z,
           ];
           liveTourState.freeBaseTheta = currentTheta.current;
-          liveTourState.freeBasePhi = currentPhi.current;
+          liveTourState.freeBasePhi = LEVEL_PHI;
           liveTourState.yawOffset = 0;
           liveTourState.targetYawOffset = 0;
           liveTourState.pitchOffset = 0;
@@ -374,7 +377,7 @@ export function CameraRig() {
       spherical.setFromVector3(tmpDir);
       desiredTheta = spherical.theta + liveTourState.targetYawOffset;
       desiredPhi = THREE.MathUtils.clamp(
-        spherical.phi + liveTourState.targetPitchOffset,
+        Math.max(LEVEL_PHI, spherical.phi) + liveTourState.targetPitchOffset,
         0.32,
         Math.PI - 0.32,
       );
@@ -404,7 +407,7 @@ export function CameraRig() {
       spherical.setFromVector3(tmpDir);
       desiredTheta = spherical.theta + liveTourState.targetYawOffset;
       desiredPhi = THREE.MathUtils.clamp(
-        spherical.phi + liveTourState.targetPitchOffset,
+        LEVEL_PHI + liveTourState.targetPitchOffset,
         0.32,
         Math.PI - 0.32,
       );

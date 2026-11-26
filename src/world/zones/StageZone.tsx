@@ -31,15 +31,15 @@ const CAKE_TIERS = [
 ];
 
 const PALACE_BAYS = [
-  { x: -22.6, w: 3.8, h: 6.4, tone: "#eaf3fc" },
-  { x: -17.6, w: 5.8, h: 7.5, tone: "#e1eefb" },
-  { x: -12.0, w: 4.4, h: 7.9, tone: "#eaf3fc" },
-  { x: -6.8,  w: 4.8, h: 8.6, tone: "#ddecfb" },
-  { x: 0,     w: 8.2, h: 9.8, tone: "#d5e8fa" },
-  { x: 6.8,   w: 4.8, h: 8.6, tone: "#ddecfb" },
-  { x: 12.0,  w: 4.4, h: 7.9, tone: "#eaf3fc" },
-  { x: 17.6,  w: 5.8, h: 7.5, tone: "#e1eefb" },
-  { x: 22.6,  w: 3.8, h: 6.4, tone: "#eaf3fc" },
+  { x: -22.6, w: 3.8, h: 6.4, tone: "#f7f1e6" },
+  { x: -17.6, w: 5.8, h: 7.5, tone: "#f4ecdf" },
+  { x: -12.0, w: 4.4, h: 7.9, tone: "#f7f1e6" },
+  { x: -6.8,  w: 4.8, h: 8.6, tone: "#f1e8d9" },
+  { x: 0,     w: 8.2, h: 9.2, tone: "#faf5ec" },
+  { x: 6.8,   w: 4.8, h: 8.6, tone: "#f1e8d9" },
+  { x: 12.0,  w: 4.4, h: 7.9, tone: "#f7f1e6" },
+  { x: 17.6,  w: 5.8, h: 7.5, tone: "#f4ecdf" },
+  { x: 22.6,  w: 3.8, h: 6.4, tone: "#f7f1e6" },
 ];
 
 const CHANDELIER_X_LIST = [-15.0, -6.8, 6.8, 15.0];
@@ -121,32 +121,34 @@ export function StageZone({ wireframe }: ZoneProps) {
           sy: bay.h,
         });
         if (isCenter || bIdx === 1 || bIdx === 3 || bIdx === 5 || bIdx === 7) {
-          for (let cy = 0.6; cy <= bay.h - 0.5; cy += 1.45) {
+          const stepY = isCenter ? 0.92 : 1.25;
+          for (let cy = 0.6; cy <= bay.h - 0.3; cy += stepY) {
             bouquets.push({
               x: bay.x + dx,
               y: STAGE_DECK_Y + cy,
               z: -1.78,
-              s: isCenter ? 0.56 : 0.44,
+              s: isCenter ? 0.64 : 0.48,
               ry: cy * 1.2 + bIdx,
             });
           }
         }
       });
 
-      const crownCount = isCenter ? 13 : 9;
+      // True semicircular floral arch garland tracing each arch top cleanly
+      const archR = bay.w / 2;
+      const crownCount = isCenter ? 17 : 11;
       for (let i = 0; i < crownCount; i++) {
-        const ratio = (i / (crownCount - 1)) * 2 - 1;
-        const fx = bay.x + ratio * (bay.w * 0.52);
-        const archLift = (1 - ratio * ratio) * (isCenter ? 1.15 : 0.68);
-        const fy = STAGE_DECK_Y + bay.h + archLift;
-        bouquets.push({ x: fx, y: fy, z: -1.76, s: isCenter ? 0.88 : 0.64, ry: i * 0.9 });
+        const ang = (i / (crownCount - 1)) * Math.PI;
+        const fx = bay.x - Math.cos(ang) * archR;
+        const fy = STAGE_DECK_Y + bay.h + Math.sin(ang) * archR * (isCenter ? 0.62 : 0.78);
+        bouquets.push({ x: fx, y: fy, z: -1.72, s: isCenter ? 0.92 : 0.66, ry: i * 0.9 });
       }
       if (isCenter || bIdx === 1 || bIdx === 3 || bIdx === 5 || bIdx === 7) {
         clouds.push({
           x: bay.x,
-          y: STAGE_DECK_Y + bay.h + (isCenter ? 1.05 : 0.62),
+          y: STAGE_DECK_Y + bay.h + archR * (isCenter ? 0.6 : 0.72),
           z: -1.62,
-          s: isCenter ? 1.25 : 0.85,
+          s: isCenter ? 1.05 : 0.72,
         });
       }
     });
@@ -314,12 +316,12 @@ export function StageZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, -41.5]}>
-      {/* 1. ELEVATED 4-STEP ITALIAN CALACATTA MARBLE STAGE (48m x 1.36m) */}
+      {/* 1. ELEVATED 4-STEP WARM CREAM ITALIAN CALACATTA MARBLE STAGE (48m x 1.36m) */}
       {[
-        { w: 48.0, d: 9.2, h: 0.34, y: 0.17, z: 1.9, color: "#f3f7fb" },
-        { w: 45.2, d: 8.1, h: 0.34, y: 0.51, z: 1.35, color: "#f6f9fd" },
-        { w: 42.4, d: 7.0, h: 0.34, y: 0.85, z: 0.8, color: "#f2f6fa" },
-        { w: 39.6, d: 5.9, h: 0.34, y: 1.19, z: 0.25, color: "#f6f9fd" },
+        { w: 48.0, d: 9.2, h: 0.34, y: 0.17, z: 1.9, color: "#f8f3ea" },
+        { w: 45.2, d: 8.1, h: 0.34, y: 0.51, z: 1.35, color: "#faf6ee" },
+        { w: 42.4, d: 7.0, h: 0.34, y: 0.85, z: 0.8, color: "#f7f2e8" },
+        { w: 39.6, d: 5.9, h: 0.34, y: 1.19, z: 0.25, color: "#faf6ee" },
       ].map((step, sIdx) => (
         <group key={sIdx}>
           <mesh position={[0, step.y, step.z]} receiveShadow raycast={NOOP_RAYCAST}>
@@ -327,27 +329,27 @@ export function StageZone({ wireframe }: ZoneProps) {
             <meshPhysicalMaterial
               map={carraraMarbleMap}
               normalMap={carraraNormalMap}
-              normalScale={[0.32, 0.32]}
+              normalScale={[0.26, 0.26]}
               roughnessMap={carraraRoughnessMap}
               aoMap={carraraAoMap}
-              aoMapIntensity={0.6}
+              aoMapIntensity={0.45}
               color={step.color}
-              roughness={0.92}
-              clearcoat={0.65}
-              clearcoatRoughness={0.12}
+              roughness={0.44}
+              clearcoat={0.82}
+              clearcoatRoughness={0.09}
               wireframe={wireframe}
             />
           </mesh>
           {/* Brushed Champagne-Gold Architectural Step Trim */}
           <mesh position={[0, step.y + step.h * 0.42, step.z + step.d / 2 + 0.015]} raycast={NOOP_RAYCAST}>
-            <planeGeometry args={[step.w - 0.4, 0.05]} />
+            <planeGeometry args={[step.w - 0.4, 0.055]} />
             <meshStandardMaterial
-              color="#e5c178"
+              color="#e5c174"
               metalness={0.96}
-              roughness={0.9}
+              roughness={0.88}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
-              envMapIntensity={1.4}
+              envMapIntensity={1.5}
             />
           </mesh>
         </group>
@@ -358,72 +360,78 @@ export function StageZone({ wireframe }: ZoneProps) {
         <meshPhysicalMaterial
           map={carraraMarbleMap}
           normalMap={carraraNormalMap}
-          normalScale={[0.3, 0.3]}
+          normalScale={[0.26, 0.26]}
           roughnessMap={carraraRoughnessMap}
-          color="#f6f9fd"
-          roughness={0.88}
-          clearcoat={0.75}
-          clearcoatRoughness={0.1}
+          color="#faf6ee"
+          roughness={0.42}
+          clearcoat={0.85}
+          clearcoatRoughness={0.08}
           wireframe={wireframe}
         />
       </mesh>
       <mesh position={[0, STAGE_DECK_Y + 0.014, 2.35]} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
         <ringGeometry args={[4.28, 4.48, 40]} />
         <meshStandardMaterial
-          color="#e5c178"
+          color="#e5c174"
           metalness={0.96}
-          roughness={0.9}
+          roughness={0.88}
           roughnessMap={metalRoughnessMap}
           normalMap={metalNormalMap}
           side={THREE.DoubleSide}
-          envMapIntensity={1.4}
+          envMapIntensity={1.5}
         />
       </mesh>
 
-      {/* 2. 9-BAY PLEATED SATIN SILK CATHEDRAL PALACE BACKDROP (Lit PBR!) */}
-      {PALACE_BAYS.map((bay, idx) => (
-        <group key={idx} position={[bay.x, STAGE_DECK_Y, -2.18]}>
-          <mesh position={[0, bay.h / 2, 0]} receiveShadow raycast={NOOP_RAYCAST}>
-            <planeGeometry args={[bay.w, bay.h]} />
-            <meshPhysicalMaterial
-              map={pleatedSilkMap}
-              normalMap={pleatedSilkNormalMap}
-              normalScale={[0.55, 0.55]}
-              color={bay.tone}
-              roughness={0.44}
-              sheen={0.62}
-              sheenRoughness={0.45}
-              sheenColor="#ffffff"
-              wireframe={wireframe}
-            />
-          </mesh>
-          <mesh position={[0, bay.h, 0.02]} receiveShadow raycast={NOOP_RAYCAST}>
-            <circleGeometry args={[bay.w / 2, 24, 0, Math.PI]} />
-            <meshPhysicalMaterial
-              map={pleatedSilkMap}
-              normalMap={pleatedSilkNormalMap}
-              normalScale={[0.55, 0.55]}
-              color={idx === 4 ? "#cbe2fa" : "#dcecfb"}
-              roughness={0.44}
-              sheen={0.62}
-              sheenRoughness={0.45}
-              sheenColor="#ffffff"
-              wireframe={wireframe}
-            />
-          </mesh>
-          <mesh position={[0, bay.h + 0.06, 0.1]} receiveShadow raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[bay.w + 0.55, 0.24, 0.36]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              normalMap={carraraNormalMap}
-              roughnessMap={carraraRoughnessMap}
-              color="#f4f0e8"
-              roughness={1.0}
-              wireframe={wireframe}
-            />
-          </mesh>
-        </group>
-      ))}
+      {/* 2. 9-BAY NEOCLASSICAL WARM IVORY PLEATED SILK & GILDED ARCH BACKDROP */}
+      {PALACE_BAYS.map((bay, idx) => {
+        const archR = bay.w / 2;
+        const archScaleY = idx === 4 ? 0.62 : 0.78;
+        return (
+          <group key={idx} position={[bay.x, STAGE_DECK_Y, -2.18]}>
+            <mesh position={[0, bay.h / 2, 0]} receiveShadow raycast={NOOP_RAYCAST}>
+              <planeGeometry args={[bay.w, bay.h]} />
+              <meshPhysicalMaterial
+                map={pleatedSilkMap}
+                normalMap={pleatedSilkNormalMap}
+                normalScale={[0.5, 0.5]}
+                color={bay.tone}
+                roughness={0.46}
+                sheen={0.55}
+                sheenRoughness={0.45}
+                sheenColor="#fffdf7"
+                wireframe={wireframe}
+              />
+            </mesh>
+            <mesh position={[0, bay.h, 0.02]} scale={[1, archScaleY, 1]} receiveShadow raycast={NOOP_RAYCAST}>
+              <circleGeometry args={[archR, 28, 0, Math.PI]} />
+              <meshPhysicalMaterial
+                map={pleatedSilkMap}
+                normalMap={pleatedSilkNormalMap}
+                normalScale={[0.5, 0.5]}
+                color={idx === 4 ? "#f7f1e5" : "#f2e9da"}
+                roughness={0.46}
+                sheen={0.55}
+                sheenRoughness={0.45}
+                sheenColor="#fffdf7"
+                wireframe={wireframe}
+              />
+            </mesh>
+            {/* Continuous Sculpted Champagne-Gold Arch Moulding (no horizontal bar cutting the arch!) */}
+            <mesh position={[0, bay.h, 0.09]} scale={[1, archScaleY, 1]} raycast={NOOP_RAYCAST}>
+              <torusGeometry args={[archR, idx === 4 ? 0.16 : 0.12, 10, 36, Math.PI]} />
+              <meshStandardMaterial
+                color="#e2be70"
+                metalness={0.95}
+                roughness={0.84}
+                roughnessMap={metalRoughnessMap}
+                normalMap={metalNormalMap}
+                envMapIntensity={1.55}
+                wireframe={wireframe}
+              />
+            </mesh>
+          </group>
+        );
+      })}
 
       <instancedMesh
         ref={archColInstRef}
@@ -461,45 +469,45 @@ export function StageZone({ wireframe }: ZoneProps) {
         />
       </instancedMesh>
 
-      {/* 8 Tall Brushed-Platinum 5-Arm Candelabras */}
+      {/* 8 Tall Brushed Champagne-Gold 5-Arm Candelabras */}
       {CANDELABRA_X_LIST.map((cx, cIdx) => (
         <group key={cIdx} position={[cx, STAGE_DECK_Y, -0.65]}>
           <mesh position={[0, 1.2, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.045, 0.18, 2.4, 12]} />
             <meshStandardMaterial
-              color="#e6ecf2"
+              color="#e2be70"
               metalness={0.96}
-              roughness={0.86}
+              roughness={0.84}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
-              envMapIntensity={1.45}
+              envMapIntensity={1.55}
             />
           </mesh>
           <mesh position={[0, 2.25, 0]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.64, 0.04, 0.04]} />
             <meshStandardMaterial
-              color="#e6ecf2"
+              color="#e2be70"
               metalness={0.96}
-              roughness={0.86}
+              roughness={0.84}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
-              envMapIntensity={1.45}
+              envMapIntensity={1.55}
             />
           </mesh>
         </group>
       ))}
 
-      {/* 4 Grand Hanging Lead-Crystal Sky Chandeliers */}
+      {/* 4 Grand Hanging Warm Champagne-Crystal Stage Chandeliers */}
       {CHANDELIER_X_LIST.map((chX, chIdx) => (
-        <group key={chIdx} position={[chX, 9.85, 0.4]}>
-          <mesh position={[0, 1.45, 0]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.025, 0.025, 2.9, 8]} />
+        <group key={chIdx} position={[chX, 10.6, 0.4]}>
+          <mesh position={[0, 1.62, 0]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.025, 0.025, 3.25, 8]} />
             <meshStandardMaterial
               color="#e5c278"
               metalness={0.96}
-              roughness={0.88}
+              roughness={0.86}
               roughnessMap={metalRoughnessMap}
-              envMapIntensity={1.4}
+              envMapIntensity={1.5}
             />
           </mesh>
           {[
@@ -507,57 +515,68 @@ export function StageZone({ wireframe }: ZoneProps) {
             { r: 0.96, y: -0.44, h: 0.36 },
             { r: 0.54, y: -0.84, h: 0.32 },
           ].map((tier, tIdx) => (
-            <mesh key={tIdx} position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
-              <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 24, 1, true]} />
-              <meshPhysicalMaterial
-                color={tIdx % 2 === 0 ? "#fffaf0" : "#eaf6ff"}
-                emissive={tIdx % 2 === 0 ? "#ffe8b3" : "#cbe8ff"}
-                emissiveIntensity={0.5}
-                roughness={0.05}
-                metalness={0.0}
-                ior={1.56}
-                clearcoat={1.0}
-                envMapIntensity={1.85}
-                transparent
-                opacity={0.76}
-                side={THREE.DoubleSide}
-                wireframe={wireframe}
-              />
-            </mesh>
+            <group key={tIdx}>
+              <mesh position={[0, tier.y + tier.h / 2, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
+                <torusGeometry args={[tier.r, 0.03, 8, 32]} />
+                <meshStandardMaterial
+                  color="#e3be6d"
+                  metalness={0.95}
+                  roughness={0.35}
+                  envMapIntensity={1.65}
+                />
+              </mesh>
+              <mesh position={[0, tier.y, 0]} raycast={NOOP_RAYCAST}>
+                <cylinderGeometry args={[tier.r, tier.r * 0.88, tier.h, 24, 1, true]} />
+                <meshPhysicalMaterial
+                  color={tIdx % 2 === 0 ? "#fffaf0" : "#fff5de"}
+                  emissive="#ffdf94"
+                  emissiveIntensity={0.52}
+                  roughness={0.04}
+                  metalness={0.0}
+                  ior={1.58}
+                  clearcoat={1.0}
+                  envMapIntensity={1.9}
+                  transparent
+                  opacity={0.72}
+                  side={THREE.DoubleSide}
+                  wireframe={wireframe}
+                />
+              </mesh>
+            </group>
           ))}
           <mesh position={[0, -1.16, 0]} raycast={NOOP_RAYCAST}>
             <octahedronGeometry args={[0.26, 0]} />
             <meshPhysicalMaterial
-              color="#ffffff"
-              emissive="#fff3d6"
-              emissiveIntensity={0.8}
+              color="#fffaf0"
+              emissive="#ffe29c"
+              emissiveIntensity={0.92}
               roughness={0.03}
-              ior={1.58}
+              ior={1.6}
               clearcoat={1}
-              envMapIntensity={2.0}
+              envMapIntensity={2.1}
             />
           </mesh>
         </group>
       ))}
 
-      {/* 3. CENTER CATHEDRAL CROWN CREST + GIANT COUPLE PORTRAIT & ALTAR */}
+      {/* 3. CENTER CATHEDRAL CROWN CREST + GIANT COUPLE LED SCREEN & ALTAR */}
       <group position={[0, STAGE_DECK_Y + 9.25, -1.42]}>
         <mesh raycast={NOOP_RAYCAST}>
           <torusGeometry args={[1.08, 0.065, 14, 40]} />
           <meshStandardMaterial
-            color="#e6ecf2"
+            color="#e2be70"
             metalness={0.96}
-            roughness={0.86}
+            roughness={0.84}
             roughnessMap={metalRoughnessMap}
             normalMap={metalNormalMap}
-            envMapIntensity={1.45}
+            envMapIntensity={1.55}
           />
         </mesh>
         <mesh rotation-x={Math.PI / 2} receiveShadow raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[1.02, 1.02, 0.05, 32]} />
-          <meshPhysicalMaterial color="#f6f9fd" roughness={0.2} clearcoat={0.85} />
+          <meshPhysicalMaterial color="#faf6ee" roughness={0.22} clearcoat={0.85} />
         </mesh>
-        <Text fontSize={0.58} color="#1e3a5f" anchorX="center" anchorY="middle" position={[0, 0, 0.04]}>
+        <Text fontSize={0.58} color="#5c4318" anchorX="center" anchorY="middle" position={[0, 0, 0.04]}>
           H & M
         </Text>
       </group>
@@ -590,22 +609,29 @@ export function StageZone({ wireframe }: ZoneProps) {
         >
           <boxGeometry args={[6.95, 4.5, 0.14]} />
           <meshStandardMaterial
-            color="#e6ecf2"
-            metalness={0.96}
-            roughness={0.88}
+            color="#e2be70"
+            metalness={0.95}
+            roughness={0.84}
             roughnessMap={metalRoughnessMap}
             normalMap={metalNormalMap}
-            envMapIntensity={1.4}
+            envMapIntensity={1.5}
           />
         </mesh>
         <mesh position={[0, 0, 0.08]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[6.58, 4.14]} />
-          <meshStandardMaterial map={coupleStageTex} roughness={0.26} metalness={0.02} />
+          <meshStandardMaterial
+            map={coupleStageTex}
+            emissiveMap={coupleStageTex}
+            emissive="#fffbf0"
+            emissiveIntensity={0.32}
+            roughness={0.24}
+            metalness={0.02}
+          />
         </mesh>
-        <Text position={[0, 2.76, 0.1]} fontSize={0.48} color="#1e3a5f" anchorX="center" anchorY="middle">
+        <Text position={[0, 2.94, 0.1]} fontSize={0.48} color="#5c4318" anchorX="center" anchorY="middle">
           Xuân Hiếu  &  Minh Anh
         </Text>
-        <Text position={[0, 2.28, 0.1]} fontSize={0.18} color="#0284c7" anchorX="center" anchorY="middle">
+        <Text position={[0, 2.46, 0.1]} fontSize={0.2} color="#7c5618" anchorX="center" anchorY="middle">
           LỄ THÀNH HÔN  •  20 . 12 . 2026
         </Text>
       </group>
@@ -616,13 +642,13 @@ export function StageZone({ wireframe }: ZoneProps) {
           map={carraraMarbleMap}
           normalMap={carraraNormalMap}
           roughnessMap={carraraRoughnessMap}
-          color="#f5f2ec"
-          roughness={1.0}
+          color="#f7f1e6"
+          roughness={0.78}
           wireframe={wireframe}
         />
       </mesh>
 
-      {/* 4. TWIN OUTER PANORAMA WEDDING SCREENS */}
+      {/* 4. TWIN OUTER PANORAMA WEDDING LED SCREENS */}
       {[
         { x: -17.6, tex: leftWingTex, rotY: 0.12, title: "Màn Hình Panorama Cánh Trái • Click mở Album Ảnh HD" },
         { x: 17.6, tex: rightWingTex, rotY: -0.12, title: "Màn Hình Panorama Cánh Phải • Click mở Album Ảnh HD" },
@@ -648,19 +674,26 @@ export function StageZone({ wireframe }: ZoneProps) {
           >
             <boxGeometry args={[4.88, 3.28, 0.12]} />
             <meshStandardMaterial
-              color="#e6ecf2"
-              metalness={0.96}
-              roughness={0.88}
+              color="#e2be70"
+              metalness={0.95}
+              roughness={0.84}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
-              envMapIntensity={1.4}
+              envMapIntensity={1.5}
             />
           </mesh>
           <mesh position={[0, 0, 0.07]} raycast={NOOP_RAYCAST}>
             <planeGeometry args={[4.58, 2.98]} />
-            <meshStandardMaterial map={wing.tex} roughness={0.28} metalness={0.02} />
+            <meshStandardMaterial
+              map={wing.tex}
+              emissiveMap={wing.tex}
+              emissive="#fffbf0"
+              emissiveIntensity={0.28}
+              roughness={0.24}
+              metalness={0.02}
+            />
           </mesh>
-          <Text position={[0, 1.92, 0.08]} fontSize={0.22} color="#1e3a5f" anchorX="center" anchorY="middle">
+          <Text position={[0, 1.92, 0.08]} fontSize={0.22} color="#5c4318" anchorX="center" anchorY="middle">
             {wIdx === 0 ? "KHOẢNH KHẮC HẠNH PHÚC" : "TRĂM NĂM VIÊN MÃN"}
           </Text>
         </group>
@@ -792,12 +825,12 @@ export function StageZone({ wireframe }: ZoneProps) {
           <mesh position={[0, 1.62, 0]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.54, 0.28, 0.46, 18]} />
             <meshStandardMaterial
-              color="#e6ecf2"
+              color="#e2be70"
               metalness={0.95}
-              roughness={0.88}
+              roughness={0.84}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
-              envMapIntensity={1.4}
+              envMapIntensity={1.5}
             />
           </mesh>
         </group>

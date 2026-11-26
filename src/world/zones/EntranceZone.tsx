@@ -137,46 +137,6 @@ export function EntranceZone({ wireframe }: ZoneProps) {
 
   return (
     <group position={[0, 0, 36.0]}>
-      {/* Sculpted Marble Arch Plinths + Sheer White Silk Drapes */}
-      {[-3.38, 3.38].map((x, idx) => (
-        <group key={idx} position={[x, 0, 0.15]}>
-          <mesh position={[0, 0.32, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.98, 0.64, 0.98]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              normalMap={carraraNormalMap}
-              normalScale={[0.3, 0.3]}
-              roughnessMap={carraraRoughnessMap}
-              color="#f5f2eb"
-              roughness={1.0}
-              wireframe={wireframe}
-            />
-          </mesh>
-          <mesh
-            position={[x < 0 ? 0.32 : -0.32, 2.35, -0.06]}
-            rotation-z={x < 0 ? -0.14 : 0.14}
-            castShadow
-            receiveShadow
-            raycast={NOOP_RAYCAST}
-          >
-            <cylinderGeometry args={[0.16, 0.32, 3.8, 12]} />
-            <meshPhysicalMaterial
-              map={pleatedSilkMap}
-              normalMap={pleatedSilkNormalMap}
-              normalScale={[0.45, 0.45]}
-              color="#f6f9fd"
-              transparent
-              opacity={0.9}
-              roughness={0.36}
-              sheen={0.65}
-              sheenRoughness={0.45}
-              sheenColor="#ffffff"
-              wireframe={wireframe}
-            />
-          </mesh>
-        </group>
-      ))}
-
       {/* PBR Lit & Shadow-Casting 3D Floral Arch & Meadow Cascades */}
       <LushFloralBatch items={archBouquets} wireframe={wireframe} withFairyLights castShadows />
       <LushCeilingCloudBatch items={archClouds} wireframe={wireframe} />
