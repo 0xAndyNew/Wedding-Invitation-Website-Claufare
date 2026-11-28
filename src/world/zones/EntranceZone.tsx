@@ -47,66 +47,48 @@ export function EntranceZone({ wireframe }: ZoneProps) {
   const propBouquets = useMemo<FloralPlacement[]>(() => {
     const bouquets: FloralPlacement[] = [];
 
-    // 1. Continuous Ultra-Lush Pastel Corridor Cascade connecting Top of Stairs (wz = 8.4 -> world z = 44.4)
-    //    seamlessly across the Upper Terrace right up to the Reception Area (wz = 2.5 -> world z = 38.5)
+    // 1. Mid-Terrace Spaced Sculptural Accent Pairs (wz = 5.2 -> world z = 41.2, leaving open marble space
+    //    between the Top of Stairs at z = 44.8 and the Reception / Dragon-Phoenix Gate at z = 36.5)
     [-1, 1].forEach((side) => {
-      const sidePhase = side < 0 ? 0.55 : 2.75;
-      const outerZ = [8.35, 7.35, 6.35, 5.35, 4.35, 3.35, 2.55];
-      outerZ.forEach((wz, idx) => {
-        const wave = Math.sin(idx * 0.95) * 0.09;
-        bouquets.push({
-          x: side * (4.34 + (idx % 2 === 0 ? 0.08 : -0.04)),
-          y: 0.03,
-          z: wz,
-          s: 1.02 + wave + (idx === 0 ? 0.08 : 0),
-          ry: sidePhase + idx * 1.45,
-          variant: "stair-cascade",
-        });
-      });
-
-      const innerZ = [7.88, 6.85, 5.85, 4.85, 3.85, 2.92];
-      innerZ.forEach((wz, idx) => {
-        bouquets.push({
-          x: side * (3.76 + (idx % 2 === 0 ? -0.04 : 0.06)),
-          y: 0.02,
-          z: wz,
-          s: 0.76 + (idx % 3) * 0.06,
-          ry: sidePhase + idx * 1.88 + 0.8,
-          variant: "stair-cascade",
-        });
-      });
+      const sidePhase = side < 0 ? 0.65 : 2.85;
+      bouquets.push(
+        { x: side * 4.24, y: 0.02, z: 5.2, s: 0.8, ry: sidePhase, variant: "stair-cascade" },
+        { x: side * 3.74, y: 0.01, z: 5.45, s: 0.46, ry: sidePhase + 1.9, variant: "stair-cascade" },
+      );
     });
 
-    // 2. Left Reception Approach -> Hugging Welcome Board, Portrait Easel & Flowing to the Dragon's Foot
-    //    (Welcome Board at [-3.75, 1.25] bottom y=0.68m; Portrait Easel at [-5.75, 1.82] bottom y=1.13m)
+    // 2. Left Gate Approach -> Grand 3-Tier Ultra-Dense Multi-Tower Floral Ensemble hugging the Dragon's Foot
+    //    (Mirrors the massive 3-part reference cluster: inner aisle mound + 2-tier 2.2m main tower + outer billowing wing!)
     bouquets.push(
-      { x: -4.48, y: 0.02, z: 1.85, s: 0.82, ry: 0.8, variant: "stair-cascade" },
-      { x: -3.45, y: 0.02, z: 2.08, s: 0.58, ry: 2.1, variant: "stair-cascade" },
-      { x: -5.18, y: 0.02, z: 2.04, s: 0.78, ry: 3.4, variant: "stair-cascade" },
-      { x: -6.18, y: 0.02, z: 1.98, s: 0.82, ry: 4.7, variant: "stair-cascade" },
-      { x: -4.92, y: 0.03, z: 1.08, s: 0.92, ry: 1.4, variant: "stair-cascade" },
-      // Grand Lush Pastel Clusters hugging the Foot of the Sculpted Dragon (x ∈ [-4.85, -1.35], z ≈ -0.12)
-      { x: -4.78, y: 0.03, z: 0.42, s: 1.06, ry: 0.45, variant: "stair-cascade" },
-      { x: -3.92, y: 0.02, z: 0.48, s: 0.84, ry: 2.25, variant: "stair-cascade" },
-      { x: -3.18, y: 0.02, z: 0.36, s: 0.68, ry: 3.9, variant: "stair-cascade" },
+      // Inner runway-edge companion mound kissing the coiled Dragon tail (clearly visible from front)
+      { x: -2.82, y: 0.01, z: 0.34, s: 0.76, ry: 0.65, variant: "stair-cascade" },
+      { x: -2.34, y: 0.01, z: 0.5, s: 0.48, ry: 2.35, variant: "stair-cascade" },
+      // Towering 2-tier dense central column hugging the Dragon's main lower body (behind Welcome Board, zero clipping)
+      { x: -4.56, y: 0.02, z: 0.36, s: 1.38, ry: 0.45, variant: "stair-cascade" },
+      { x: -4.52, y: 0.78, z: 0.22, s: 1.06, ry: 2.85, variant: "stair-cascade" },
+      { x: -3.68, y: 0.01, z: 0.46, s: 0.9, ry: 4.2, variant: "stair-cascade" },
+      // Lush billowing outer wing cascading generously on the far-left flank of the Dragon
+      { x: -5.44, y: 0.02, z: 0.46, s: 1.14, ry: 1.55, variant: "stair-cascade" },
+      { x: -5.28, y: 0.01, z: 1.04, s: 0.8, ry: 3.7, variant: "stair-cascade" },
+      // Petite companion accent at base of Portrait Easel
+      { x: -6.12, y: 0.01, z: 1.98, s: 0.52, ry: 4.1, variant: "stair-cascade" },
     );
 
-    // 3. Right Reception Approach -> Framing Silk QR Table & Flowing to the Phoenix's Foot
-    //    (Reception Table at [3.95, 1.45] spans x ∈ [3.01, 4.89], z ∈ [0.97, 1.93], top y=1.0m)
+    // 3. Right Gate Approach -> Symmetric Grand 3-Tier Ultra-Dense Floral Ensemble hugging the Phoenix's Foot
     bouquets.push(
-      { x: 4.98, y: 0.03, z: 1.88, s: 0.88, ry: 1.1, variant: "stair-cascade" },
-      { x: 5.04, y: 0.03, z: 1.08, s: 0.92, ry: 2.6, variant: "stair-cascade" },
-      // Low lush pastel floor garland hugging the front base of the pleated silk table
-      { x: 3.36, y: 0.02, z: 2.26, s: 0.6, ry: 0.9, variant: "stair-cascade" },
-      { x: 4.02, y: 0.02, z: 2.32, s: 0.64, ry: 2.4, variant: "stair-cascade" },
-      { x: 4.66, y: 0.02, z: 2.24, s: 0.68, ry: 3.8, variant: "stair-cascade" },
-      // Delicate tabletop pastel accents flanking the Heart QR Gift Box (resting cleanly on y=1.0m table)
-      { x: 3.16, y: 1.01, z: 1.48, s: 0.34, ry: 1.5, variant: "stair-cascade" },
-      { x: 4.74, y: 1.01, z: 1.48, s: 0.34, ry: 4.2, variant: "stair-cascade" },
-      // Grand Lush Pastel Clusters hugging the Foot of the Sculpted Phoenix (x ∈ [1.64, 5.04], z ≈ -0.12)
-      { x: 4.84, y: 0.03, z: 0.42, s: 1.06, ry: 2.75, variant: "stair-cascade" },
-      { x: 3.96, y: 0.02, z: 0.48, s: 0.84, ry: 4.5, variant: "stair-cascade" },
-      { x: 3.22, y: 0.02, z: 0.36, s: 0.68, ry: 1.15, variant: "stair-cascade" },
+      // Inner runway-edge companion mound kissing the coiled Phoenix tail (clearly visible from front)
+      { x: 2.86, y: 0.01, z: 0.34, s: 0.76, ry: 2.55, variant: "stair-cascade" },
+      { x: 2.38, y: 0.01, z: 0.5, s: 0.48, ry: 4.4, variant: "stair-cascade" },
+      // Towering 2-tier dense central column hugging the Phoenix's main lower tail (behind QR Table, zero clipping)
+      { x: 4.62, y: 0.02, z: 0.32, s: 1.38, ry: 2.75, variant: "stair-cascade" },
+      { x: 4.58, y: 0.78, z: 0.16, s: 1.06, ry: 5.1, variant: "stair-cascade" },
+      { x: 3.66, y: 0.01, z: 0.42, s: 0.88, ry: 1.25, variant: "stair-cascade" },
+      // Lush billowing outer wing sweeping past the outer side of the Phoenix & Reception Table
+      { x: 5.48, y: 0.02, z: 0.46, s: 1.14, ry: 3.85, variant: "stair-cascade" },
+      { x: 5.36, y: 0.01, z: 1.12, s: 0.82, ry: 0.9, variant: "stair-cascade" },
+      // Delicate petite tabletop rose clusters flanking the Heart QR Gift Box (resting cleanly on y = 1.0m table)
+      { x: 3.16, y: 1.01, z: 1.48, s: 0.24, ry: 1.5, variant: "stair-cascade" },
+      { x: 4.74, y: 1.01, z: 1.48, s: 0.24, ry: 4.2, variant: "stair-cascade" },
     );
 
     return bouquets;

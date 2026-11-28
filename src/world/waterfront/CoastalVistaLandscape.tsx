@@ -515,10 +515,13 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
   );
 
   // Procedural geometries
-  const geometries = useMemo(() => {
+  const oceanGeometry = useMemo(() => {
     const ocean = new THREE.CircleGeometry(OCEAN_RADIUS, qualityTier === "high" ? 96 : 64);
     ocean.rotateX(-Math.PI / 2);
+    return ocean;
+  }, [qualityTier]);
 
+  const geometries = useMemo(() => {
     const islands = buildMergedCoastalIslandsGeometry(COASTAL_ISLANDS);
 
     // 3 generous open-ocean vista windows:
@@ -573,7 +576,6 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
     gullBase.setAttribute("aPhase", new THREE.InstancedBufferAttribute(gullPhases, 1));
 
     return {
-      ocean,
       islands,
       nearMountains,
       farMountains,
@@ -584,7 +586,7 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
       boatSails,
       gullBase,
     };
-  }, [qualityTier]);
+  }, []);
 
   // Static island cypress trees, distant Mediterranean coastal villas & lighthouse coordinate
   const { cypressTransforms, villaTransforms, lighthousePos } = useMemo(() => {
@@ -684,13 +686,24 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
   useEffect(() => {
     return () => {
       oceanMat.dispose();
+    };
+  }, [oceanMat]);
+
+  useEffect(() => {
+    return () => {
+      oceanGeometry.dispose();
+    };
+  }, [oceanGeometry]);
+
+  useEffect(() => {
+    return () => {
       islandLandMat.dispose();
       nearMountainMat.dispose();
       farMountainMat.dispose();
       gullMat.dispose();
       Object.values(geometries).forEach((g) => g.dispose());
     };
-  }, [oceanMat, islandLandMat, nearMountainMat, farMountainMat, gullMat, geometries]);
+  }, [islandLandMat, nearMountainMat, farMountainMat, gullMat, geometries]);
 
   // Populate static instanced cypress trees & distant coastal villas
   useEffect(() => {
@@ -724,7 +737,7 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
       villaWallInstRef.current.computeBoundingSphere();
       villaRoofInstRef.current.computeBoundingSphere();
     }
-  }, [cypressTransforms, villaTransforms]);
+  }, [cypressTransforms, villaTransforms, geometries]);
 
   // Animate ocean shimmer, gliding sailboats, circling seagulls & lighthouse beacon
   useFrame((state, rawDelta) => {
@@ -825,7 +838,7 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
     <group>
       {/* 1. 360° Sparkling Mediterranean Ocean / Bay Water Surface (1 Draw Call) */}
       <mesh
-        geometry={geometries.ocean}
+        geometry={oceanGeometry}
         material={oceanMat}
         position={[0, OCEAN_WATER_Y, WORLD_PANORAMA_CENTER_Z]}
         raycast={NOOP_RAYCAST}

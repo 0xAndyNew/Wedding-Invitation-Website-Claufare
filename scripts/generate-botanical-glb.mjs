@@ -4152,15 +4152,14 @@ function appendSculptedDelphiniumSpire(
 }
 
 /**
- * Builds the ultra-dense, 100% Pure Rose / Peony / Pompon Dahlia Wedding Cascade Mound
- * (`floral-stair-cascade.glb`, ZERO Hydrangeas!):
- *  - 36 tightly packed multi-ring 3D Ruffled Peonies, Garden Roses & Pompon Dahlias
- *    (lower skirt rich in cornflower blue & lavender; mid/crown blooming with blush pink,
- *     peach-cream, bridal ivory, snow white, mauve-rose & sky blue)
- *  - 10 rising spray-rose blooms & pointed rosebuds dancing gracefully above & outward
- *  - 8 tall branching Pastel Delphinium spires for organic luxury florist height
- *  - 14 crisp deep eucalyptus / garden rose leaf sprigs framing the edges & crevices
- *  - Flush low base (y ≈ -0.02) + recessed shaded inner foliage cushion so ZERO gaps show
+ * Builds the Ultra-Plump, Full-Shouldered 44-Bloom Wedding Rose / Peony / Dahlia Sculpture
+ * (`floral-stair-cascade.glb`, v4 — 0% Hydrangeas):
+ *  - 44 densely overlapping 3D Ruffled Peonies, Garden Roses & Pompon Dahlias (`diam = 0.32–0.40m`)
+ *    packed shoulder-to-shoulder from base (`y = 0.14m`) through lush full mid-upper shoulders (`r = 0.40m`)
+ *    to a pillowy billowing crown (`y = 1.28m`) — ZERO skinny cone or sparse gaps!
+ *  - Rich color pockets matching the reference photo: cornflower blue & lavender base,
+ *    sky blue / lilac / blush pink / peach-blush mid body, creamy ivory & snow white upper billows
+ *  - Tight, refined upper spray-rose & delphinium accents peeking organically (+14–28cm) out of the bloom mass
  */
 function buildStairCascadeFloralClump(seed) {
   const rand = mulberry32(seed);
@@ -4171,26 +4170,24 @@ function buildStairCascadeFloralClump(seed) {
   const stemBaseRGB = hexToLinearRGB("#2b4d34");
   const stemTipRGB = hexToLinearRGB("#4b7451");
 
-  // 0. Deeply recessed dark-eucalyptus interior cushion dome (eliminates any see-through holes between rose petals)
+  // 0. Full-shouldered dark-eucalyptus interior cushion (eliminates any see-through holes between blooms)
   {
     const coreSegLon = 10;
-    const coreSegLat = 5;
+    const coreSegLat = 6;
     const coreBaseIdx = leaves.positions.length / 3;
-    const coreDark = hexToLinearRGB("#213d29");
-    const coreMid = hexToLinearRGB("#33593d");
+    const coreDark = hexToLinearRGB("#1f3926");
+    const coreMid = hexToLinearRGB("#305439");
     for (let iy = 0; iy <= coreSegLat; iy++) {
-      const ty = iy / coreSegLat;
-      const theta = ty * Math.PI * 0.56;
-      const sinT = Math.sin(theta);
-      const cosT = Math.cos(theta);
+      const ty = iy / coreSegLat; // 0 = rounded crown, 1 = wide base
+      const py = THREE.MathUtils.lerp(1.06, 0.04, ty);
+      const rad = THREE.MathUtils.lerp(0.14, 0.45, Math.pow(ty, 0.62));
       const c = lerpRGB(coreMid, coreDark, ty);
       for (let ix = 0; ix <= coreSegLon; ix++) {
         const phi = (ix / coreSegLon) * Math.PI * 2;
-        const px = Math.cos(phi) * sinT * 0.44;
-        const py = 0.04 + cosT * 0.42;
-        const pz = Math.sin(phi) * sinT * 0.44;
+        const px = Math.cos(phi) * rad;
+        const pz = Math.sin(phi) * rad;
         leaves.positions.push(px, py, pz);
-        leaves.normals.push(Math.cos(phi) * sinT, cosT, Math.sin(phi) * sinT);
+        leaves.normals.push(Math.cos(phi) * 0.9, 0.44, Math.sin(phi) * 0.9);
         leaves.uvs.push(0.5, 0.5);
         leaves.colors.push(c[0], c[1], c[2]);
       }
@@ -4207,52 +4204,60 @@ function buildStairCascadeFloralClump(seed) {
     }
   }
 
-  // 1. 36 Tightly Packed Multi-Layer 3D Peonies, Garden Roses & Pompon Dahlias (0% Hydrangeas!)
-  //    Color palette index: 0=White, 1=CreamIvory, 2=BlushPink, 3=PeachBlush, 4=Lavender, 5=CornflowerBlue, 6=SkyBlue, 7=MauveRose
+  // 1. 44 Densely Overlapping Multi-Ring Peonies, Garden Roses & Pompon Dahlias (Full-Shouldered Billowing Mass!)
+  //    Palette: 0=White, 1=CreamIvory, 2=BlushPink, 3=PeachBlush, 4=Lavender, 5=CornflowerBlue, 6=SkyBlue, 7=MauveRose
   const cascadeBlooms = [
-    // TIER 1: 6 Grand Hero Crown Peonies (bright snowy white, ivory, blush pink, lavender & sky blue)
-    { r: 0.06, y: 0.68, ang: 0.4, diam: 0.37, tilt: 0.1, pal: 0, kind: "peony" }, // Snow White Crown Hero
-    { r: 0.24, y: 0.63, ang: 1.52, diam: 0.36, tilt: 0.24, pal: 2, kind: "peony" }, // Blush Pink Hero
-    { r: 0.25, y: 0.61, ang: 2.78, diam: 0.35, tilt: 0.26, pal: 6, kind: "peony" }, // Powder Sky Blue Hero
-    { r: 0.24, y: 0.62, ang: 4.02, diam: 0.36, tilt: 0.24, pal: 1, kind: "peony" }, // Creamy Ivory Hero
-    { r: 0.25, y: 0.6, ang: 5.26, diam: 0.35, tilt: 0.26, pal: 4, kind: "peony" }, // Lavender Lilac Hero
-    { r: 0.22, y: 0.64, ang: 0.22, diam: 0.34, tilt: 0.22, pal: 3, kind: "peony" }, // Soft Peach-Blush Hero
+    // TIER 1 — WIDE LUSH BASE SKIRT (12 blooms, y = 0.14..0.28, r = 0.52..0.58): Rich Cornflower Blue & Lavender!
+    { r: 0.56, y: 0.16, ang: 0.05, diam: 0.36, tilt: 0.94, pal: 5, kind: "peony" }, // Rich Cornflower Blue
+    { r: 0.55, y: 0.2, ang: 0.57, diam: 0.34, tilt: 0.9, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.57, y: 0.15, ang: 1.1, diam: 0.36, tilt: 0.95, pal: 5, kind: "peony" }, // Rich Cornflower Blue
+    { r: 0.55, y: 0.21, ang: 1.62, diam: 0.34, tilt: 0.88, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.56, y: 0.16, ang: 2.14, diam: 0.35, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.55, y: 0.2, ang: 2.67, diam: 0.34, tilt: 0.88, pal: 0, kind: "rosette" }, // Snow White Accent
+    { r: 0.57, y: 0.15, ang: 3.19, diam: 0.36, tilt: 0.94, pal: 5, kind: "peony" }, // Rich Cornflower Blue
+    { r: 0.55, y: 0.2, ang: 3.72, diam: 0.34, tilt: 0.9, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.56, y: 0.16, ang: 4.24, diam: 0.35, tilt: 0.92, pal: 6, kind: "peony" }, // Powder Sky Blue
+    { r: 0.55, y: 0.21, ang: 4.76, diam: 0.34, tilt: 0.88, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+    { r: 0.57, y: 0.15, ang: 5.29, diam: 0.35, tilt: 0.94, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.55, y: 0.2, ang: 5.81, diam: 0.34, tilt: 0.9, pal: 1, kind: "rosette" }, // Creamy Ivory Accent
 
-    // TIER 2: 10 Lush Upper-Mid Shoulder-to-Shoulder Roses & Peonies
-    { r: 0.4, y: 0.49, ang: 0.15, diam: 0.33, tilt: 0.44, pal: 0, kind: "peony" }, // Snow White
-    { r: 0.42, y: 0.47, ang: 0.78, diam: 0.32, tilt: 0.46, pal: 6, kind: "rosette" }, // Powder Sky Blue
-    { r: 0.41, y: 0.48, ang: 1.42, diam: 0.33, tilt: 0.46, pal: 7, kind: "peony" }, // Dusty Mauve-Rose
-    { r: 0.42, y: 0.46, ang: 2.04, diam: 0.31, tilt: 0.48, pal: 1, kind: "rosette" }, // Creamy Ivory
-    { r: 0.41, y: 0.48, ang: 2.66, diam: 0.33, tilt: 0.46, pal: 2, kind: "peony" }, // Blush Pink
-    { r: 0.42, y: 0.46, ang: 3.3, diam: 0.32, tilt: 0.48, pal: 4, kind: "rosette" }, // Lavender Lilac
-    { r: 0.41, y: 0.48, ang: 3.92, diam: 0.33, tilt: 0.46, pal: 5, kind: "peony" }, // Rich Cornflower Blue
-    { r: 0.42, y: 0.46, ang: 4.55, diam: 0.32, tilt: 0.48, pal: 3, kind: "rosette" }, // Peach-Blush
-    { r: 0.41, y: 0.47, ang: 5.18, diam: 0.33, tilt: 0.46, pal: 0, kind: "peony" }, // Snow White
-    { r: 0.42, y: 0.46, ang: 5.82, diam: 0.31, tilt: 0.48, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    // TIER 2 — LOWER-MID FULL BODY (12 blooms, y = 0.42..0.58, r = 0.44..0.50): Sky Blue, Lavender, Blush & Ivory!
+    { r: 0.48, y: 0.46, ang: 0.31, diam: 0.36, tilt: 0.76, pal: 6, kind: "peony" }, // Powder Sky Blue
+    { r: 0.46, y: 0.52, ang: 0.83, diam: 0.34, tilt: 0.72, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.48, y: 0.45, ang: 1.36, diam: 0.36, tilt: 0.76, pal: 2, kind: "peony" }, // Blush Pink
+    { r: 0.46, y: 0.53, ang: 1.88, diam: 0.34, tilt: 0.7, pal: 1, kind: "rosette" }, // Creamy Ivory
+    { r: 0.48, y: 0.46, ang: 2.4, diam: 0.36, tilt: 0.74, pal: 6, kind: "peony" }, // Powder Sky Blue
+    { r: 0.46, y: 0.52, ang: 2.93, diam: 0.34, tilt: 0.72, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+    { r: 0.48, y: 0.46, ang: 3.45, diam: 0.36, tilt: 0.76, pal: 4, kind: "peony" }, // Lavender Lilac
+    { r: 0.46, y: 0.53, ang: 3.98, diam: 0.34, tilt: 0.7, pal: 0, kind: "rosette" }, // Snow White
+    { r: 0.48, y: 0.46, ang: 4.5, diam: 0.35, tilt: 0.74, pal: 3, kind: "peony" }, // Soft Peach-Blush
+    { r: 0.46, y: 0.52, ang: 5.02, diam: 0.34, tilt: 0.72, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.48, y: 0.47, ang: 5.55, diam: 0.35, tilt: 0.74, pal: 2, kind: "rosette" }, // Blush Pink
+    { r: 0.46, y: 0.52, ang: 6.07, diam: 0.34, tilt: 0.72, pal: 6, kind: "rosette" }, // Powder Sky Blue
 
-    // TIER 3: 10 Full Lower-Mid Ring Roses & Dahlias (blending into rich cornflower blue, lavender, blush & ivory)
-    { r: 0.53, y: 0.31, ang: 0.46, diam: 0.32, tilt: 0.68, pal: 5, kind: "peony" }, // Cornflower Blue
-    { r: 0.54, y: 0.3, ang: 1.1, diam: 0.31, tilt: 0.7, pal: 2, kind: "rosette" }, // Blush Pink
-    { r: 0.53, y: 0.31, ang: 1.72, diam: 0.32, tilt: 0.68, pal: 4, kind: "peony" }, // Lavender Lilac
-    { r: 0.54, y: 0.29, ang: 2.35, diam: 0.31, tilt: 0.7, pal: 6, kind: "rosette" }, // Powder Sky Blue
-    { r: 0.53, y: 0.31, ang: 2.98, diam: 0.32, tilt: 0.68, pal: 0, kind: "peony" }, // Snow White
-    { r: 0.54, y: 0.29, ang: 3.6, diam: 0.31, tilt: 0.7, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
-    { r: 0.53, y: 0.31, ang: 4.24, diam: 0.32, tilt: 0.68, pal: 1, kind: "peony" }, // Creamy Ivory
-    { r: 0.54, y: 0.29, ang: 4.86, diam: 0.31, tilt: 0.7, pal: 5, kind: "rosette" }, // Cornflower Blue
-    { r: 0.53, y: 0.31, ang: 5.5, diam: 0.32, tilt: 0.68, pal: 3, kind: "peony" }, // Peach-Blush
-    { r: 0.54, y: 0.29, ang: 6.12, diam: 0.31, tilt: 0.7, pal: 4, kind: "rosette" }, // Lavender Lilac
+    // TIER 3 — PLUMP FULL UPPER SHOULDERS (11 blooms, y = 0.72..0.94, r = 0.34..0.41): Thick Billowing Florist Column!
+    { r: 0.39, y: 0.76, ang: 0.12, diam: 0.36, tilt: 0.58, pal: 2, kind: "peony" }, // Blush Pink
+    { r: 0.36, y: 0.84, ang: 0.69, diam: 0.34, tilt: 0.52, pal: 0, kind: "rosette" }, // Snow White
+    { r: 0.39, y: 0.76, ang: 1.26, diam: 0.36, tilt: 0.58, pal: 3, kind: "peony" }, // Peach-Blush
+    { r: 0.36, y: 0.85, ang: 1.83, diam: 0.34, tilt: 0.52, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.39, y: 0.77, ang: 2.4, diam: 0.36, tilt: 0.58, pal: 1, kind: "peony" }, // Creamy Ivory
+    { r: 0.36, y: 0.84, ang: 2.97, diam: 0.34, tilt: 0.52, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.39, y: 0.76, ang: 3.55, diam: 0.36, tilt: 0.58, pal: 2, kind: "peony" }, // Blush Pink
+    { r: 0.36, y: 0.85, ang: 4.12, diam: 0.34, tilt: 0.52, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+    { r: 0.39, y: 0.77, ang: 4.69, diam: 0.35, tilt: 0.58, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.36, y: 0.84, ang: 5.26, diam: 0.34, tilt: 0.52, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.39, y: 0.78, ang: 5.83, diam: 0.35, tilt: 0.56, pal: 4, kind: "rosette" }, // Lavender Lilac
 
-    // TIER 4: 10 Lush Spilling Base-Skirt Roses & Dahlias kissing the marble step surface (heavy cornflower blue + lavender + ivory/blush!)
-    { r: 0.6, y: 0.14, ang: 0.14, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
-    { r: 0.61, y: 0.13, ang: 0.78, diam: 0.29, tilt: 0.94, pal: 4, kind: "rosette" }, // Lavender Lilac
-    { r: 0.6, y: 0.14, ang: 1.4, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
-    { r: 0.61, y: 0.13, ang: 2.02, diam: 0.29, tilt: 0.94, pal: 0, kind: "rosette" }, // Snow White
-    { r: 0.6, y: 0.14, ang: 2.66, diam: 0.3, tilt: 0.92, pal: 6, kind: "rosette" }, // Powder Sky Blue
-    { r: 0.61, y: 0.13, ang: 3.28, diam: 0.29, tilt: 0.94, pal: 2, kind: "rosette" }, // Blush Pink
-    { r: 0.6, y: 0.14, ang: 3.92, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
-    { r: 0.61, y: 0.13, ang: 4.54, diam: 0.29, tilt: 0.94, pal: 4, kind: "rosette" }, // Lavender Lilac
-    { r: 0.6, y: 0.14, ang: 5.18, diam: 0.3, tilt: 0.92, pal: 1, kind: "rosette" }, // Creamy Ivory
-    { r: 0.61, y: 0.13, ang: 5.8, diam: 0.29, tilt: 0.94, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+    // TIER 4 — PILLOWY BILLOWING CROWN (9 blooms, y = 1.00..1.28, r = 0.04..0.26): Snow White, Ivory, Blush & Soft Lilac!
+    { r: 0.25, y: 1.03, ang: 0.42, diam: 0.35, tilt: 0.36, pal: 1, kind: "peony" }, // Creamy Ivory
+    { r: 0.24, y: 1.07, ang: 1.32, diam: 0.34, tilt: 0.34, pal: 2, kind: "peony" }, // Romantic Blush Pink
+    { r: 0.25, y: 1.04, ang: 2.22, diam: 0.35, tilt: 0.36, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.24, y: 1.08, ang: 3.12, diam: 0.34, tilt: 0.34, pal: 4, kind: "rosette" }, // Whisper Lavender
+    { r: 0.25, y: 1.05, ang: 4.02, diam: 0.34, tilt: 0.36, pal: 3, kind: "peony" }, // Soft Peach-Blush
+    { r: 0.24, y: 1.08, ang: 4.92, diam: 0.34, tilt: 0.34, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.25, y: 1.04, ang: 5.82, diam: 0.35, tilt: 0.36, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.11, y: 1.24, ang: 0.85, diam: 0.36, tilt: 0.16, pal: 0, kind: "peony" }, // Snow White Crown Hero
+    { r: 0.11, y: 1.22, ang: 3.95, diam: 0.35, tilt: 0.18, pal: 2, kind: "peony" }, // Blush Pink Crown Hero
   ];
 
   cascadeBlooms.forEach((bl) => {
@@ -4260,8 +4265,8 @@ function buildStairCascadeFloralClump(seed) {
     const rad = bl.r * (0.95 + rand() * 0.08);
     const yTip = bl.y + (rand() - 0.5) * 0.03;
     const tip = new THREE.Vector3(Math.cos(ang) * rad, yTip, Math.sin(ang) * rad);
-    const root = new THREE.Vector3(Math.cos(ang) * 0.06, -0.02, Math.sin(ang) * 0.06);
-    appendTaperedLimb(stems, [root, tip], 0.009, 0.005, 2, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
+    const root = new THREE.Vector3(Math.cos(ang) * 0.05, Math.max(-0.02, yTip - 0.42), Math.sin(ang) * 0.05);
+    appendTaperedLimb(stems, [root, tip], 0.0085, 0.0048, 2, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
 
     const aim = new THREE.Vector3(
       Math.cos(ang) * Math.sin(bl.tilt),
@@ -4281,31 +4286,29 @@ function buildStairCascadeFloralClump(seed) {
     );
   });
 
-  // 2. 10 Graceful Rising Spray-Rose & Pointed Rosebud Stems dancing organically above & outward (like reference upper branches!)
+  // 2. 8 Tight, Natural Spray-Rose & Rosebud Accents peeking softly (+14–26cm) above the billowing rose crown
   const sprayStems = [
-    { r: 0.16, y: 0.94, ang: 0.88, diam: 0.18, tilt: 0.2, pal: 2, isBud: false }, // Tall Blush Spray Rose
-    { r: 0.26, y: 0.89, ang: 2.38, diam: 0.17, tilt: 0.26, pal: 0, isBud: false }, // Tall White Spray Rose
-    { r: 0.24, y: 0.91, ang: 4.18, diam: 0.18, tilt: 0.24, pal: 4, isBud: false }, // Tall Lavender Spray Rose
-    { r: 0.28, y: 0.86, ang: 5.58, diam: 0.17, tilt: 0.28, pal: 6, isBud: false }, // Tall Sky-Blue Spray Rose
-    { r: 0.44, y: 0.72, ang: 1.65, diam: 0.16, tilt: 0.42, pal: 7, isBud: false }, // Side Mauve Spray Rose
-    { r: 0.46, y: 0.7, ang: 3.45, diam: 0.16, tilt: 0.45, pal: 3, isBud: false }, // Side Peach-Blush Spray Rose
-    { r: 0.22, y: 0.96, ang: 3.15, diam: 0.135, tilt: 0.22, pal: 2, isBud: true }, // Tall Blush Rosebud
-    { r: 0.34, y: 0.84, ang: 0.12, diam: 0.13, tilt: 0.34, pal: 4, isBud: true }, // Tall Lavender Rosebud
-    { r: 0.48, y: 0.64, ang: 4.92, diam: 0.13, tilt: 0.5, pal: 5, isBud: true }, // Side Cornflower Rosebud
-    { r: 0.52, y: 0.58, ang: 2.08, diam: 0.125, tilt: 0.54, pal: 1, isBud: true }, // Side Ivory Rosebud
+    { r: 0.16, y: 1.44, ang: 0.65, diam: 0.2, tilt: 0.18, pal: 0, isBud: false }, // White Spray Rose
+    { r: 0.24, y: 1.4, ang: 2.25, diam: 0.19, tilt: 0.26, pal: 2, isBud: false }, // Blush Spray Rose
+    { r: 0.22, y: 1.42, ang: 3.95, diam: 0.19, tilt: 0.24, pal: 4, isBud: false }, // Lavender Spray Rose
+    { r: 0.26, y: 1.36, ang: 5.38, diam: 0.18, tilt: 0.28, pal: 1, isBud: false }, // Ivory Spray Rose
+    { r: 0.38, y: 1.14, ang: 1.42, diam: 0.18, tilt: 0.44, pal: 3, isBud: false }, // Side Peach-Blush Rose
+    { r: 0.14, y: 1.48, ang: 3.05, diam: 0.135, tilt: 0.16, pal: 2, isBud: true }, // Blush Rosebud
+    { r: 0.28, y: 1.38, ang: 0.08, diam: 0.13, tilt: 0.28, pal: 0, isBud: true }, // White Rosebud
+    { r: 0.42, y: 1.06, ang: 4.72, diam: 0.13, tilt: 0.46, pal: 6, isBud: true }, // Side Sky-Blue Rosebud
   ];
 
   sprayStems.forEach((sp) => {
-    const ang = sp.ang + (rand() - 0.5) * 0.18;
+    const ang = sp.ang + (rand() - 0.5) * 0.16;
     const cx = Math.cos(ang) * sp.r;
     const cz = Math.sin(ang) * sp.r;
-    const root = new THREE.Vector3(cx * 0.35, 0.28, cz * 0.35);
+    const root = new THREE.Vector3(cx * 0.35, Math.max(0.45, sp.y - 0.45), cz * 0.35);
     const tip = new THREE.Vector3(cx, sp.y + (rand() - 0.5) * 0.04, cz);
     const mid = root.clone().lerp(tip, 0.52);
-    mid.x += (rand() - 0.5) * 0.05;
-    mid.z += (rand() - 0.5) * 0.05;
+    mid.x += (rand() - 0.5) * 0.04;
+    mid.z += (rand() - 0.5) * 0.04;
 
-    appendTaperedLimb(stems, [root, mid, tip], 0.007, 0.0038, 3, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
+    appendTaperedLimb(stems, [root, mid, tip], 0.0065, 0.0036, 3, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
 
     const aim = new THREE.Vector3(
       Math.cos(ang) * Math.sin(sp.tilt),
@@ -4320,20 +4323,18 @@ function buildStairCascadeFloralClump(seed) {
     }
   });
 
-  // 3. 8 Graceful Rising Delphinium / Larkspur Pastel Spires (tall vertical spikes seen in the reference photo!)
+  // 3. 6 Compact Pastel Delphinium Tips emerging organically from the dense rose mass (refined height, zero spindliness!)
   const spireSpecs = [
-    { r: 0.15, y: 0.56, ang: 0.55, tilt: 0.22, len: 0.56, drop: 0.08, col: 0 }, // Tall Cornflower Blue Spire
-    { r: 0.2, y: 0.54, ang: 2.1, tilt: 0.26, len: 0.54, drop: 0.09, col: 1 }, // Tall Lavender Spire
-    { r: 0.18, y: 0.55, ang: 3.68, tilt: 0.24, len: 0.52, drop: 0.08, col: 2 }, // Tall Blush Pink Spire
-    { r: 0.2, y: 0.54, ang: 5.22, tilt: 0.26, len: 0.54, drop: 0.09, col: 3 }, // Tall Bridal White Spire
-    { r: 0.4, y: 0.36, ang: 1.32, tilt: 0.54, len: 0.44, drop: 0.1, col: 0 }, // Side Cornflower Blue Spire
-    { r: 0.42, y: 0.35, ang: 2.92, tilt: 0.56, len: 0.42, drop: 0.1, col: 2 }, // Side Blush Spire
-    { r: 0.4, y: 0.36, ang: 4.5, tilt: 0.54, len: 0.44, drop: 0.1, col: 1 }, // Side Lavender Spire
-    { r: 0.42, y: 0.35, ang: 6.02, tilt: 0.56, len: 0.42, drop: 0.1, col: 3 }, // Side White Spire
+    { r: 0.14, y: 1.12, ang: 0.48, tilt: 0.2, len: 0.36, drop: 0.06, col: 3 }, // White Crown Tip
+    { r: 0.18, y: 1.1, ang: 2.52, tilt: 0.24, len: 0.35, drop: 0.06, col: 2 }, // Blush Crown Tip
+    { r: 0.18, y: 1.1, ang: 4.62, tilt: 0.24, len: 0.35, drop: 0.06, col: 1 }, // Lavender Crown Tip
+    { r: 0.38, y: 0.62, ang: 1.18, tilt: 0.42, len: 0.38, drop: 0.07, col: 0 }, // Cornflower Blue Side Spike
+    { r: 0.4, y: 0.58, ang: 3.35, tilt: 0.44, len: 0.36, drop: 0.07, col: 0 }, // Cornflower Blue Side Spike
+    { r: 0.38, y: 0.6, ang: 5.42, tilt: 0.42, len: 0.36, drop: 0.07, col: 1 }, // Lavender Side Spike
   ];
 
   spireSpecs.forEach((sp) => {
-    const ang = sp.ang + (rand() - 0.5) * 0.2;
+    const ang = sp.ang + (rand() - 0.5) * 0.18;
     const basePt = new THREE.Vector3(Math.cos(ang) * sp.r, sp.y, Math.sin(ang) * sp.r);
     const growDir = new THREE.Vector3(
       Math.cos(ang) * Math.sin(sp.tilt),
@@ -4345,33 +4346,32 @@ function buildStairCascadeFloralClump(seed) {
       roses,
       basePt,
       growDir,
-      sp.len * (0.92 + rand() * 0.16),
+      sp.len * (0.92 + rand() * 0.14),
       sp.drop,
-      10,
+      9,
       DELPHINIUM_SPIRE_COLORS[sp.col],
       rand,
     );
   });
 
-  // 4. 14 Deep Dark Eucalyptus / Garden Rose Leaf Sprigs peeking cleanly around the perimeter & crevices
+  // 4. 14 Deep Dark Eucalyptus / Garden Rose Leaf Sprigs tucked into the edges & crevices for realistic depth
   for (let f = 0; f < 14; f++) {
-    const fa = (f * Math.PI * 2) / 14 + 0.14 + (rand() - 0.5) * 0.14;
-    const isUpper = f % 3 === 0;
-    const isMid = f % 3 === 1;
-    const rad = isUpper ? 0.42 : isMid ? 0.54 : 0.58;
-    const yPos = isUpper ? 0.52 : isMid ? 0.32 : 0.12;
+    const fa = (f * Math.PI * 2) / 14 + 0.16 + (rand() - 0.5) * 0.14;
+    const tier = f % 3;
+    const rad = tier === 0 ? 0.56 : tier === 1 ? 0.46 : 0.34;
+    const yPos = tier === 0 ? 0.14 : tier === 1 ? 0.52 : 0.88;
     const anchor = new THREE.Vector3(Math.cos(fa) * rad, yPos, Math.sin(fa) * rad);
     const outDir = new THREE.Vector3(
-      Math.cos(fa) * (isUpper ? 0.82 : 0.95),
-      isUpper ? 0.48 : isMid ? 0.26 : 0.08,
-      Math.sin(fa) * (isUpper ? 0.82 : 0.95),
+      Math.cos(fa) * (tier === 2 ? 0.82 : 0.94),
+      tier === 2 ? 0.48 : tier === 1 ? 0.28 : 0.1,
+      Math.sin(fa) * (tier === 2 ? 0.82 : 0.94),
     ).normalize();
     appendFrenchRoseLeafSprig(
       stems,
       leaves,
       anchor,
       outDir,
-      (isUpper ? 0.94 : 1.12) + rand() * 0.16,
+      (tier === 2 ? 0.88 : 1.06) + rand() * 0.14,
       true,
       rand,
     );
@@ -4379,9 +4379,9 @@ function buildStairCascadeFloralClump(seed) {
 
   // Deep natural eucalyptus / dark forest-sage leaf tint matching the reference photo's crisp dark foliage accents
   for (let i = 0; i < leaves.colors.length; i += 3) {
-    leaves.colors[i] *= 0.54;
-    leaves.colors[i + 1] *= 0.72;
-    leaves.colors[i + 2] *= 0.6;
+    leaves.colors[i] *= 0.52;
+    leaves.colors[i + 1] *= 0.7;
+    leaves.colors[i + 2] *= 0.58;
   }
 
   return {

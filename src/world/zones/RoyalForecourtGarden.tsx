@@ -413,60 +413,63 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       grassObsList.push({ x: tx, z: tz, radius: 0.78 });
     });
 
-    // 3. Ultra-Lush Pastel Wedding Floral Cascades hugging the Foot of the Bottom Newel Posts
-    //    and overflowing directly ON EVERY ONE of the 8 Marble Steps (symmetric left & right!)
-    //    (Old sparse horizontal terrace rail flowers & floating mid-air clumps are removed.)
+    // 3. Sculptural Separated Pyramidal Wedding Rose/Peony Clusters along BOTH Sides of the Staircase
+    //    (4 distinct mother-and-companion floral sculptures per side with clean marble step breathing space!)
     [-1, 1].forEach((side) => {
       const sidePhase = side < 0 ? 0.35 : 2.55;
 
-      // A. Grand Lower Foot Anchor Mounds wrapping the base of each bottom pedestal & spilling onto the lower plaza
+      // Cluster 1: Grand Foot Sculpture wrapping front-inner base of Bottom Pedestal (z = 53.8, lower plaza)
       stairBqList.push(
-        { x: side * 4.28, y: LOWER_PLAZA_Y + 0.04, z: STAIR_END_Z + 0.42, s: 1.24, ry: sidePhase + 0.4, variant: "stair-cascade" },
-        { x: side * 5.05, y: LOWER_PLAZA_Y + 0.03, z: STAIR_END_Z + 0.82, s: 0.94, ry: sidePhase + 1.8, variant: "stair-cascade" },
-        { x: side * 3.58, y: LOWER_PLAZA_Y + 0.02, z: STAIR_END_Z + 0.36, s: 0.82, ry: sidePhase + 3.1, variant: "stair-cascade" },
-        { x: side * 5.56, y: LOWER_PLAZA_Y + 0.03, z: STAIR_END_Z + 0.12, s: 0.78, ry: sidePhase + 4.4, variant: "stair-cascade" },
+        { x: side * 4.44, y: LOWER_PLAZA_Y + 0.02, z: STAIR_END_Z + 0.32, s: 0.98, ry: sidePhase + 0.4, variant: "stair-cascade" },
+        { x: side * 3.74, y: LOWER_PLAZA_Y + 0.01, z: STAIR_END_Z + 0.46, s: 0.54, ry: sidePhase + 2.2, variant: "stair-cascade" },
       );
 
-      // B. Continuous 2-Row Billowing Pastel Cascade resting directly ON all 8 marble stair treads
-      for (let s = 0; s < STAIR_COUNT; s++) {
-        const stepSurfaceY = -s * stepDrop;
-        const zCenter = STAIR_START_Z + (s + 0.5) * stepDepth;
-        const wave = Math.sin(s * 0.92) * 0.1;
+      // Cluster 2: Lower-Mid Stair Sculpture on Step 5 (leaves Steps 7 & 6 cleanly exposed as marble breathing space!)
+      const s5Y = -5 * stepDrop;
+      const s5Z = STAIR_START_Z + 5.5 * stepDepth;
+      stairBqList.push(
+        { x: side * 4.22, y: s5Y + 0.02, z: s5Z, s: 0.8, ry: sidePhase + 1.5, variant: "stair-cascade" },
+        { x: side * 3.72, y: s5Y + 0.01, z: s5Z + 0.28, s: 0.45, ry: sidePhase + 3.4, variant: "stair-cascade" },
+      );
 
-        // Outer tall lush row hugging the inside of the classical marble staircase balustrade (zero poke-through outside rail)
-        const outerScale = 1.04 + wave + (s === 0 || s === STAIR_COUNT - 1 ? 0.08 : 0);
+      // Cluster 3: Upper-Mid Stair Sculpture on Step 2 (leaves Steps 4 & 3 cleanly exposed between Clusters 2 & 3!)
+      const s2Y = -2 * stepDrop;
+      const s2Z = STAIR_START_Z + 2.5 * stepDepth;
+      stairBqList.push(
+        { x: side * 4.22, y: s2Y + 0.02, z: s2Z, s: 0.84, ry: sidePhase + 2.8, variant: "stair-cascade" },
+        { x: side * 3.72, y: s2Y + 0.01, z: s2Z + 0.28, s: 0.47, ry: sidePhase + 4.7, variant: "stair-cascade" },
+      );
+
+      // Cluster 4: Top Pedestal Foot Sculpture at Top Step 0 (leaves Step 1 exposed between Clusters 3 & 4!)
+      const s0Z = STAIR_START_Z + 0.34;
+      stairBqList.push(
+        { x: side * 4.26, y: 0.02, z: s0Z, s: 0.88, ry: sidePhase + 4.1, variant: "stair-cascade" },
+        { x: side * 3.72, y: 0.01, z: s0Z + 0.28, s: 0.48, ry: sidePhase + 0.9, variant: "stair-cascade" },
+      );
+
+      // Soft Low Pastel Hydrangea Accents tucked cleanly into the marble step pockets between the tall rose towers
+      // (Anchored flush on the marble step via y = stepSurfaceY + s * 0.34, well inside x = ±4.99 balusters!)
+      const hydraStepPockets: { step: number; zFrac: number; xOff: number; s: number; ryOff: number }[] = [
+        // Pocket 1 (Steps 6–7 between Bottom Foot Cluster 1 & Lower-Mid Cluster 2)
+        { step: 6, zFrac: 0.48, xOff: 4.3, s: 0.5, ryOff: 0.6 },
+        { step: 7, zFrac: 0.42, xOff: 4.36, s: 0.42, ryOff: 2.3 },
+        // Pocket 2 (Steps 3–4 between Lower-Mid Cluster 2 & Upper-Mid Cluster 3)
+        { step: 4, zFrac: 0.46, xOff: 4.3, s: 0.46, ryOff: 1.4 },
+        { step: 3, zFrac: 0.52, xOff: 4.34, s: 0.44, ryOff: 3.7 },
+        // Pocket 3 (Step 1 between Upper-Mid Cluster 3 & Top Cluster 4)
+        { step: 1, zFrac: 0.5, xOff: 4.32, s: 0.46, ryOff: 2.9 },
+      ];
+      hydraStepPockets.forEach((hp) => {
+        const stepSurfaceY = -hp.step * stepDrop;
         stairBqList.push({
-          x: side * (4.16 + (s % 2 === 0 ? 0.05 : -0.04)),
-          y: stepSurfaceY + 0.03,
-          z: zCenter,
-          s: outerScale,
-          ry: sidePhase + s * 1.42,
-          variant: "stair-cascade",
+          x: side * hp.xOff,
+          y: stepSurfaceY + hp.s * 0.34,
+          z: STAIR_START_Z + (hp.step + hp.zFrac) * stepDepth,
+          s: hp.s,
+          ry: sidePhase + hp.ryOff,
+          variant: "hydrangea",
         });
-
-        // Inner spilling step row cascading softly onto the marble steps (staggered in Z for zero-gap continuity)
-        const innerScale = 0.78 + ((s + 1) % 3) * 0.07;
-        stairBqList.push({
-          x: side * (3.64 + (s % 2 === 0 ? -0.05 : 0.05)),
-          y: stepSurfaceY + 0.02,
-          z: zCenter + (s < STAIR_COUNT - 1 ? 0.24 : 0.1),
-          s: innerScale,
-          ry: sidePhase + s * 1.97 + 0.9,
-          variant: "stair-cascade",
-        });
-
-        // Interlocking riser cushion tucked cleanly against the inner balustrade curb between alternating steps
-        if (s > 0 && s % 2 === 1) {
-          stairBqList.push({
-            x: side * 4.26,
-            y: stepSurfaceY + 0.12,
-            z: zCenter - stepDepth * 0.46,
-            s: 0.86,
-            ry: sidePhase + s * 2.35,
-            variant: "stair-cascade",
-          });
-        }
-      }
+      });
     });
 
     // 4. Scattered Pink Peach Blossom Petals around each of the 14 tree bases (soil mound, rim, turf & marble plaza)
