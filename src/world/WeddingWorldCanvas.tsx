@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
 import { CameraRig } from "@/world/CameraRig";
@@ -19,10 +19,31 @@ import { StageZone } from "@/world/zones/StageZone";
 
 THREE.ColorManagement.enabled = true;
 
+function FirstFrameNotifier() {
+  const framesRef = useRef(0);
+  const notifiedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      useWeddingStore.getState().setCanvasReady(false);
+    };
+  }, []);
+
+  useFrame(() => {
+    if (notifiedRef.current) return;
+    framesRef.current += 1;
+    if (framesRef.current >= 2) {
+      notifiedRef.current = true;
+      useWeddingStore.getState().setCanvasReady(true);
+    }
+  });
+
+  return null;
+}
+
 export function WeddingWorldCanvas() {
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
   const [isMounted, setIsMounted] = useState(false);
-  const [canvasReady, setCanvasReady] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -30,15 +51,6 @@ export function WeddingWorldCanvas() {
 
   return (
     <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#6eb6f8]">
-      {/* Instant static palace backdrop shown only for the brief moments before the first WebGL frame */}
-      {!canvasReady && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#6eb6f8] bg-cover bg-center transition-opacity duration-300"
-          style={{ backgroundImage: "url('/assets/01-arch-gate-pastel-blue.jpg')" }}
-        />
-      )}
-
       {isMounted && (
         <Canvas
           shadows="percentage"
@@ -52,14 +64,12 @@ export function WeddingWorldCanvas() {
             toneMapping: THREE.NeutralToneMapping,
             toneMappingExposure: 1.04,
           }}
-          onCreated={() => {
-            window.requestAnimationFrame(() => setCanvasReady(true));
-          }}
         >
           <color attach="background" args={["#6eb6f8"]} />
           <fog attach="fog" args={["#bbdffb", 195, 430]} />
 
           <QualityScaler />
+          <FirstFrameNotifier />
           <CameraRig />
 
           {/* Immediate procedural sky, lighting, palace architecture, coastal panorama & atmosphere */}

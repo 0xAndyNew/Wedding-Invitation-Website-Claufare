@@ -479,51 +479,97 @@ function ArchFairyLightCurtain({ wireframe }: { wireframe: boolean }) {
 }
 
 /**
- * Symmetric low floral clusters + photorealistic crystal hurricane candles stepping down both ends of the 4-tier stage stairs.
+ * Symmetric overflowing pastel rose/peony (`stair-cascade`) + billowing hydrangea (`aisle-cloud`)
+ * cascades & photorealistic crystal hurricane candles stepping down all 4 tiers of the stage stairs
+ * onto the ballroom floor (both outer ends and inner flanks beside the center circular apron).
  */
 function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
   const { stepBouquets, stepCandles } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
     const candles: HurricaneCandlePlacement[] = [];
 
-    // 4 stair tiers: top deck to bottom floor
+    // 4 stair tiers: top deck to bottom step (matching StageZone 4-step marble geometry)
     const tiers = [
-      { y: 1.36, z: 3.02, outerX: 19.4, innerX: 5.55 },
-      { y: 1.02, z: 4.12, outerX: 20.7, innerX: 6.15 },
-      { y: 0.68, z: 5.18, outerX: 22.0, innerX: 6.75 },
-      { y: 0.34, z: 6.24, outerX: 23.2, innerX: 7.35 },
+      { y: 1.36, z: 2.98, bridgeZ: 2.56, outerX: 19.32, outerCompX: 18.78, outerBridgeX: 19.62, innerX: 5.26, innerCompX: 5.76, innerBridgeX: 5.18, outerS: 0.8, innerS: 0.76, cloudS: 0.78 },
+      { y: 1.02, z: 4.02, bridgeZ: 3.66, outerX: 20.68, outerCompX: 20.12, outerBridgeX: 20.42, innerX: 5.88, innerCompX: 6.4, innerBridgeX: 5.62, outerS: 0.78, innerS: 0.76, cloudS: 0.86 },
+      { y: 0.68, z: 5.1, bridgeZ: 4.74, outerX: 22.02, outerCompX: 21.44, outerBridgeX: 21.78, innerX: 6.46, innerCompX: 7.0, innerBridgeX: 6.18, outerS: 0.82, innerS: 0.8, cloudS: 0.88 },
+      { y: 0.34, z: 6.18, bridgeZ: 5.8, outerX: 23.38, outerCompX: 22.78, outerBridgeX: 23.12, innerX: 7.06, innerCompX: 7.62, innerBridgeX: 6.76, outerS: 0.84, innerS: 0.82, cloudS: 0.9 },
     ];
 
     [-1, 1].forEach((side) => {
+      const sidePhase = side < 0 ? 0.35 : 2.55;
+
       tiers.forEach((tier, tIdx) => {
-        // Outer stair-end floral + staggered crystal hurricane candle pair sitting directly on marble tread
-        const ox = side * tier.outerX;
-        bouquets.push({
-          x: ox,
-          y: tier.y + 0.16,
-          z: tier.z,
-          s: 0.42 - tIdx * 0.02,
-          ry: side * 0.8 + tIdx * 1.1,
-        });
-        candles.push(
-          { x: ox - side * 0.52, y: tier.y, z: tier.z + 0.08, glassR: 0.085, glassH: 0.42, waxH: 0.31 },
-          { x: ox - side * 0.78, y: tier.y, z: tier.z - 0.1, glassR: 0.075, glassH: 0.28, waxH: 0.2 },
+        const tierPhase = sidePhase + tIdx * 1.25;
+
+        // 1. Outer stair flank: hydrangea cloud bridge + pastel peony/rose mother & low companion
+        bouquets.push(
+          {
+            x: side * tier.outerBridgeX,
+            y: tier.y + tier.cloudS * 0.075,
+            z: tier.bridgeZ,
+            s: tier.cloudS,
+            ry: tierPhase + 0.85,
+            variant: "aisle-cloud",
+          },
+          {
+            x: side * tier.outerX,
+            y: tier.y + 0.02,
+            z: tier.z,
+            s: tier.outerS,
+            ry: tierPhase,
+            variant: "stair-cascade",
+          },
+          {
+            x: side * tier.outerCompX,
+            y: tier.y + 0.01,
+            z: tier.z + 0.12,
+            s: 0.48 + tIdx * 0.015,
+            ry: tierPhase + 1.95,
+            variant: "stair-cascade",
+          },
         );
 
-        // Inner stair-edge accent flanking the center round podium
-        const ix = side * tier.innerX;
-        if (tIdx % 2 === 0) {
-          bouquets.push({
-            x: ix,
-            y: tier.y + 0.15,
-            z: tier.z + 0.08,
-            s: 0.38,
-            ry: tIdx * 1.4,
-          });
-        }
+        // Crystal hurricane candle pair tucked cleanly inward of the outer floral cascade
+        const outerCandleBaseX = side * tier.outerCompX;
+        candles.push(
+          { x: outerCandleBaseX - side * 0.54, y: tier.y, z: tier.z + 0.12, glassR: 0.085, glassH: 0.42, waxH: 0.31 },
+          { x: outerCandleBaseX - side * 0.82, y: tier.y, z: tier.z - 0.04, glassR: 0.075, glassH: 0.28, waxH: 0.2 },
+        );
+
+        // 2. Inner stair flank hugging the center circular stage apron
+        const innerCloudS = tier.cloudS - 0.04;
+        bouquets.push(
+          {
+            x: side * tier.innerBridgeX,
+            y: tier.y + innerCloudS * 0.075,
+            z: tier.bridgeZ,
+            s: innerCloudS,
+            ry: tierPhase + 2.35,
+            variant: "aisle-cloud",
+          },
+          {
+            x: side * tier.innerX,
+            y: tier.y + 0.02,
+            z: tier.z,
+            s: tier.innerS,
+            ry: tierPhase + 1.1,
+            variant: "stair-cascade",
+          },
+          {
+            x: side * tier.innerCompX,
+            y: tier.y + 0.01,
+            z: tier.z + 0.12,
+            s: 0.46 + tIdx * 0.015,
+            ry: tierPhase + 3.1,
+            variant: "stair-cascade",
+          },
+        );
+
         const innerTall = tIdx % 2 === 1;
+        const innerCandleOffset = tIdx === 0 ? 0.72 : 0.56;
         candles.push({
-          x: ix + side * 0.48,
+          x: side * tier.innerCompX + side * innerCandleOffset,
           y: tier.y,
           z: tier.z + 0.12,
           glassR: innerTall ? 0.084 : 0.078,
@@ -531,6 +577,18 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
           waxH: innerTall ? 0.3 : 0.24,
         });
       });
+
+      // 3. Ballroom floor foot cascades anchoring both outer & inner stair flanks cleanly onto y = 0
+      bouquets.push(
+        // Outer foot spill
+        { x: side * 24.16, y: 0.88 * 0.075, z: 6.66, s: 0.88, ry: sidePhase + 2.1, variant: "aisle-cloud" },
+        { x: side * 23.62, y: 0.02, z: 6.86, s: 0.92, ry: sidePhase + 0.45, variant: "stair-cascade" },
+        { x: side * 22.96, y: 0.01, z: 7.0, s: 0.56, ry: sidePhase + 2.4, variant: "stair-cascade" },
+        // Inner foot spill
+        { x: side * 6.9, y: 0.84 * 0.075, z: 6.72, s: 0.84, ry: sidePhase + 3.5, variant: "aisle-cloud" },
+        { x: side * 7.46, y: 0.02, z: 6.86, s: 0.88, ry: sidePhase + 1.45, variant: "stair-cascade" },
+        { x: side * 8.08, y: 0.01, z: 6.98, s: 0.54, ry: sidePhase + 3.7, variant: "stair-cascade" },
+      );
     });
 
     return {
@@ -541,7 +599,13 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
 
   return (
     <group>
-      <LushFloralBatch items={stepBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
+      <LushFloralBatch
+        items={stepBouquets}
+        wireframe={wireframe}
+        withFairyLights
+        fairyLightOpacity={0.34}
+        castShadows={false}
+      />
       <HurricaneCandleBatch
         items={stepCandles}
         wireframe={wireframe}

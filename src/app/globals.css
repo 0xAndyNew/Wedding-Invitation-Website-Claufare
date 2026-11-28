@@ -3,6 +3,7 @@
 @theme {
   --font-sans: var(--font-sans-vn), "Segoe UI", sans-serif;
   --font-serif: var(--font-serif-vn), "Times New Roman", serif;
+  --font-script: var(--font-script-wedding), cursive;
   --color-pearl: #ffffff;
   --color-cloud: #f4f9ff;
   --color-ice: #e0f2fe;
@@ -22,4 +23,53 @@ body {
   color: #1e3a5f;
   user-select: none;
   -webkit-font-smoothing: antialiased;
+}
+
+@keyframes envelopeFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes sealSheen {
+  0% {
+    transform: translateX(-140%) rotate(24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  42% {
+    transform: translateX(140%) rotate(24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(140%) rotate(24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes moteFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(6px, -18px, 0) scale(1.25);
+    opacity: 0.78;
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
 }

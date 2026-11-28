@@ -266,6 +266,13 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
     const dentilGeo = new THREE.BoxGeometry(0.24, 0.22, 0.32);
     const quoinGeo = new THREE.BoxGeometry(0.75, 0.52, 0.75);
 
+    // 5. Axis-Aligned Château Slate Mansard Roof (rotate 45° BEFORE non-uniform scaling so corners sit flush inside walls!)
+    const mansardRoofGeo = new THREE.CylinderGeometry(0.84, 1.0, 3.5, 4, 1, true);
+    mansardRoofGeo.rotateY(Math.PI / 4);
+    mansardRoofGeo.scale(54.8 / Math.SQRT2, 1, 82.6 / Math.SQRT2);
+    mansardRoofGeo.computeVertexNormals();
+    mansardRoofGeo.computeBoundingSphere();
+
     return {
       triumphalSpandrel,
       pedimentTympanum,
@@ -273,6 +280,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       balusterGeo,
       dentilGeo,
       quoinGeo,
+      mansardRoofGeo,
     };
   }, []);
 
@@ -760,18 +768,16 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
 
       {/* Enclosing Sloped Château Slate Mansard Roof over the Grand Ballroom */}
       <mesh
-        position={[0, 16.05, -5.0]}
-        rotation-y={Math.PI / 4}
-        scale={[38.8, 1, 58.6]}
+        geometry={geometries.mansardRoofGeo}
+        position={[0, 16.05, -5.45]}
         castShadow
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <cylinderGeometry args={[0.84, 1.0, 3.5, 4, 1, true]} />
         <primitive object={materials.slateRoof} attach="material" />
       </mesh>
-      <mesh position={[0, 17.92, -5.0]} raycast={NOOP_RAYCAST}>
-        <boxGeometry args={[46.2, 0.28, 68.5]} />
+      <mesh position={[0, 17.92, -5.45]} raycast={NOOP_RAYCAST}>
+        <boxGeometry args={[46.2, 0.28, 69.5]} />
         <primitive object={materials.royalGold} attach="material" />
       </mesh>
 

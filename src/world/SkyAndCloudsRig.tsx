@@ -106,19 +106,17 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     return v;
   }
 
-  // Sculpted fair-weather Mediterranean cumulus density (~32% sky cover, preserving vivid blue sky!)
+  // Sculpted fair-weather Mediterranean cumulus density (~38% bold sunlit white banks over vivid blue sky, Ref 2!)
   float sampleCumulusLayer(vec2 p, float windT) {
     vec2 wp = p + vec2(windT * 0.018, windT * 0.007);
-    // Domain warp gives organic wind-blown cumulus edges instead of rigid blobs
     vec2 warp = vec2(
       fbm2(wp * 0.55 + vec2(1.4, -2.1)),
       fbm2(wp * 0.55 + vec2(-3.2, 4.7))
     ) - 0.5;
-    float macro = fbm2(wp * 0.36 + warp * 0.35);
-    float detail = cloudFbm(wp * 1.15 + warp * 0.48);
+    float macro = fbm2(wp * 0.34 + warp * 0.36);
+    float detail = cloudFbm(wp * 1.12 + warp * 0.46);
     float shape = macro * 0.58 + detail * 0.42;
-    // Crisp threshold leaves ~68% clear deep cerulean Mediterranean sky!
-    return smoothstep(0.51, 0.77, shape);
+    return smoothstep(0.47, 0.72, shape);
   }
 
   // Henyey-Greenstein phase function for realistic sunlit silver-lining forward scatter
@@ -230,10 +228,10 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
         float phase = hgPhase(lightCos, 0.62);
         float silverRim = clamp(phase * 1.15, 0.0, 0.85) * (1.0 - dens * 0.55);
 
-        vec3 dayLit    = vec3(1.00, 0.992, 0.975);
-        vec3 dayShadow = vec3(0.60, 0.72, 0.86);
-        vec3 dayCloud  = mix(dayShadow, dayLit, smoothstep(0.12, 0.92, lightEnergy));
-        dayCloud += vec3(1.0, 0.94, 0.82) * silverRim * 0.45;
+        vec3 dayLit    = vec3(1.04, 1.03, 1.01);
+        vec3 dayShadow = vec3(0.56, 0.68, 0.84);
+        vec3 dayCloud  = mix(dayShadow, dayLit, smoothstep(0.10, 0.86, lightEnergy));
+        dayCloud += vec3(1.0, 0.95, 0.85) * silverRim * 0.42;
 
         vec3 nightLit    = vec3(0.24, 0.34, 0.52);
         vec3 nightShadow = vec3(0.045, 0.082, 0.165);

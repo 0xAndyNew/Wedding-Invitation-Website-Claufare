@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { configureWeddingPlaylist, syncAmbientMusic } from "@/audio/weddingSound";
 import { WeddingWorldCanvas } from "@/world/WeddingWorldCanvas";
+import { IntroInvitationOverlay } from "@/components/ui/IntroInvitationOverlay";
 import { VideoTourHud } from "@/components/ui/VideoTourHud";
 import { HotspotModalManager } from "@/components/ui/HotspotModalManager";
 import { useWeddingStore } from "@/state/useWeddingStore";
@@ -29,14 +30,15 @@ export function WeddingClientApp({ initialData }: { initialData: WeddingSiteData
       const target = e.target as HTMLElement | null;
       if (target?.closest('[aria-label="Bật/tắt âm thanh"]')) return;
       const store = useWeddingStore.getState();
+      if (!store.hasEntered) return;
       if (!store.soundEnabled) {
         store.setSoundEnabled(true);
         syncAmbientMusic(true);
       }
     };
 
-    window.addEventListener("pointerdown", unlockMusic, { once: true });
-    window.addEventListener("keydown", unlockMusic, { once: true });
+    window.addEventListener("pointerdown", unlockMusic);
+    window.addEventListener("keydown", unlockMusic);
     return () => {
       window.removeEventListener("pointerdown", unlockMusic);
       window.removeEventListener("keydown", unlockMusic);
@@ -55,6 +57,7 @@ export function WeddingClientApp({ initialData }: { initialData: WeddingSiteData
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#6eb6f8]">
       <WeddingWorldCanvas />
+      <IntroInvitationOverlay />
       <VideoTourHud />
       <HotspotModalManager />
     </main>

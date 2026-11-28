@@ -58,6 +58,7 @@ export function stationFromProgress(p: number): StationId {
 
 interface WeddingStore {
   hasEntered: boolean;
+  canvasReady: boolean;
   tourMode: "playing" | "paused" | "focusing";
   activeStation: StationId;
   wireframeMode: boolean;
@@ -71,6 +72,7 @@ interface WeddingStore {
   wishes: GuestWish[];
 
   hydrateSiteData: (data: WeddingSiteData) => void;
+  setCanvasReady: (ready: boolean) => void;
   enterWedding: () => void;
   togglePlayPause: () => void;
   setTourPlaying: (playing: boolean) => void;
@@ -93,7 +95,8 @@ interface WeddingStore {
 }
 
 export const useWeddingStore = create<WeddingStore>((set, get) => ({
-  hasEntered: true,
+  hasEntered: false,
+  canvasReady: false,
   tourMode: "playing",
   activeStation: "garden",
   wireframeMode: false,
@@ -111,6 +114,11 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
       siteData: data,
       wishes: data.wishes,
     });
+  },
+
+  setCanvasReady: (ready) => {
+    if (get().canvasReady === ready) return;
+    set({ canvasReady: ready });
   },
 
   enterWedding: () => {

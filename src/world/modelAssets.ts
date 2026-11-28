@@ -14,16 +14,5 @@ export const MODEL_ASSETS = {
   WISHING_TREE: "/models/wishing-tree.glb?v=5",
 } as const;
 
-/** Models immediately visible from the opening camera (forecourt garden & entrance gate). */
-export const HERO_PRELOAD_MODELS: readonly string[] = [
-  MODEL_ASSETS.TREE_A,
-  MODEL_ASSETS.TREE_B,
-  MODEL_ASSETS.DRAGON_PHOENIX_GATE,
-  MODEL_ASSETS.CLUMP_A,
-  MODEL_ASSETS.CLUMP_B,
-  MODEL_ASSETS.AISLE_CLOUD,
-  MODEL_ASSETS.STAIR_CASCADE,
-];
-
 /** Complete list of all 3D GLB assets used across the venue. */
 export const ALL_MODEL_URLS: readonly string[] = Object.values(MODEL_ASSETS);
