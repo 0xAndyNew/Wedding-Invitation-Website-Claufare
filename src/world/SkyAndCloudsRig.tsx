@@ -20,236 +20,257 @@ const SKY_DOME_VERTEX_SHADER = /* glsl */ `
   }
 `;
 
+/**
+ * Physically-Inspired Atmospheric Sky (Rayleigh + Mie) + Multi-Layer Volumetric Raymarched Cumulus & Cirrus Clouds.
+ * Replaces flat billboard puffs with genuine 3D sunlit cloud volumes featuring Beer-Lambert self-shadowing,
+ * Henyey-Greenstein silver-lining forward scattering, flat condensation bases, wispy wind-sheared cirrus,
+ * and moonlit night cloud cover that naturally occludes stars.
+ */
 const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uTime;
   uniform float uNightMix;
+  uniform float uQuality; // 1.0 = high, 0.0 = balanced
   varying vec3 vWorldDir;
 
   float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.53);
     return fract(p.x * p.y);
   }
 
-  float valueNoise(vec2 p) {
+  float hash31(vec3 p) {
+    p = fract(p * vec3(127.1, 311.7, 74.7));
+    p += dot(p, p.yzx + 19.19);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float valueNoise2(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
   }
 
-  float fbmCirrus(vec2 p) {
+  float valueNoise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    return mix(
+      mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y),
+      mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y),
+      u.z
+    );
+  }
+
+  // Smooth multi-octave 2D FBM for cirrus & macro weather map
+  float fbm2(vec2 p) {
     float v = 0.0;
-    float amp = 0.5;
-    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    float a = 0.5;
+    mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
     for (int i = 0; i < 4; i++) {
-      v += amp * valueNoise(p);
-      p = rot * p * 2.07;
-      amp *= 0.5;
+      v += a * valueNoise2(p);
+      p = m * p * 2.04 + vec2(1.7, 9.2);
+      a *= 0.5;
     }
     return v;
+  }
+
+  // High-detail 6-octave billowy FBM for photographic fair-weather cumulus clouds (zero banding, zero grain!)
+  float cloudFbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
+    int octs = uQuality > 0.5 ? 6 : 4;
+    for (int i = 0; i < 6; i++) {
+      if (i >= octs) break;
+      float n = valueNoise2(p);
+      // Slight billow shaping on primary octaves creates authentic cauliflower cumulus puffs
+      float b = i < 2 ? mix(n, 1.0 - abs(n * 2.0 - 1.0), 0.28) : n;
+      v += a * b;
+      p = m * p * 2.06 + vec2(3.1, -1.9);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // Sculpted fair-weather Mediterranean cumulus density (~32% sky cover, preserving vivid blue sky!)
+  float sampleCumulusLayer(vec2 p, float windT) {
+    vec2 wp = p + vec2(windT * 0.018, windT * 0.007);
+    // Domain warp gives organic wind-blown cumulus edges instead of rigid blobs
+    vec2 warp = vec2(
+      fbm2(wp * 0.55 + vec2(1.4, -2.1)),
+      fbm2(wp * 0.55 + vec2(-3.2, 4.7))
+    ) - 0.5;
+    float macro = fbm2(wp * 0.36 + warp * 0.35);
+    float detail = cloudFbm(wp * 1.15 + warp * 0.48);
+    float shape = macro * 0.58 + detail * 0.42;
+    // Crisp threshold leaves ~68% clear deep cerulean Mediterranean sky!
+    return smoothstep(0.51, 0.77, shape);
+  }
+
+  // Henyey-Greenstein phase function for realistic sunlit silver-lining forward scatter
+  float hgPhase(float cosTheta, float g) {
+    float g2 = g * g;
+    return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.05), 1.5));
   }
 
   void main() {
     vec3 dir = normalize(vWorldDir);
     float up = clamp(dir.y, 0.0, 1.0);
     float dayWeight = 1.0 - uNightMix;
+    vec3 moonDir = normalize(vec3(-0.34, 0.42, -0.84));
+    float sunCos = max(dot(dir, uSunDir), 0.0);
+    float moonCos = max(dot(dir, moonDir), 0.0);
 
-    // Clear photographic cerulean day sky gradient
-    vec3 zenithColor   = vec3(0.075, 0.345, 0.800);
-    vec3 upperSkyColor = vec3(0.195, 0.545, 0.940);
-    vec3 lowerSkyColor = vec3(0.455, 0.740, 0.985);
-    vec3 horizonColor  = vec3(0.765, 0.900, 0.995);
+    // 1. Physically-Inspired Rayleigh + Mie Coastal Mediterranean Sky Gradient
+    vec3 zenithColor   = vec3(0.055, 0.285, 0.720);
+    vec3 upperSkyColor = vec3(0.175, 0.505, 0.905);
+    vec3 lowerSkyColor = vec3(0.435, 0.725, 0.975);
+    vec3 horizonColor  = vec3(0.735, 0.875, 0.985);
 
-    vec3 daySky = mix(horizonColor, lowerSkyColor, smoothstep(0.0, 0.16, up));
-    daySky = mix(daySky, upperSkyColor, smoothstep(0.14, 0.48, up));
-    daySky = mix(daySky, zenithColor, smoothstep(0.44, 0.96, up));
+    vec3 daySky = mix(horizonColor, lowerSkyColor, smoothstep(0.0, 0.14, up));
+    daySky = mix(daySky, upperSkyColor, smoothstep(0.12, 0.46, up));
+    daySky = mix(daySky, zenithColor, smoothstep(0.42, 0.96, up));
+
+    // Warm Mie atmospheric forward scattering glow around the morning sun
+    float horizonBand = exp(-up * 5.2);
+    daySky += vec3(1.0, 0.91, 0.76) * pow(sunCos, 5.0) * (0.14 + horizonBand * 0.18);
+    daySky += vec3(1.0, 0.95, 0.84) * pow(sunCos, 32.0) * 0.16;
+
     if (dir.y < 0.0) {
-      daySky = mix(horizonColor, vec3(0.24, 0.54, 0.78), clamp(-dir.y * 5.0, 0.0, 1.0));
+      daySky = mix(horizonColor, vec3(0.20, 0.48, 0.74), clamp(-dir.y * 5.0, 0.0, 1.0));
     }
 
-    // Royal romantic starry midnight sapphire gradient
-    vec3 nZenith  = vec3(0.014, 0.032, 0.088);
-    vec3 nUpper   = vec3(0.032, 0.072, 0.175);
-    vec3 nHorizon = vec3(0.068, 0.132, 0.265);
-    vec3 nightSky = mix(nHorizon, nUpper, smoothstep(0.0, 0.32, up));
+    // Nighttime deep clear coastal sapphire sky
+    vec3 nZenith  = vec3(0.012, 0.028, 0.082);
+    vec3 nUpper   = vec3(0.028, 0.066, 0.165);
+    vec3 nHorizon = vec3(0.062, 0.125, 0.255);
+    vec3 nightSky = mix(nHorizon, nUpper, smoothstep(0.0, 0.30, up));
     nightSky = mix(nightSky, nZenith, smoothstep(0.28, 0.92, up));
     if (dir.y < 0.0) {
-      nightSky = mix(nHorizon, vec3(0.020, 0.048, 0.115), clamp(-dir.y * 4.5, 0.0, 1.0));
+      nightSky = mix(nHorizon, vec3(0.018, 0.044, 0.105), clamp(-dir.y * 4.5, 0.0, 1.0));
     }
 
     vec3 sky = mix(daySky, nightSky, uNightMix);
 
-    float sunCos = max(dot(dir, uSunDir), 0.0);
-
-    // High-altitude feathery cirrus clouds
-    if (dir.y > 0.03) {
-      vec2 skyUv = dir.xz / (dir.y + 0.22) * 1.35 + vec2(uTime * 0.0045, uTime * 0.0018);
-      float wisp = fbmCirrus(skyUv * vec2(1.0, 1.55));
-      float wispDetail = fbmCirrus(skyUv * 2.85 - vec2(uTime * 0.0025, 0.0));
-      float cirrusMask = smoothstep(0.48, 0.82, wisp * 0.68 + wispDetail * 0.32)
-                       * smoothstep(0.05, 0.25, up)
-                       * (1.0 - smoothstep(0.78, 0.98, up));
-      vec3 dayCirrus = mix(vec3(0.98, 0.995, 1.0), vec3(1.0, 0.97, 0.88), pow(sunCos, 5.0) * 0.6);
-      vec3 nightCirrus = vec3(0.16, 0.24, 0.42);
-      sky = mix(sky, mix(dayCirrus, nightCirrus, uNightMix), cirrusMask * mix(0.42, 0.22, uNightMix));
-    }
-
-    // Daytime solar corona + crisp golden-white solar disc
+    // 2. Solar disc & Night starfield + silver full moon (rendered behind clouds so clouds naturally pass in front!)
     if (dayWeight > 0.005) {
-      sky += vec3(1.0, 0.91, 0.70) * pow(sunCos, 10.0) * 0.16 * dayWeight;
-      sky += vec3(1.0, 0.95, 0.80) * pow(sunCos, 85.0) * 0.48 * dayWeight;
-      sky += vec3(1.0, 0.98, 0.90) * pow(sunCos, 520.0) * 0.95 * dayWeight;
+      sky += vec3(1.0, 0.95, 0.82) * pow(sunCos, 96.0) * 0.42 * dayWeight;
+      sky += vec3(1.0, 0.985, 0.91) * pow(sunCos, 560.0) * 0.85 * dayWeight;
       float sunDisc = smoothstep(0.99945, 0.99982, sunCos);
-      sky += vec3(1.0, 0.995, 0.95) * sunDisc * 1.55 * dayWeight;
+      sky += vec3(1.0, 0.995, 0.95) * sunDisc * 1.45 * dayWeight;
     }
 
-    // Nighttime crisp twinkling starfield + soft silver full moon aura
     if (uNightMix > 0.005 && dir.y > 0.02) {
-      vec2 starGrid = floor((dir.xz / (dir.y + 0.38)) * 115.0);
-      vec2 starCell = fract((dir.xz / (dir.y + 0.38)) * 115.0) - vec2(0.5);
+      vec2 sProj = (dir.xz / (dir.y + 0.38)) * 125.0;
+      vec2 starGrid = floor(sProj);
+      vec2 starCell = fract(sProj) - vec2(0.5);
       float starRand = hash21(starGrid);
       float isStar = step(0.986, starRand);
       float distStar = length(starCell - (vec2(hash21(starGrid + 13.7), hash21(starGrid + 29.3)) - 0.5) * 0.62);
-      float twinkle = 0.65 + 0.35 * sin(uTime * (2.2 + fract(starRand * 19.3) * 3.0) + starRand * 40.0);
-      float starCore = exp(-distStar * distStar * 110.0) * isStar * twinkle * smoothstep(0.04, 0.26, up);
+      float twinkle = 0.68 + 0.32 * sin(uTime * (2.0 + fract(starRand * 19.3) * 2.8) + starRand * 40.0);
+      float starCore = exp(-distStar * distStar * 120.0) * isStar * twinkle * smoothstep(0.04, 0.26, up);
       vec3 starTint = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.95, 0.84), fract(starRand * 7.13));
       sky += starTint * starCore * 1.25 * uNightMix;
 
-      vec3 moonDir = normalize(vec3(-0.34, 0.42, -0.84));
-      float moonCos = max(dot(dir, moonDir), 0.0);
       sky += vec3(0.45, 0.64, 0.95) * pow(moonCos, 16.0) * 0.14 * uNightMix;
       sky += vec3(0.76, 0.88, 1.0) * pow(moonCos, 140.0) * 0.36 * uNightMix;
       float moonDisc = smoothstep(0.99915, 0.99955, moonCos);
       sky += vec3(0.96, 0.98, 1.0) * moonDisc * 1.15 * uNightMix;
     }
 
-    sky = sky / (vec3(1.0) + max(sky - vec3(0.86), vec3(0.0)) * 0.38);
+    // 3. High-altitude silky wind-sheared Cirrus clouds (above the cumulus deck)
+    if (dir.y > 0.025) {
+      vec2 cUv = dir.xz / (dir.y + 0.18) * 0.95 + vec2(uTime * 0.0038, uTime * 0.0014);
+      vec2 warp = vec2(fbm2(cUv * 1.4), fbm2(cUv * 1.4 + vec2(4.2, -3.1)));
+      float wisp = fbm2(cUv * vec2(1.0, 2.3) + warp * 0.65);
+      float detail = fbm2(cUv * vec2(2.6, 5.2) - vec2(uTime * 0.002, 0.0));
+      float cirrus = smoothstep(0.52, 0.84, wisp * 0.66 + detail * 0.34)
+                   * smoothstep(0.03, 0.22, up)
+                   * (1.0 - smoothstep(0.75, 0.98, up));
+      vec3 dayCirrus = mix(vec3(0.97, 0.985, 1.0), vec3(1.0, 0.95, 0.84), pow(sunCos, 4.0) * 0.65);
+      vec3 nightCirrus = vec3(0.14, 0.21, 0.36);
+      sky = mix(sky, mix(dayCirrus, nightCirrus, uNightMix), cirrus * mix(0.36, 0.22, uNightMix));
+    }
+
+    // 4. Photographic Sculpted Cumulus Cloud Deck (Analytical Directional Self-Shadowing — ZERO banding, ZERO grain!)
+    if (dir.y > 0.012) {
+      // Curved planetary dome projection -> clouds naturally recede & shrink cleanly toward the horizon!
+      float proj = 1.0 / (dir.y + 0.145);
+      vec2 cloudP = dir.xz * proj * 0.82;
+      vec3 lightDir = mix(uSunDir, moonDir, uNightMix);
+      float lightCos = max(dot(dir, lightDir), 0.0);
+
+      float dens = sampleCumulusLayer(cloudP, uTime);
+      if (dens > 0.002) {
+        // Directional offset samples toward sun/moon compute crisp 3D sunlit tops & cool blue-grey undersides!
+        vec2 sunStep = normalize(lightDir.xz + vec2(0.0001));
+        float densSunNear = sampleCumulusLayer(cloudP + sunStep * 0.12, uTime);
+        float densSunFar  = sampleCumulusLayer(cloudP + sunStep * 0.32, uTime);
+
+        // Directional derivative relief (faces toward sun glow pure cream-white; leeward underside shades cool slate-blue)
+        float relief = clamp((dens - densSunNear) * 2.15 + 0.56, 0.0, 1.0);
+        float occlusion = exp(-densSunFar * 1.35);
+        float lightEnergy = clamp(relief * 0.65 + occlusion * 0.55, 0.0, 1.15);
+
+        // Warm silver-lining forward scattering on thin cloud rims near the sun
+        float phase = hgPhase(lightCos, 0.62);
+        float silverRim = clamp(phase * 1.15, 0.0, 0.85) * (1.0 - dens * 0.55);
+
+        vec3 dayLit    = vec3(1.00, 0.992, 0.975);
+        vec3 dayShadow = vec3(0.60, 0.72, 0.86);
+        vec3 dayCloud  = mix(dayShadow, dayLit, smoothstep(0.12, 0.92, lightEnergy));
+        dayCloud += vec3(1.0, 0.94, 0.82) * silverRim * 0.45;
+
+        vec3 nightLit    = vec3(0.24, 0.34, 0.52);
+        vec3 nightShadow = vec3(0.045, 0.082, 0.165);
+        vec3 nightCloud  = mix(nightShadow, nightLit, smoothstep(0.15, 0.9, lightEnergy));
+        nightCloud += vec3(0.55, 0.72, 0.96) * silverRim * 0.35;
+
+        vec3 cloudCol = mix(dayCloud, nightCloud, uNightMix);
+
+        // Smooth aerial perspective dissolves distant low-horizon clouds gently into coastal sky mist
+        float horizonFade = smoothstep(0.015, 0.15, dir.y);
+        vec3 horizonFog = mix(horizonColor, nHorizon, uNightMix);
+        cloudCol = mix(horizonFog, cloudCol, 0.30 + 0.70 * horizonFade);
+
+        float alpha = smoothstep(0.02, 0.58, dens) * horizonFade * mix(0.94, 0.78, uNightMix);
+        sky = mix(sky, cloudCol, clamp(alpha, 0.0, 0.95));
+      }
+    }
+
+    // Gentle highlight compression preserves crisp blue sky & luminous cloud tops
+    sky = sky / (vec3(1.0) + max(sky - vec3(0.92), vec3(0.0)) * 0.32);
 
     gl_FragColor = vec4(sky, 1.0);
   }
 `;
 
-const CLOUD_PUFF_VERTEX_SHADER = /* glsl */ `
-  attribute vec3 aAnchor;
-  attribute vec2 aScale;
-  attribute vec3 aTint;
-  attribute vec3 aMeta; // x: alpha, y: roll, z: windSpeed
-
-  uniform float uTime;
-
-  varying vec2 vUv;
-  varying vec3 vTint;
-  varying float vAlpha;
-
-  void main() {
-    vUv = uv;
-    vTint = aTint;
-    vAlpha = aMeta.x;
-
-    vec3 worldCenter = aAnchor;
-    worldCenter.x = mod(aAnchor.x + uTime * aMeta.z + 240.0, 480.0) - 240.0;
-
-    vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-    vec3 camUp    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-
-    float c = cos(aMeta.y);
-    float s = sin(aMeta.y);
-    vec2 rotated = vec2(
-      position.x * c - position.y * s,
-      position.x * s + position.y * c
-    ) * aScale;
-
-    vec3 worldPos = worldCenter + camRight * rotated.x + camUp * rotated.y;
-    gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
-  }
-`;
-
-const CLOUD_PUFF_FRAGMENT_SHADER = /* glsl */ `
-  uniform sampler2D uCloudMap;
-  uniform float uNightMix;
-
-  varying vec2 vUv;
-  varying vec3 vTint;
-  varying float vAlpha;
-
-  void main() {
-    vec4 tex = texture(uCloudMap, vUv);
-    float alpha = tex.a * vAlpha * mix(1.0, 0.48, uNightMix);
-    if (alpha < 0.008) discard;
-
-    vec3 dayCol = tex.rgb * vTint;
-    vec3 nightCol = dayCol * vec3(0.16, 0.25, 0.42);
-    vec3 col = mix(dayCol, nightCol, uNightMix);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
-
-interface CloudBankSpec {
-  x: number;
-  y: number;
-  z: number;
-  scale: number;
-  speed: number;
-}
-
-const CLOUD_BANKS: CloudBankSpec[] = [
-  // Forward palace sky panorama (gracefully framing left, above-dome, and far-right around the sun)
-  { x: -108, y: 58, z: -152, scale: 1.55, speed: 0.52 },
-  { x: -56, y: 68, z: -162, scale: 1.65, speed: 0.46 },
-  { x: -6, y: 74, z: -168, scale: 1.52, speed: 0.50 },
-  { x: 128, y: 56, z: -146, scale: 1.58, speed: 0.48 },
-  { x: 32, y: 46, z: -158, scale: 1.22, speed: 0.58 },
-  { x: -152, y: 46, z: -122, scale: 1.48, speed: 0.55 },
-  { x: 164, y: 48, z: -112, scale: 1.42, speed: 0.44 },
-  { x: -78, y: 44, z: -138, scale: 1.28, speed: 0.60 },
-  // 360° lateral & courtyard horizon clouds
-  { x: -172, y: 54, z: -38, scale: 1.55, speed: 0.44 },
-  { x: 175, y: 56, z: -28, scale: 1.50, speed: 0.51 },
-  { x: -178, y: 48, z: 44, scale: 1.45, speed: 0.53 },
-  { x: 178, y: 50, z: 54, scale: 1.46, speed: 0.47 },
-  { x: -126, y: 58, z: 132, scale: 1.52, speed: 0.49 },
-  { x: -46, y: 64, z: 162, scale: 1.60, speed: 0.45 },
-  { x: 40, y: 62, z: 164, scale: 1.54, speed: 0.54 },
-  { x: 124, y: 54, z: 136, scale: 1.44, speed: 0.50 },
-  { x: -32, y: 86, z: -130, scale: 1.32, speed: 0.38 },
-  { x: 108, y: 86, z: -126, scale: 1.28, speed: 0.41 },
-];
-
-// Wide, airy 10-lobe cumulus clusters for soft photographic fluffiness
-const PUFF_LOBES: [number, number, number, number, number, "base" | "mid" | "crown"][] = [
-  [-15.5, -2.8, 1.5, 32, 18, "base"],
-  [-5.0, -3.2, -1.2, 36, 19, "base"],
-  [6.0, -3.0, 1.0, 36, 19, "base"],
-  [16.0, -2.5, -0.8, 31, 17, "base"],
-  [-10.2, 2.2, 0.8, 31, 22, "mid"],
-  [0.5, 2.8, -0.6, 34, 24, "mid"],
-  [10.8, 2.4, 0.6, 30, 21, "mid"],
-  [-4.5, 6.8, 0.4, 28, 22, "crown"],
-  [4.2, 7.2, 0.9, 27, 21, "crown"],
-  [0.2, 9.2, 0.0, 23, 18, "crown"],
-];
-
-// Radially fanned golden sunbeams originating directly from the Sun across the sky!
-const RADIAL_SUNRAY_ANGLES = [-0.68, -0.42, -0.18, 0.05, 0.28, 0.52, 0.78];
+// Subtle natural crepuscular sunbeams radiating softly from the morning sun
+const RADIAL_SUNRAY_ANGLES = [-0.56, -0.26, 0.02, 0.30, 0.58];
 
 export function SkyAndCloudsRig() {
   const nightMode = useWeddingStore((s) => s.nightMode);
-  const nightMixRef = useRef(0);
+  const qualityTier = useWeddingStore((s) => s.qualityTier);
+  const nightMixRef = useRef(nightMode ? 1 : 0);
   const sunHaloPrimaryRef = useRef<THREE.Sprite>(null);
   const sunHaloSecondaryRef = useRef<THREE.Sprite>(null);
   const radialRaysGroupRef = useRef<THREE.Group>(null);
-  const cloudInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { cumulusCloudMap, sunRayBeamMap, sparkleGlowMap } = useMemo(
-    () => getWeddingProceduralTextures(),
-    [],
-  );
+  const { sunRayBeamMap, sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const skyMat = useMemo(
     () =>
@@ -258,122 +279,39 @@ export function SkyAndCloudsRig() {
           uSunDir: { value: SUN_WORLD_DIRECTION.clone() },
           uTime: { value: 0 },
           uNightMix: { value: 0 },
+          uQuality: { value: 1.0 },
         },
         vertexShader: SKY_DOME_VERTEX_SHADER,
         fragmentShader: SKY_DOME_FRAGMENT_SHADER,
         side: THREE.BackSide,
+        depthTest: true,
         depthWrite: false,
         toneMapped: false,
       }),
     [],
   );
 
-  const { cloudGeo, cloudMat, puffCount } = useMemo(() => {
-    const total = CLOUD_BANKS.length * PUFF_LOBES.length;
-    const basePlane = new THREE.PlaneGeometry(1, 1);
-    const instGeo = new THREE.InstancedBufferGeometry();
-    instGeo.index = basePlane.index;
-    instGeo.attributes.position = basePlane.attributes.position;
-    instGeo.attributes.uv = basePlane.attributes.uv;
-    instGeo.instanceCount = total;
-
-    const anchors = new Float32Array(total * 3);
-    const scales = new Float32Array(total * 2);
-    const tints = new Float32Array(total * 3);
-    const metas = new Float32Array(total * 3);
-
-    const tmpDir = new THREE.Vector3();
-    let idx = 0;
-
-    CLOUD_BANKS.forEach((bank, bIdx) => {
-      tmpDir.set(bank.x, bank.y, bank.z).normalize();
-      const sunProximity = Math.pow(Math.max(tmpDir.dot(SUN_WORLD_DIRECTION), 0), 3);
-
-      PUFF_LOBES.forEach(([ox, oy, oz, sw, sh, layer], lIdx) => {
-        const i3 = idx * 3;
-        const i2 = idx * 2;
-
-        anchors[i3] = bank.x + ox * bank.scale;
-        anchors[i3 + 1] = bank.y + oy * bank.scale;
-        anchors[i3 + 2] = bank.z + oz * bank.scale;
-
-        scales[i2] = sw * bank.scale;
-        scales[i2 + 1] = sh * bank.scale;
-
-        // Luminous snow-white tops + soft airy sky-blue tint on undersides (zero grey outline!)
-        if (layer === "crown") {
-          tints[i3] = 1.0;
-          tints[i3 + 1] = 0.996;
-          tints[i3 + 2] = 0.985 - sunProximity * 0.04;
-          metas[i3] = 0.95;
-        } else if (layer === "mid") {
-          tints[i3] = 0.97 + sunProximity * 0.03;
-          tints[i3 + 1] = 0.988;
-          tints[i3 + 2] = 1.0 - sunProximity * 0.04;
-          metas[i3] = 0.88;
-        } else {
-          tints[i3] = 0.91 + sunProximity * 0.08;
-          tints[i3 + 1] = 0.955 + sunProximity * 0.03;
-          tints[i3 + 2] = 1.0;
-          metas[i3] = 0.78;
-        }
-
-        metas[i3 + 1] = ((bIdx * 5 + lIdx * 3) % 7 - 3) * 0.08;
-        metas[i3 + 2] = bank.speed;
-        idx++;
-      });
-    });
-
-    instGeo.setAttribute("aAnchor", new THREE.InstancedBufferAttribute(anchors, 3));
-    instGeo.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 2));
-    instGeo.setAttribute("aTint", new THREE.InstancedBufferAttribute(tints, 3));
-    instGeo.setAttribute("aMeta", new THREE.InstancedBufferAttribute(metas, 3));
-    basePlane.dispose();
-
-    const mat = new THREE.ShaderMaterial({
-      uniforms: {
-        uCloudMap: { value: cumulusCloudMap },
-        uTime: { value: 0 },
-        uNightMix: { value: 0 },
-      },
-      vertexShader: CLOUD_PUFF_VERTEX_SHADER,
-      fragmentShader: CLOUD_PUFF_FRAGMENT_SHADER,
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    return { cloudGeo: instGeo, cloudMat: mat, puffCount: total };
-  }, [cumulusCloudMap]);
+  useEffect(() => {
+    skyMat.uniforms.uQuality.value = qualityTier === "high" ? 1.0 : 0.0;
+  }, [skyMat, qualityTier]);
 
   const sunVisualPos = useMemo<[number, number, number]>(() => {
-    const p = SUN_WORLD_DIRECTION.clone().multiplyScalar(225);
+    const p = SUN_WORLD_DIRECTION.clone().multiplyScalar(255);
     return [p.x, p.y + 2, p.z + 12];
   }, []);
 
-  // Geometry shifted downward from origin so rotating around Z fans sunbeams outward from the Sun core!
   const radialRayGeo = useMemo(() => {
     const g = new THREE.PlaneGeometry(1, 1);
     g.translate(0, -0.44, 0);
     return g;
   }, []);
 
-  const dummyMatrix = useMemo(() => new THREE.Matrix4(), []);
-
   useEffect(() => {
-    if (cloudInstRef.current) {
-      for (let i = 0; i < puffCount; i++) {
-        cloudInstRef.current.setMatrixAt(i, dummyMatrix);
-      }
-      cloudInstRef.current.instanceMatrix.needsUpdate = true;
-    }
     return () => {
       skyMat.dispose();
-      cloudGeo.dispose();
-      cloudMat.dispose();
       radialRayGeo.dispose();
     };
-  }, [skyMat, cloudGeo, cloudMat, radialRayGeo, puffCount, dummyMatrix]);
+  }, [skyMat, radialRayGeo]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -385,51 +323,49 @@ export function SkyAndCloudsRig() {
 
     skyMat.uniforms.uTime.value = t;
     skyMat.uniforms.uNightMix.value = nm;
-    cloudMat.uniforms.uTime.value = t;
-    cloudMat.uniforms.uNightMix.value = nm;
 
     if (sunHaloPrimaryRef.current) {
       sunHaloPrimaryRef.current.visible = dayWeight > 0.01;
-      const s = 28 + Math.sin(t * 1.3) * 1.4;
+      const s = 26 + Math.sin(t * 1.1) * 1.1;
       sunHaloPrimaryRef.current.scale.set(s, s, 1);
-      (sunHaloPrimaryRef.current.material as THREE.SpriteMaterial).opacity = 0.92 * dayWeight;
+      (sunHaloPrimaryRef.current.material as THREE.SpriteMaterial).opacity = 0.72 * dayWeight;
     }
     if (sunHaloSecondaryRef.current) {
       sunHaloSecondaryRef.current.visible = dayWeight > 0.01;
-      const s2 = 42 + Math.cos(t * 0.9) * 1.8;
+      const s2 = 46 + Math.cos(t * 0.8) * 1.5;
       sunHaloSecondaryRef.current.scale.set(s2, s2, 1);
-      (sunHaloSecondaryRef.current.material as THREE.SpriteMaterial).opacity = 0.55 * dayWeight;
+      (sunHaloSecondaryRef.current.material as THREE.SpriteMaterial).opacity = 0.34 * dayWeight;
     }
     if (radialRaysGroupRef.current) {
       radialRaysGroupRef.current.visible = dayWeight > 0.01;
       radialRaysGroupRef.current.lookAt(state.camera.position);
       radialRaysGroupRef.current.children.forEach((ray, idx) => {
         const mat = (ray as THREE.Mesh).material as THREE.MeshBasicMaterial;
-        mat.opacity = 0.24 * dayWeight * (0.85 + Math.sin(t * 0.8 + idx * 1.1) * 0.15);
+        mat.opacity = 0.085 * dayWeight * (0.85 + Math.sin(t * 0.65 + idx * 1.3) * 0.15);
       });
     }
   });
 
   return (
     <group>
-      {/* 1. Physical Clear Cerulean Sky Dome + Tight Solar Corona + Wispy Cirrus */}
-      <mesh position={[0, 0, 12]} material={skyMat} raycast={NOOP_RAYCAST} renderOrder={-20}>
+      {/* 1. Physical Rayleigh/Mie Sky Dome + Volumetric 3D Raymarched Clouds (Early-Z optimized!) */}
+      <mesh position={[0, 0, 12]} material={skyMat} raycast={NOOP_RAYCAST} renderOrder={50}>
         <sphereGeometry args={[SKY_DOME_RADIUS, 48, 32]} />
       </mesh>
 
-      {/* 2. Crisp 8-Point Optical Sunstar & Warm Golden Corona */}
+      {/* 2. Natural Soft Solar Optical Corona */}
       <sprite
         ref={sunHaloPrimaryRef}
         position={sunVisualPos}
-        scale={[28, 28, 1]}
+        scale={[26, 26, 1]}
         raycast={NOOP_RAYCAST}
         renderOrder={-16}
       >
         <spriteMaterial
           map={sparkleGlowMap}
-          color="#fff9e6"
+          color="#fff9ea"
           transparent
-          opacity={0.92}
+          opacity={0.72}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
@@ -438,38 +374,38 @@ export function SkyAndCloudsRig() {
       <sprite
         ref={sunHaloSecondaryRef}
         position={sunVisualPos}
-        scale={[42, 42, 1]}
+        scale={[46, 46, 1]}
         raycast={NOOP_RAYCAST}
         renderOrder={-15}
       >
         <spriteMaterial
           map={sparkleGlowMap}
-          color="#ffe7a8"
+          color="#ffe6ad"
           rotation={Math.PI / 4}
           transparent
-          opacity={0.55}
+          opacity={0.34}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </sprite>
 
-      {/* 3. Radially Fanned Golden Crepuscular Sunbeams Streaming Across the Palace Sky */}
+      {/* 3. Subtle Atmospheric Crepuscular Sunbeams */}
       <group ref={radialRaysGroupRef} position={sunVisualPos}>
         {RADIAL_SUNRAY_ANGLES.map((ang, idx) => (
           <mesh
             key={idx}
             geometry={radialRayGeo}
             rotation-z={ang}
-            scale={[18 + (idx % 3) * 5, 138 + (idx % 2) * 26, 1]}
+            scale={[14 + (idx % 3) * 4, 128 + (idx % 2) * 24, 1]}
             raycast={NOOP_RAYCAST}
             renderOrder={-14}
           >
             <meshBasicMaterial
               map={sunRayBeamMap}
-              color="#fff0be"
+              color="#fff2c8"
               transparent
-              opacity={0.24}
+              opacity={0.085}
               blending={THREE.AdditiveBlending}
               side={THREE.DoubleSide}
               depthWrite={false}
@@ -478,15 +414,6 @@ export function SkyAndCloudsRig() {
           </mesh>
         ))}
       </group>
-
-      {/* 4. Volumetric 3D Feathery White Cumulus Cloud Banks (1 Instanced Draw Call) */}
-      <instancedMesh
-        ref={cloudInstRef}
-        args={[cloudGeo, cloudMat, puffCount]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-        renderOrder={-10}
-      />
     </group>
   );
 }

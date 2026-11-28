@@ -16,14 +16,15 @@ const tmpDir = new THREE.Vector3();
 const tmpFinalLook = new THREE.Vector3();
 const spherical = new THREE.Spherical();
 
-const BOUNDS_X = 32.0;
-const BOUNDS_Z_MIN = -38.5;
-const BOUNDS_Z_MAX = 88.0;
+// Expanded waterfront bounds: walk right up to the marble balustrade (~0.85m clearance) on all 4 sides!
+const BOUNDS_X = 37.8; // Waterfront railing sits at x = ±38.65
+const BOUNDS_Z_MIN = -56.8; // Rear bay railing sits at z = -57.65
+const BOUNDS_Z_MAX = 96.8; // Front bay overlook railing sits at z = +97.65
 const LEVEL_PHI = Math.PI / 2;
-const MIN_PITCH_OFFSET = -0.78; // ~45° looking up at chandeliers & sky windows
-const MAX_PITCH_OFFSET = 1.25; // ~72° looking down at banquet dishes & chairs
+const MIN_PITCH_OFFSET = -0.78; // ~45° looking up at chandeliers & volumetric sky
+const MAX_PITCH_OFFSET = 1.28; // ~73° leaning over the railing to inspect waves & banquet dishes
 const MIN_PHI = 0.25;
-const MAX_PHI = Math.PI - 0.18;
+const MAX_PHI = Math.PI - 0.16;
 
 /**
  * Critically-damped 2nd-order spring (Unity SmoothDamp / Game Programming Gems 4).
@@ -60,18 +61,112 @@ function smoothDampAngle(
   return smoothDamp(current, current + diff, vel, smoothTime, delta);
 }
 
-function getFloorElevationAtZ(z: number): number {
+/**
+ * 2D Floor elevation solver distinguishing:
+ * - Lower Royal Courtyard & 360° Waterfront Promenade Esplanade (y = -1.76m)
+ * - Grand 8-Step Marble Staircase ramp (|x| <= 5.2, z ∈ [44.5, 53.5])
+ * - Indoor Ballroom & Upper Entrance Terrace (y = 0.0m, rising to stage 1.36m at z < -35)
+ */
+function getFloorElevationAtXZ(x: number, z: number): number {
+  const absX = Math.abs(x);
+  // Outside the palace walls or behind the rear facade -> waterfront promenade esplanade
+  if (absX > 28.4 || z < -47.8 || z >= 53.5) {
+    return -1.76;
+  }
+  // Between terrace edge (z = 44.5) and bottom of stairs (z = 53.5)
+  if (z > 44.5) {
+    if (absX <= 5.2) {
+      return -((z - 44.5) / 9.0) * 1.76;
+    }
+    return -1.76;
+  }
+  // Inside palace ballroom & grand ceremony stage
   if (z < -35.0) {
     return Math.min(1.36, ((-35.0 - z) / 3.2) * 1.36);
   }
-  if (z <= 44.5) return 0;
-  if (z >= 53.5) return -1.76;
-  return -((z - 44.5) / 9.0) * 1.76;
+  return 0;
 }
 
-function clampHorizontalBounds(pos: [number, number, number]) {
+/**
+ * Smooth sliding venue & waterfront railing bounds:
+ * - Allows walking right up to every marble balustrade (x = ±37.8, z = +96.8, z = -56.8)
+ * - Allows strolling along the left/right/rear waterfront esplanade outside the palace walls
+ * - Prevents clipping through exterior palace stone walls, 4 corner towers, or terrace railing
+ */
+function clampHorizontalBounds(pos: [number, number, number], prevX?: number, prevZ?: number) {
   pos[0] = THREE.MathUtils.clamp(pos[0], -BOUNDS_X, BOUNDS_X);
   pos[2] = THREE.MathUtils.clamp(pos[2], BOUNDS_Z_MIN, BOUNDS_Z_MAX);
+
+  const px = prevX ?? pos[0];
+  const pz = prevZ ?? pos[2];
+
+  // Determine whether walker started inside the palace/upper terrace or outside on the promenade
+  const wasInsideHall = Math.abs(px) < 27.6 && pz >= -47.2 && pz <= 44.5;
+
+  if (wasInsideHall) {
+    // Inside ballroom (z < 35.6): keep cleanly inside arched gallery walls & back stage wall
+    if (pz < 35.6) {
+      pos[0] = THREE.MathUtils.clamp(pos[0], -26.2, 26.2);
+      pos[2] = Math.max(pos[2], -40.2);
+      // Front interior wing walls (x ∈ ±[6.7..27.3] at z ≈ 35.6) — pass freely through central triumphal arch!
+      if (pos[2] > 34.8 && Math.abs(pos[0]) > 6.5) {
+        pos[2] = 34.8;
+      }
+    } else {
+      // On Upper Entrance Terrace (z ∈ [35.6, 44.5]): can walk right up to upper balustrade, pass down stairs at |x| <= 4.45
+      pos[0] = THREE.MathUtils.clamp(pos[0], -26.5, 26.5);
+      if (pos[2] > 43.65 && Math.abs(pos[0]) > 4.45) {
+        pos[2] = 43.65;
+      }
+      // Prevent walking through front facade wings back into ballroom outside the central arch
+      if (pos[2] < 38.6 && Math.abs(pos[0]) > 6.5) {
+        pos[2] = 38.6;
+      }
+    }
+  } else {
+    // Outside on Lower Courtyard, Grand Stairs, or Waterfront Esplanade
+    // 1. Keep out of palace solid exterior footprint (slides smoothly along limestone walls & 4 corner towers!)
+    const wallX = 29.0;
+    const wallZMin = -48.3;
+    const wallZMax = 45.35;
+    if (Math.abs(pos[0]) < wallX && pos[2] > wallZMin && pos[2] < wallZMax) {
+      // Allow walking cleanly up the central grand marble staircase (|x| <= 4.45, z > 43.5)
+      const onStairs = Math.abs(pos[0]) <= 4.45 && pz >= 44.2;
+      if (!onStairs) {
+        const dxOut = wallX - Math.abs(pos[0]);
+        const dzFront = wallZMax - pos[2];
+        const dzBack = pos[2] - wallZMin;
+        if (dxOut <= dzFront && dxOut <= dzBack) {
+          pos[0] = (pos[0] >= 0 ? 1 : -1) * wallX;
+        } else if (dzFront <= dzBack) {
+          pos[2] = wallZMax;
+        } else {
+          pos[2] = wallZMin;
+        }
+      }
+    }
+
+    // 2. Smoothly slide around the 4 projecting corner castle tower foundations (x = ±28.9, z = 36.7 / -46.7)
+    const towers: [number, number][] = [
+      [-28.9, 36.7],
+      [28.9, 36.7],
+      [-28.9, -46.7],
+      [28.9, -46.7],
+    ];
+    const towerHalf = 3.85;
+    for (let i = 0; i < towers.length; i++) {
+      const [tx, tz] = towers[i];
+      const dx = pos[0] - tx;
+      const dz = pos[2] - tz;
+      if (Math.abs(dx) < towerHalf && Math.abs(dz) < towerHalf) {
+        if (towerHalf - Math.abs(dx) < towerHalf - Math.abs(dz)) {
+          pos[0] = tx + (dx >= 0 ? towerHalf : -towerHalf);
+        } else {
+          pos[2] = tz + (dz >= 0 ? towerHalf : -towerHalf);
+        }
+      }
+    }
+  }
 }
 
 /** Extracts orthonormal horizontal forward/right unit vectors on the XZ ground plane from lookDir. */
@@ -84,9 +179,11 @@ function getHorizontalAxes(lookDir: THREE.Vector3) {
 
 /** Moves the free-roam target on XZ, clamps venue bounds, and keeps HUD tour progress synced. */
 function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
+  const prevX = liveTourState.freeTargetPos[0];
+  const prevZ = liveTourState.freeTargetPos[2];
   liveTourState.freeTargetPos[0] += dxWorld;
   liveTourState.freeTargetPos[2] += dzWorld;
-  clampHorizontalBounds(liveTourState.freeTargetPos);
+  clampHorizontalBounds(liveTourState.freeTargetPos, prevX, prevZ);
 
   const approxProgress = THREE.MathUtils.clamp(
     (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
@@ -270,9 +367,11 @@ export function CameraRig() {
       const fwd = currentLookDir.current;
       const hLen = Math.hypot(fwd.x, fwd.z) || 1;
       const step = THREE.MathUtils.clamp(deltaPinch * 0.06, -1.8, 1.8);
+      const prevX = liveTourState.freeTargetPos[0];
+      const prevZ = liveTourState.freeTargetPos[2];
       liveTourState.freeTargetPos[0] += (fwd.x / hLen) * step;
       liveTourState.freeTargetPos[2] += (fwd.z / hLen) * step;
-      clampHorizontalBounds(liveTourState.freeTargetPos);
+      clampHorizontalBounds(liveTourState.freeTargetPos, prevX, prevZ);
     };
 
     const handleTouchEnd = () => {
@@ -395,8 +494,11 @@ export function CameraRig() {
       );
       posSmoothTime = 0.34;
     } else if (liveTourState.freeRoamActive) {
-      const floorY = getFloorElevationAtZ(liveTourState.freeTargetPos[2]);
-      liveTourState.freeTargetPos[1] = floorY + 2.38;
+      const floorY = getFloorElevationAtXZ(
+        liveTourState.freeTargetPos[0],
+        liveTourState.freeTargetPos[2],
+      );
+      liveTourState.freeTargetPos[1] = floorY + 2.32;
       tmpTargetPos.set(...liveTourState.freeTargetPos);
 
       // PURE world angles — scrolling or walking NEVER perturbs look direction!

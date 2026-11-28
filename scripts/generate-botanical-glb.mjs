@@ -4167,16 +4167,16 @@ function buildStairCascadeFloralClump(seed) {
   const roses = createPart();
   const leaves = createPart();
 
-  const stemBaseRGB = hexToLinearRGB("#2b4d34");
-  const stemTipRGB = hexToLinearRGB("#4b7451");
+  const stemBaseRGB = hexToLinearRGB("#5a9c24");
+  const stemTipRGB = hexToLinearRGB("#a4e842");
 
-  // 0. Full-shouldered dark-eucalyptus interior cushion (eliminates any see-through holes between blooms)
+  // 0. Full-shouldered fresh spring-lime interior cushion (eliminates any see-through holes between blooms)
   {
     const coreSegLon = 10;
     const coreSegLat = 6;
     const coreBaseIdx = leaves.positions.length / 3;
-    const coreDark = hexToLinearRGB("#1f3926");
-    const coreMid = hexToLinearRGB("#305439");
+    const coreDark = hexToLinearRGB("#427a1c");
+    const coreMid = hexToLinearRGB("#76bd2e");
     for (let iy = 0; iy <= coreSegLat; iy++) {
       const ty = iy / coreSegLat; // 0 = rounded crown, 1 = wide base
       const py = THREE.MathUtils.lerp(1.06, 0.04, ty);
@@ -4377,11 +4377,11 @@ function buildStairCascadeFloralClump(seed) {
     );
   }
 
-  // Deep natural eucalyptus / dark forest-sage leaf tint matching the reference photo's crisp dark foliage accents
+  // Fresh vibrant young banana-leaf green ("xanh nõn chuối") tint with crisp sunlit chartreuse highlights
   for (let i = 0; i < leaves.colors.length; i += 3) {
-    leaves.colors[i] *= 0.52;
-    leaves.colors[i + 1] *= 0.7;
-    leaves.colors[i + 2] *= 0.58;
+    leaves.colors[i] = Math.min(1.0, leaves.colors[i] * 2.2 + 0.45);
+    leaves.colors[i + 1] = Math.min(1.0, leaves.colors[i + 1] * 2.2 + 0.62);
+    leaves.colors[i + 2] = Math.min(1.0, leaves.colors[i + 2] * 0.32);
   }
 
   return {

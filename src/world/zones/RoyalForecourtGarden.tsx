@@ -447,27 +447,27 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         { x: side * 3.72, y: 0.01, z: s0Z + 0.28, s: 0.48, ry: sidePhase + 0.9, variant: "stair-cascade" },
       );
 
-      // Soft Low Pastel Hydrangea Accents tucked cleanly into the marble step pockets between the tall rose towers
-      // (Anchored flush on the marble step via y = stepSurfaceY + s * 0.34, well inside x = ±4.99 balusters!)
-      const hydraStepPockets: { step: number; zFrac: number; xOff: number; s: number; ryOff: number }[] = [
+      // Lush Indoor-Aisle Cloud Cushions (`aisle-cloud`) scaled proportionally to bridge the marble step pockets
+      // smoothly between the tall rose/peony towers (flush on step via y = stepSurfaceY + s * 0.075, well inside x = ±4.99 balusters!)
+      const cloudStepPockets: { step: number; zFrac: number; xOff: number; s: number; ryOff: number }[] = [
         // Pocket 1 (Steps 6–7 between Bottom Foot Cluster 1 & Lower-Mid Cluster 2)
-        { step: 6, zFrac: 0.48, xOff: 4.3, s: 0.5, ryOff: 0.6 },
-        { step: 7, zFrac: 0.42, xOff: 4.36, s: 0.42, ryOff: 2.3 },
+        { step: 6, zFrac: 0.45, xOff: 4.1, s: 0.94, ryOff: 0.8 },
+        { step: 7, zFrac: 0.38, xOff: 4.14, s: 0.84, ryOff: 2.6 },
         // Pocket 2 (Steps 3–4 between Lower-Mid Cluster 2 & Upper-Mid Cluster 3)
-        { step: 4, zFrac: 0.46, xOff: 4.3, s: 0.46, ryOff: 1.4 },
-        { step: 3, zFrac: 0.52, xOff: 4.34, s: 0.44, ryOff: 3.7 },
+        { step: 4, zFrac: 0.48, xOff: 4.1, s: 0.92, ryOff: 1.7 },
+        { step: 3, zFrac: 0.52, xOff: 4.12, s: 0.88, ryOff: 3.9 },
         // Pocket 3 (Step 1 between Upper-Mid Cluster 3 & Top Cluster 4)
-        { step: 1, zFrac: 0.5, xOff: 4.32, s: 0.46, ryOff: 2.9 },
+        { step: 1, zFrac: 0.48, xOff: 4.12, s: 0.9, ryOff: 2.9 },
       ];
-      hydraStepPockets.forEach((hp) => {
-        const stepSurfaceY = -hp.step * stepDrop;
+      cloudStepPockets.forEach((cp) => {
+        const stepSurfaceY = -cp.step * stepDrop;
         stairBqList.push({
-          x: side * hp.xOff,
-          y: stepSurfaceY + hp.s * 0.34,
-          z: STAIR_START_Z + (hp.step + hp.zFrac) * stepDepth,
-          s: hp.s,
-          ry: sidePhase + hp.ryOff,
-          variant: "hydrangea",
+          x: side * cp.xOff,
+          y: stepSurfaceY + cp.s * 0.075,
+          z: STAIR_START_Z + (cp.step + cp.zFrac) * stepDepth,
+          s: cp.s,
+          ry: sidePhase + cp.ryOff,
+          variant: "aisle-cloud",
         });
       });
     });

@@ -183,14 +183,17 @@ export function LushFloralBatch({
 
     const sLfMat = clumpA.leaves.material.clone();
     sLfMat.side = THREE.DoubleSide;
-    sLfMat.envMapIntensity = 0.52;
+    sLfMat.color.set("#d8ff5e");
+    sLfMat.emissive.set("#5ea814");
+    sLfMat.emissiveIntensity = 0.14;
+    sLfMat.envMapIntensity = 0.66;
     applyOrganicTranslucency(sLfMat, {
       sunWorldDir: SUN_WORLD_DIRECTION,
-      wrapAmount: 0.45,
-      translucencyStrength: 0.26,
-      tintColor: "#b8d9b2",
-      innerOcclusionStrength: 0.22,
-      cacheKeySuffix: "glb-v10-stair-eucalyptus-leaves",
+      wrapAmount: 0.62,
+      translucencyStrength: 0.55,
+      tintColor: "#eeff6e",
+      innerOcclusionStrength: 0.1,
+      cacheKeySuffix: "glb-v12-stair-banana-lime-leaves",
     });
 
     return {

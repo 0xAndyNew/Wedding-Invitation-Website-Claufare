@@ -57,7 +57,7 @@ export function WeddingWorldCanvas() {
           }}
         >
           <color attach="background" args={["#6eb6f8"]} />
-          <fog attach="fog" args={["#c3e6fe", 195, 420]} />
+          <fog attach="fog" args={["#bbdffb", 195, 430]} />
 
           <QualityScaler />
           <CameraRig />

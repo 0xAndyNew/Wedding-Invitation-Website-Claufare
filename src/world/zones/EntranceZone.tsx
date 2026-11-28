@@ -47,13 +47,20 @@ export function EntranceZone({ wireframe }: ZoneProps) {
   const propBouquets = useMemo<FloralPlacement[]>(() => {
     const bouquets: FloralPlacement[] = [];
 
-    // 1. Mid-Terrace Spaced Sculptural Accent Pairs (wz = 5.2 -> world z = 41.2, leaving open marble space
-    //    between the Top of Stairs at z = 44.8 and the Reception / Dragon-Phoenix Gate at z = 36.5)
+    // 1. Mid-Terrace Sculptural Rose/Peony Accent Pairs (wz = 5.2) + Lush Aisle-Cloud Cushions
+    //    filling the 2 terrace gaps (front gap: wz = 6.55..7.65, rear gap: wz = 2.78..3.92) symmetrically!
     [-1, 1].forEach((side) => {
       const sidePhase = side < 0 ? 0.65 : 2.85;
       bouquets.push(
+        // Front terrace gap between Top of Stairs (wz = 8.8) and Mid-Terrace Rose Tower (wz = 5.2)
+        { x: side * 4.14, y: 0.08, z: 7.65, s: 0.96, ry: sidePhase + 0.9, variant: "aisle-cloud" },
+        { x: side * 4.06, y: 0.08, z: 6.55, s: 0.94, ry: sidePhase + 2.8, variant: "aisle-cloud" },
+        // Mid-Terrace Sculptural Rose/Peony Tower & Companion Cone
         { x: side * 4.24, y: 0.02, z: 5.2, s: 0.8, ry: sidePhase, variant: "stair-cascade" },
         { x: side * 3.74, y: 0.01, z: 5.45, s: 0.46, ry: sidePhase + 1.9, variant: "stair-cascade" },
+        // Rear terrace gap between Mid-Terrace Rose Tower (wz = 5.2) and Welcome Board / Reception QR Table
+        { x: side * 4.14, y: 0.08, z: 3.92, s: 0.96, ry: sidePhase + 1.6, variant: "aisle-cloud" },
+        { x: side * 4.1, y: 0.07, z: 2.78, s: 0.86, ry: sidePhase + 3.5, variant: "aisle-cloud" },
       );
     });
 
