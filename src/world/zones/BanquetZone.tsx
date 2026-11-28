@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { playClickChime } from "@/audio/weddingSound";
 import { BANQUET_TABLES, FEAST_COURSES } from "@/data/weddingData";
@@ -95,6 +95,124 @@ const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length;
 
 const NOOP_RAYCAST = () => null;
 const DISH_IMAGE_URLS = FEAST_DISH_CROP_SPECS.map((s) => s.imageUrl);
+
+interface TableCandlelightOptions {
+  timeUniform: { value: number };
+  nightMixUniform: { value: number };
+  strength: number;
+  wrap?: number;
+  /** Local Z offset from instance origin to table center (0 for table-centered meshes, -PLACE_RADIUS for place settings) */
+  anchorOffsetZ?: number;
+  cacheKeySuffix: string;
+}
+
+/**
+ * Injects per-table analytical warm flickering candlelight into banquet table materials in Night mode
+ * (0% active in Day mode, 0 extra WebGL PointLights, works across all 36 tables simultaneously).
+ */
+function applyTableCandlelight(
+  material: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial,
+  options: TableCandlelightOptions,
+): void {
+  const {
+    timeUniform,
+    nightMixUniform,
+    strength,
+    wrap = 0.38,
+    anchorOffsetZ = 0.0,
+    cacheKeySuffix,
+  } = options;
+
+  const prevCompile = material.onBeforeCompile;
+  const prevCacheKey = material.customProgramCacheKey;
+
+  material.customProgramCacheKey = () =>
+    `${prevCacheKey ? prevCacheKey.call(material) : material.type}-table-candle-${cacheKeySuffix}`;
+
+  material.onBeforeCompile = (shader, renderer) => {
+    if (prevCompile) prevCompile.call(material, shader, renderer);
+
+    shader.uniforms.uCandleTime = timeUniform;
+    shader.uniforms.uCandleNightMix = nightMixUniform;
+    shader.uniforms.uCandleStrength = { value: strength };
+    shader.uniforms.uCandleWrap = { value: wrap };
+    shader.uniforms.uCandleAnchorOffsetZ = { value: anchorOffsetZ };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        uniform float uCandleAnchorOffsetZ;
+        varying vec3 vCandleWorldPos;
+        varying vec3 vCandleWorldNorm;
+        varying vec3 vCandleFlamePos;
+        `,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        /* glsl */ `
+        #include <begin_vertex>
+        vec4 tcLocalPos = vec4( transformed, 1.0 );
+        vec3 tcLocalNorm = objectNormal;
+        vec3 tcAnchor = vec3( 0.0, 0.0, uCandleAnchorOffsetZ );
+        #ifdef USE_INSTANCING
+          tcLocalPos = instanceMatrix * tcLocalPos;
+          tcLocalNorm = mat3( instanceMatrix ) * tcLocalNorm;
+          tcAnchor = ( instanceMatrix * vec4( 0.0, 0.0, uCandleAnchorOffsetZ, 1.0 ) ).xyz;
+        #endif
+        vCandleWorldPos = ( modelMatrix * tcLocalPos ).xyz;
+        vCandleWorldNorm = normalize( mat3( modelMatrix ) * tcLocalNorm );
+        vec3 tcTableCenter = ( modelMatrix * vec4( tcAnchor, 1.0 ) ).xyz;
+        float tcAisleSign = tcTableCenter.x < 0.0 ? 1.0 : -1.0;
+        vCandleFlamePos = vec3( tcTableCenter.x + tcAisleSign * 0.20, 1.08, tcTableCenter.z + 0.19 );
+        `,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        uniform float uCandleTime;
+        uniform float uCandleNightMix;
+        uniform float uCandleStrength;
+        uniform float uCandleWrap;
+        varying vec3 vCandleWorldPos;
+        varying vec3 vCandleWorldNorm;
+        varying vec3 vCandleFlamePos;
+        `,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        /* glsl */ `
+        #include <emissivemap_fragment>
+        if ( uCandleNightMix > 0.002 ) {
+          vec3 tcToLight = vCandleFlamePos - vCandleWorldPos;
+          float tcDist = length( tcToLight );
+          vec3 tcL = tcToLight / max( tcDist, 0.001 );
+          vec3 tcN = normalize( vCandleWorldNorm );
+          if ( !gl_FrontFacing ) tcN = -tcN;
+
+          float tcNdotL = clamp( ( dot( tcN, tcL ) + uCandleWrap ) / ( 1.0 + uCandleWrap ), 0.0, 1.0 );
+          float tcAtten = 1.0 / ( 1.0 + tcDist * tcDist * 1.95 );
+          float tcRangeFade = smoothstep( 1.92, 0.16, tcDist );
+          float tcVerticalMask = smoothstep( 0.20, 0.76, vCandleWorldPos.y );
+
+          float tcPhase = vCandleFlamePos.x * 3.17 + vCandleFlamePos.z * 2.41 + ( vCandleFlamePos.y - 0.28 ) * 1.3;
+          float tcFlick = 0.94 + 0.05 * sin( uCandleTime * 5.8 + tcPhase ) + 0.025 * sin( uCandleTime * 13.1 + tcPhase * 2.3 );
+
+          vec3 tcNearCol = vec3( 1.32, 0.85, 0.34 );
+          vec3 tcFarCol  = vec3( 1.18, 0.58, 0.15 );
+          vec3 tcLightCol = mix( tcNearCol, tcFarCol, smoothstep( 0.15, 1.18, tcDist ) );
+
+          float tcEnergy = tcAtten * tcRangeFade * tcVerticalMask * ( 0.16 + 0.84 * tcNdotL ) * uCandleStrength * uCandleNightMix * tcFlick;
+          totalEmissiveRadiance += diffuseColor.rgb * tcLightCol * tcEnergy;
+        }
+        `,
+      );
+  };
+}
 
 export function BanquetZone({ wireframe }: ZoneProps) {
   const {
@@ -271,17 +389,34 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     };
   }, [geo]);
 
-  // Fresnel Crystal Glass Materials + Centerpiece PBR Materials
+  const candleTimeUniform = useMemo(() => ({ value: 0 }), []);
+  const candleNightMixUniform = useMemo(
+    () => ({ value: useWeddingStore.getState().nightMode ? 1 : 0 }),
+    [],
+  );
+
+  useFrame((state, delta) => {
+    candleTimeUniform.value = state.clock.elapsedTime;
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prev = candleNightMixUniform.value;
+    if (Math.abs(targetNight - prev) > 0.0005) {
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      candleNightMixUniform.value = next;
+    }
+  });
+
+  // Fresnel Crystal Glass Materials + Centerpiece & Candlelit Table PBR Materials
   const customMats = useMemo(() => {
     const lazySusanGlassMat = new THREE.MeshPhysicalMaterial({
-      color: "#ebe3cc",
-      roughness: 0.04,
-      metalness: 0.06,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 2.35,
+      color: "#d9d0bd",
+      roughness: 0.08,
+      metalness: 0.04,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 0.95,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.34,
       depthWrite: false,
     });
     applyCrystalGlassShader(lazySusanGlassMat, {
@@ -291,6 +426,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       edgeTint: "#70664d",
       edgeTintStrength: 0.56,
       cacheKeySuffix: "lazy-susan-v2",
+    });
+    applyTableCandlelight(lazySusanGlassMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.48,
+      wrap: 0.55,
+      cacheKeySuffix: "lazy-susan",
     });
 
     const vaseGlassMat = new THREE.MeshPhysicalMaterial({
@@ -311,6 +453,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       edgeTint: "#5a6e82",
       edgeTintStrength: 0.62,
       cacheKeySuffix: "crystal-vase-v2",
+    });
+    applyTableCandlelight(vaseGlassMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.52,
+      wrap: 0.6,
+      cacheKeySuffix: "crystal-vase",
     });
 
     const stemwareGlassMat = new THREE.MeshPhysicalMaterial({
@@ -335,14 +484,23 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
     const roseMat = centerpiece.whiteRoses.material.clone();
     roseMat.side = THREE.DoubleSide;
-    roseMat.envMapIntensity = 0.85;
+    roseMat.envMapIntensity = 1.25;
+    roseMat.aoMapIntensity = 0.22;
+    roseMat.roughness = Math.max(0.38, (roseMat.roughness ?? 0.55) - 0.06);
     applyOrganicTranslucency(roseMat, {
       sunWorldDir: SUN_WORLD_DIRECTION,
-      wrapAmount: 0.64,
-      translucencyStrength: 0.45,
-      tintColor: "#fffcf5",
-      innerOcclusionStrength: 0.1,
-      cacheKeySuffix: "table-white-roses-v2",
+      wrapAmount: 0.72,
+      translucencyStrength: 0.58,
+      tintColor: "#fffdf8",
+      innerOcclusionStrength: 0.0,
+      cacheKeySuffix: "table-white-roses-v3",
+    });
+    applyTableCandlelight(roseMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.95,
+      wrap: 0.62,
+      cacheKeySuffix: "roses",
     });
 
     const ivyMat = centerpiece.ivyLeaves.material.clone();
@@ -356,13 +514,166 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       innerOcclusionStrength: 0.12,
       cacheKeySuffix: "table-ivy-leaves-v2",
     });
+    applyTableCandlelight(ivyMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.92,
+      wrap: 0.62,
+      cacheKeySuffix: "ivy",
+    });
 
     const goldLeafMat = centerpiece.goldLeaves.material.clone();
     goldLeafMat.side = THREE.DoubleSide;
     goldLeafMat.envMapIntensity = 1.65;
+    applyTableCandlelight(goldLeafMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.78,
+      wrap: 0.55,
+      cacheKeySuffix: "gold-leaves",
+    });
 
     const stemMat = centerpiece.vaseStems.material.clone();
     stemMat.envMapIntensity = 0.6;
+
+    const tableclothMat = new THREE.MeshPhysicalMaterial({
+      color: "#ded7ca",
+      roughness: 0.82,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      sheen: 0.22,
+      sheenRoughness: 0.74,
+      sheenColor: "#f2ece0",
+      envMapIntensity: 0.4,
+      vertexColors: true,
+    });
+    applyTableCandlelight(tableclothMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.96,
+      wrap: 0.42,
+      cacheKeySuffix: "tablecloth",
+    });
+
+    const turntableRimMat = new THREE.MeshStandardMaterial({
+      color: "#e2be70",
+      metalness: 0.95,
+      roughness: 0.24,
+      roughnessMap: metalRoughnessMap,
+      normalMap: metalNormalMap,
+      envMapIntensity: 1.45,
+    });
+    applyTableCandlelight(turntableRimMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.62,
+      wrap: 0.45,
+      cacheKeySuffix: "turntable-rim",
+    });
+
+    const feastPorcelainMat = new THREE.MeshPhysicalMaterial({
+      color: "#ebe7df",
+      roughness: 0.26,
+      metalness: 0.01,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.58,
+      vertexColors: true,
+    });
+    applyTableCandlelight(feastPorcelainMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.88,
+      wrap: 0.42,
+      cacheKeySuffix: "feast-porcelain",
+    });
+
+    const chargerMat = new THREE.MeshStandardMaterial({
+      color: "#e0bc6c",
+      metalness: 0.93,
+      roughness: 0.26,
+      roughnessMap: metalRoughnessMap,
+      normalMap: metalNormalMap,
+      envMapIntensity: 1.35,
+      vertexColors: true,
+    });
+    applyTableCandlelight(chargerMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.65,
+      wrap: 0.45,
+      anchorOffsetZ: -PLACE_RADIUS,
+      cacheKeySuffix: "charger",
+    });
+
+    const porcelainPlateMat = new THREE.MeshStandardMaterial({
+      map: porcelainPlateMap,
+      color: "#ece9e2",
+      roughness: 0.24,
+      metalness: 0.02,
+      envMapIntensity: 0.55,
+      vertexColors: true,
+    });
+    applyTableCandlelight(porcelainPlateMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.88,
+      wrap: 0.42,
+      anchorOffsetZ: -PLACE_RADIUS,
+      cacheKeySuffix: "porcelain-plate",
+    });
+
+    const menuCardMat = new THREE.MeshStandardMaterial({
+      map: tableMenuCardMap,
+      color: "#ebe7df",
+      roughness: 0.62,
+      metalness: 0.0,
+      envMapIntensity: 0.45,
+    });
+    applyTableCandlelight(menuCardMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.84,
+      wrap: 0.42,
+      anchorOffsetZ: -PLACE_RADIUS,
+      cacheKeySuffix: "menu-card",
+    });
+
+    const fanNapkinMat = new THREE.MeshPhysicalMaterial({
+      color: "#e3dccd",
+      roughness: 0.76,
+      metalness: 0.0,
+      sheen: 0.24,
+      sheenRoughness: 0.7,
+      sheenColor: "#f2ece0",
+      envMapIntensity: 0.42,
+      side: THREE.DoubleSide,
+      vertexColors: true,
+    });
+    applyTableCandlelight(fanNapkinMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.92,
+      wrap: 0.52,
+      anchorOffsetZ: -PLACE_RADIUS,
+      cacheKeySuffix: "fan-napkin",
+    });
+
+    const porcelainSidesMat = new THREE.MeshStandardMaterial({
+      color: "#e6e1d7",
+      roughness: 0.26,
+      metalness: 0.02,
+      envMapIntensity: 0.52,
+      vertexColors: true,
+    });
+    applyTableCandlelight(porcelainSidesMat, {
+      timeUniform: candleTimeUniform,
+      nightMixUniform: candleNightMixUniform,
+      strength: 0.84,
+      wrap: 0.42,
+      anchorOffsetZ: -PLACE_RADIUS,
+      cacheKeySuffix: "porcelain-sides",
+    });
 
     return {
       lazySusanGlassMat,
@@ -372,20 +683,69 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       ivyMat,
       goldLeafMat,
       stemMat,
+      tableclothMat,
+      turntableRimMat,
+      feastPorcelainMat,
+      chargerMat,
+      porcelainPlateMat,
+      menuCardMat,
+      fanNapkinMat,
+      porcelainSidesMat,
     };
-  }, [centerpiece]);
+  }, [
+    centerpiece,
+    candleTimeUniform,
+    candleNightMixUniform,
+    metalRoughnessMap,
+    metalNormalMap,
+    porcelainPlateMap,
+    tableMenuCardMap,
+  ]);
+
+  const dishMats = useMemo(
+    () =>
+      dishTextureSets.map((texSet, idx) => {
+        const mat = new THREE.MeshStandardMaterial({
+          map: texSet.colorMap,
+          bumpMap: texSet.bumpMap,
+          bumpScale: texSet.bumpScale,
+          roughnessMap: texSet.roughnessMap,
+          roughness: 1.0,
+          metalness: 0.02,
+          envMapIntensity: 1.15,
+        });
+        applyTableCandlelight(mat, {
+          timeUniform: candleTimeUniform,
+          nightMixUniform: candleNightMixUniform,
+          strength: 0.86,
+          wrap: 0.45,
+          cacheKeySuffix: `feast-dish-${idx}`,
+        });
+        return mat;
+      }),
+    [dishTextureSets, candleTimeUniform, candleNightMixUniform],
+  );
 
   useEffect(() => {
     Object.values(customMats).forEach((m) => {
       m.wireframe = wireframe;
     });
-  }, [customMats, wireframe]);
+    dishMats.forEach((m) => {
+      m.wireframe = wireframe;
+    });
+  }, [customMats, dishMats, wireframe]);
 
   useEffect(() => {
     return () => {
       Object.values(customMats).forEach((m) => m.dispose());
     };
   }, [customMats]);
+
+  useEffect(() => {
+    return () => {
+      dishMats.forEach((m) => m.dispose());
+    };
+  }, [dishMats]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -671,26 +1031,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       {/* 1. 36 Luminous Liquid-Silk Satin Draped Tablecloths with Deep Scalloped Waves */}
       <instancedMesh
         ref={tableclothInstRef}
-        args={[geo.tablecloth, undefined, TABLE_COUNT]}
+        args={[geo.tablecloth, customMats.tableclothMat, TABLE_COUNT]}
         frustumCulled={false}
         castShadow
         receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshPhysicalMaterial
-          color="#fcfaf7"
-          roughness={0.3}
-          metalness={0.0}
-          clearcoat={0.22}
-          clearcoatRoughness={0.32}
-          sheen={1.0}
-          sheenRoughness={0.24}
-          sheenColor="#ffffff"
-          envMapIntensity={1.35}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
 
       {/* 2. Brushed Champagne Swivel Pedestal, Fresnel Tempered Glass Lazy Susan & Gold Rim */}
       <instancedMesh
@@ -716,20 +1062,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       />
       <instancedMesh
         ref={turntableRimInstRef}
-        args={[geo.turntableRim, undefined, TABLE_COUNT]}
+        args={[geo.turntableRim, customMats.turntableRimMat, TABLE_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#e2be70"
-          metalness={0.95}
-          roughness={0.24}
-          roughnessMap={metalRoughnessMap}
-          normalMap={metalNormalMap}
-          envMapIntensity={1.65}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
 
       {/* 3. Tall 0.72m Fluted Fresnel Crystal Trumpet Vases & Internal Water Column */}
       <instancedMesh
@@ -774,7 +1110,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={cpRosesInstRef}
         args={[centerpiece.whiteRoses.geometry, customMats.roseMat, TABLE_COUNT]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -833,9 +1168,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
-          color="#fbf8f1"
-          roughness={0.14}
+          color="#e4dfd4"
+          roughness={0.24}
           metalness={0.02}
+          envMapIntensity={0.55}
           vertexColors
           wireframe={wireframe}
         />
@@ -867,23 +1203,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       {/* 5b. 7 Life-Sized Photorealistic 3D Feast Dishes on all 36 Lazy Susans (real photography + bump/roughness + 3D relief) */}
       <instancedMesh
         ref={feastPorcelainInstRef}
-        args={[geo.feastPorcelain, undefined, TABLE_COUNT]}
+        args={[geo.feastPorcelain, customMats.feastPorcelainMat, TABLE_COUNT]}
         frustumCulled={false}
         castShadow
         receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshPhysicalMaterial
-          color="#ffffff"
-          roughness={0.12}
-          metalness={0.01}
-          clearcoat={0.82}
-          clearcoatRoughness={0.1}
-          envMapIntensity={1.35}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={feastSilverTrimInstRef}
         args={[geo.feastSilverTrim, undefined, TABLE_COUNT]}
@@ -898,33 +1223,19 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           wireframe={wireframe}
         />
       </instancedMesh>
-      {geo.dishReliefGeos.map((item, idx) => {
-        const texSet = dishTextureSets[idx];
-        return (
-          <instancedMesh
-            key={item.courseId}
-            ref={(el) => {
-              feastDishInstRefs.current[idx] = el;
-            }}
-            args={[item.geometry, undefined, TABLE_COUNT]}
-            frustumCulled={false}
-            castShadow
-            receiveShadow
-            raycast={NOOP_RAYCAST}
-          >
-            <meshStandardMaterial
-              map={texSet.colorMap}
-              bumpMap={texSet.bumpMap}
-              bumpScale={texSet.bumpScale}
-              roughnessMap={texSet.roughnessMap}
-              roughness={1.0}
-              metalness={0.02}
-              envMapIntensity={1.15}
-              wireframe={wireframe}
-            />
-          </instancedMesh>
-        );
-      })}
+      {geo.dishReliefGeos.map((item, idx) => (
+        <instancedMesh
+          key={item.courseId}
+          ref={(el) => {
+            feastDishInstRefs.current[idx] = el;
+          }}
+          args={[item.geometry, dishMats[idx], TABLE_COUNT]}
+          frustumCulled={false}
+          castShadow
+          receiveShadow
+          raycast={NOOP_RAYCAST}
+        />
+      ))}
 
       {/* 6. 288 White Lacquered Chiavari Chairs with Solid Ivory Cushion & Whisper-Soft Pastel Blue Chiffon */}
       <instancedMesh
@@ -936,12 +1247,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
-          color="#fcfbf8"
-          roughness={0.22}
-          metalness={0.04}
-          clearcoat={0.6}
-          clearcoatRoughness={0.16}
-          envMapIntensity={1.25}
+          color="#ece8e0"
+          roughness={0.32}
+          metalness={0.03}
+          clearcoat={0.3}
+          clearcoatRoughness={0.24}
+          envMapIntensity={0.62}
           vertexColors
           wireframe={wireframe}
         />
@@ -955,12 +1266,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
-          color="#f7f2e8"
-          roughness={0.54}
+          color="#e2dacb"
+          roughness={0.72}
           metalness={0.0}
-          sheen={0.78}
-          sheenRoughness={0.46}
-          sheenColor="#ffffff"
+          sheen={0.25}
+          sheenRoughness={0.68}
+          sheenColor="#f2ece0"
+          envMapIntensity={0.45}
           vertexColors
           wireframe={wireframe}
         />
@@ -990,64 +1302,30 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       {/* 7. 288 Complete Luxury Guest Place Settings with Baked AO & 3-Glass Fresnel Stemware */}
       <instancedMesh
         ref={chargerInstRef}
-        args={[geo.charger, undefined, TOTAL_SEATS]}
+        args={[geo.charger, customMats.chargerMat, TOTAL_SEATS]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#e0bc6c"
-          metalness={0.93}
-          roughness={0.26}
-          roughnessMap={metalRoughnessMap}
-          normalMap={metalNormalMap}
-          envMapIntensity={1.55}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={porcelainPlateInstRef}
-        args={[geo.porcelainPlate, undefined, TOTAL_SEATS]}
+        args={[geo.porcelainPlate, customMats.porcelainPlateMat, TOTAL_SEATS]}
         frustumCulled={false}
         receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={porcelainPlateMap}
-          roughness={0.13}
-          metalness={0.02}
-          envMapIntensity={1.25}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={menuCardInstRef}
-        args={[geo.menuCard, undefined, TOTAL_SEATS]}
+        args={[geo.menuCard, customMats.menuCardMat, TOTAL_SEATS]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial map={tableMenuCardMap} roughness={0.48} metalness={0.0} wireframe={wireframe} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={fanNapkinInstRef}
-        args={[geo.fanNapkin, undefined, TOTAL_SEATS]}
+        args={[geo.fanNapkin, customMats.fanNapkinMat, TOTAL_SEATS]}
         frustumCulled={false}
         receiveShadow
         raycast={NOOP_RAYCAST}
-      >
-        <meshPhysicalMaterial
-          color="#faf6ee"
-          roughness={0.54}
-          metalness={0.0}
-          sheen={0.78}
-          sheenRoughness={0.48}
-          sheenColor="#ffffff"
-          side={THREE.DoubleSide}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={cutlerySilverInstRef}
         args={[geo.cutlerySilver, undefined, TOTAL_SEATS]}
@@ -1065,18 +1343,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       </instancedMesh>
       <instancedMesh
         ref={porcelainSidesInstRef}
-        args={[geo.porcelainSides, undefined, TOTAL_SEATS]}
+        args={[geo.porcelainSides, customMats.porcelainSidesMat, TOTAL_SEATS]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fcfaf5"
-          roughness={0.14}
-          metalness={0.02}
-          vertexColors
-          wireframe={wireframe}
-        />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={chopsticksInstRef}
         args={[geo.chopsticks, undefined, TOTAL_SEATS]}
@@ -1222,7 +1492,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
 
       {/* 36 Center-Table Crystal Hurricane Candles glowing softly in Day & radiantly at Night */}
-      <HurricaneCandleBatch items={tableCandles} wireframe={wireframe} />
+      <HurricaneCandleBatch items={tableCandles} wireframe={wireframe} nightRadiance={2.15} />
 
       <instancedMesh
         ref={proxyInstRef}

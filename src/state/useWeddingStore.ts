@@ -38,11 +38,22 @@ export const liveTourState = {
 };
 
 export function resetCameraLookAngle() {
+  liveTourState.yawOffset = 0;
   liveTourState.targetYawOffset = 0;
+  liveTourState.pitchOffset = 0;
   liveTourState.targetPitchOffset = 0;
+  liveTourState.manualFocusActive = false;
   if (liveTourState.freeRoamActive) {
     liveTourState.freeBaseTheta = Math.PI;
     liveTourState.freeBasePhi = Math.PI / 2;
+    liveTourState.freeTargetPos[0] = 0;
+    // Within main journey span, snap cleanly back onto the center-axis spline rail (x = 0)
+    if (liveTourState.freeTargetPos[2] <= 63.0 && liveTourState.freeTargetPos[2] >= -30.0) {
+      const railP = Math.max(0, Math.min(1, (61.5 - liveTourState.freeTargetPos[2]) / 89.3));
+      liveTourState.progress = railP;
+      liveTourState.targetProgress = railP;
+      liveTourState.freeRoamActive = false;
+    }
   }
 }
 

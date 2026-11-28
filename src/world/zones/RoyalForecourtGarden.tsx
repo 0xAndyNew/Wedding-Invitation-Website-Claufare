@@ -926,7 +926,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         wireframe={wireframe}
         withFairyLights
         fairyLightOpacity={0.32}
-        castShadows={false}
+        castShadows
       />
 
       {/* Animated Multi-Color 3D Butterflies fluttering gracefully around all 6 Parterre Rose Gardens */}

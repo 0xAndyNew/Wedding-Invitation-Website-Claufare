@@ -22,6 +22,7 @@ import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddin
 import { getGardenSoilPBR } from "@/world/materials/treePlanterSystem";
 import { useStageTreeGLBs, type WishingCardAnchor } from "@/world/materials/useBotanicalGLB";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import { StageCeilingSpotlights } from "@/world/stage/StageCeilingSpotlights";
 
 const STAGE_DECK_Y = 1.36;
 const NOOP_RAYCAST = () => null;
@@ -769,6 +770,7 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         withFairyLights
         fairyLightOpacity={0.38}
         castShadows={false}
+        stageCeilingSpotlight
       />
       <HurricaneCandleBatch items={stepCandles} wireframe={wireframe} />
       {/* Warm Candle-Gold Uplights shining upward directly onto the Horizontal Step Floral Rows */}
@@ -779,6 +781,8 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         beamOpacity={0.5}
         haloOpacity={0.94}
       />
+      {/* 10 Architectural Ceiling Spotlights shining gracefully down from the ceiling beam onto both floral rows */}
+      <StageCeilingSpotlights wireframe={wireframe} />
     </group>
   );
 }

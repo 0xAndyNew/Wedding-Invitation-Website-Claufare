@@ -1728,8 +1728,8 @@ function appendSculptedRosePetal(
     }
   }
 
-  // Analytical smooth surface normals blended softly with flower-bowl spherical normal for velvety shading
-  const bowlOrigin = center.clone().addScaledVector(bY, petalH * 0.18);
+  // Analytical smooth surface normals aligned with CCW front-face winding (a, d, c, a, c, b -> _rU x _rV)
+  // so upper/inner sunlit petal surfaces face upward/inward and DoubleSide undersides flip cleanly outward
   const baseIdx = part.positions.length / 3;
 
   for (let iy = 0; iy <= segY; iy++) {
@@ -1743,15 +1743,14 @@ function appendSculptedRosePetal(
 
       _rU.subVectors(pR, pL);
       _rV.subVectors(pU, pD);
-      _rNorm.crossVectors(_rV, _rU);
-      if (_rNorm.lengthSq() < 1e-8) _rNorm.copy(_rRad);
+      _rNorm.crossVectors(_rU, _rV);
+      if (_rNorm.lengthSq() < 1e-8) _rNorm.copy(bY);
       else _rNorm.normalize();
 
-      // Blend 36% spherical bowl normal so sunlit petals transition like silk without hard polygon folds
-      _rPt.subVectors(p, bowlOrigin);
-      if (_rPt.lengthSq() > 1e-6) {
-        _rPt.normalize();
-        _rNorm.lerp(_rPt, 0.36).normalize();
+      // Smooth crown-axis blend on open rose petals so sunlit upper faces glow brightly like hydrangea domes
+      // while still preserving clear concentric petal folds (buds keep pure analytical surface normals)
+      if (!isBud) {
+        _rNorm.lerp(bY, 0.34).normalize();
       }
 
       const [u, v] = gridUv[gIdx];
@@ -3943,84 +3942,84 @@ function buildAisleCrownArrangement(seed) {
 // ============================================================================
 
 const STAIR_CASCADE_ROSE_PALETTE = [
-  // 0. Pure Bridal Snow-White Peony / Rose (cool pearl-blue heart shadows preserve crisp concentric petal depth)
+  // 0. Pure Luminous Snow-White Peony / Rose (matching Snow-White Hydrangea brilliance with clean cool-pearl heart)
   {
-    heartBase: hexToLinearRGB("#bcc8df"),
-    heartTip: hexToLinearRGB("#eef2fa"),
-    midBase: hexToLinearRGB("#dfe7f4"),
-    midTip: hexToLinearRGB("#fafcff"),
-    outerBase: hexToLinearRGB("#eef2f9"),
+    heartBase: hexToLinearRGB("#d8e4f8"),
+    heartTip: hexToLinearRGB("#f5f8ff"),
+    midBase: hexToLinearRGB("#eef4fd"),
+    midTip: hexToLinearRGB("#ffffff"),
+    outerBase: hexToLinearRGB("#f7faff"),
     outerTip: hexToLinearRGB("#ffffff"),
     rimTint: null,
   },
-  // 1. Creamy Bridal Ivory-Champagne Peony Rose
+  // 1. Luminous Pearl-Cream Bridal Peony Rose (fresh sunlit ivory, zero muddy tan)
   {
-    heartBase: hexToLinearRGB("#d6be96"),
-    heartTip: hexToLinearRGB("#f7ebd4"),
-    midBase: hexToLinearRGB("#ebdcb9"),
-    midTip: hexToLinearRGB("#fffaf0"),
-    outerBase: hexToLinearRGB("#f6eedd"),
+    heartBase: hexToLinearRGB("#f5e6cc"),
+    heartTip: hexToLinearRGB("#fff8eb"),
+    midBase: hexToLinearRGB("#fdf5e6"),
+    midTip: hexToLinearRGB("#ffffff"),
+    outerBase: hexToLinearRGB("#fffaf0"),
     outerTip: hexToLinearRGB("#ffffff"),
     rimTint: null,
   },
-  // 2. Romantic Blush-Pink Peony / Garden Rose
+  // 2. Bright Candy-Blush Pink Peony / Garden Rose (vibrant sunlit pastel pink)
   {
-    heartBase: hexToLinearRGB("#cf5e8c"),
-    heartTip: hexToLinearRGB("#f29ec0"),
-    midBase: hexToLinearRGB("#e88ab0"),
-    midTip: hexToLinearRGB("#facbe0"),
-    outerBase: hexToLinearRGB("#f5b8d2"),
-    outerTip: hexToLinearRGB("#ffedf5"),
+    heartBase: hexToLinearRGB("#f26ca6"),
+    heartTip: hexToLinearRGB("#ffacd0"),
+    midBase: hexToLinearRGB("#ff92c2"),
+    midTip: hexToLinearRGB("#ffd6e9"),
+    outerBase: hexToLinearRGB("#ffbddb"),
+    outerTip: hexToLinearRGB("#fff2f8"),
     rimTint: null,
   },
-  // 3. Soft Peach-Blush Juliet Peony Rose
+  // 3. Bright Peach-Blush Juliet Peony Rose
   {
-    heartBase: hexToLinearRGB("#d9717e"),
-    heartTip: hexToLinearRGB("#f7adb7"),
-    midBase: hexToLinearRGB("#ef9ca8"),
-    midTip: hexToLinearRGB("#fcd5da"),
-    outerBase: hexToLinearRGB("#f8c2c9"),
-    outerTip: hexToLinearRGB("#fff0f2"),
+    heartBase: hexToLinearRGB("#f57e92"),
+    heartTip: hexToLinearRGB("#ffbcc7"),
+    midBase: hexToLinearRGB("#ffa3b2"),
+    midTip: hexToLinearRGB("#ffdadf"),
+    outerBase: hexToLinearRGB("#ffc7d0"),
+    outerTip: hexToLinearRGB("#fff3f5"),
     rimTint: null,
   },
-  // 4. Dreamy Pastel Lavender-Lilac Garden Rose / Dahlia
+  // 4. Luminous Periwinkle-Lilac Garden Rose (bright cool-lavender glow matching periwinkle hydrangea!)
   {
-    heartBase: hexToLinearRGB("#764fb8"),
-    heartTip: hexToLinearRGB("#b392e6"),
-    midBase: hexToLinearRGB("#9b78d6"),
-    midTip: hexToLinearRGB("#d4c0f7"),
-    outerBase: hexToLinearRGB("#bfa4ee"),
-    outerTip: hexToLinearRGB("#efe7ff"),
+    heartBase: hexToLinearRGB("#8668eb"),
+    heartTip: hexToLinearRGB("#c0aaff"),
+    midBase: hexToLinearRGB("#a78df8"),
+    midTip: hexToLinearRGB("#ded2ff"),
+    outerBase: hexToLinearRGB("#cab8ff"),
+    outerTip: hexToLinearRGB("#f6f2ff"),
     rimTint: null,
   },
-  // 5. Rich Cornflower Blue Peony / Pompon Dahlia (iconic blue base roses in the reference photo!)
+  // 5. Vivid Crystal Sky-Blue Peony / Pompon Dahlia (bright luminous blue matching blue hydrangea!)
   {
-    heartBase: hexToLinearRGB("#255cc4"),
-    heartTip: hexToLinearRGB("#5a94ed"),
-    midBase: hexToLinearRGB("#3e7be0"),
-    midTip: hexToLinearRGB("#8ec0fa"),
-    outerBase: hexToLinearRGB("#6aa4f5"),
-    outerTip: hexToLinearRGB("#cce4ff"),
+    heartBase: hexToLinearRGB("#367ef2"),
+    heartTip: hexToLinearRGB("#7cb8ff"),
+    midBase: hexToLinearRGB("#5c9ef7"),
+    midTip: hexToLinearRGB("#aed6ff"),
+    outerBase: hexToLinearRGB("#8cc2ff"),
+    outerTip: hexToLinearRGB("#e3f2ff"),
     rimTint: null,
   },
-  // 6. Soft Powder Sky-Blue Garden Rose
+  // 6. Bright Powder Ice-Blue Garden Rose
   {
-    heartBase: hexToLinearRGB("#4a84e0"),
-    heartTip: hexToLinearRGB("#8cbef7"),
-    midBase: hexToLinearRGB("#6ea6f2"),
-    midTip: hexToLinearRGB("#bddcfb"),
-    outerBase: hexToLinearRGB("#9ac8fa"),
-    outerTip: hexToLinearRGB("#e5f2ff"),
+    heartBase: hexToLinearRGB("#5ca2f7"),
+    heartTip: hexToLinearRGB("#a6d2ff"),
+    midBase: hexToLinearRGB("#82bcfb"),
+    midTip: hexToLinearRGB("#d0e8ff"),
+    outerBase: hexToLinearRGB("#aed6ff"),
+    outerTip: hexToLinearRGB("#f0f8ff"),
     rimTint: null,
   },
-  // 7. Romantic Dusty Mauve-Rose Peony (soft pink-lilac bridge tone in reference)
+  // 7. Luminous Orchid-Rose Peony (bright fresh pink-lilac bridge tone)
   {
-    heartBase: hexToLinearRGB("#ad528d"),
-    heartTip: hexToLinearRGB("#de8fc2"),
-    midBase: hexToLinearRGB("#cf78b0"),
-    midTip: hexToLinearRGB("#f2c2e0"),
-    outerBase: hexToLinearRGB("#e5a6cf"),
-    outerTip: hexToLinearRGB("#fce8f5"),
+    heartBase: hexToLinearRGB("#d964b4"),
+    heartTip: hexToLinearRGB("#f7a6dc"),
+    midBase: hexToLinearRGB("#eb88ca"),
+    midTip: hexToLinearRGB("#fccce9"),
+    outerBase: hexToLinearRGB("#f5b3de"),
+    outerTip: hexToLinearRGB("#ffeff9"),
     rimTint: null,
   },
 ];

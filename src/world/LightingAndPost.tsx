@@ -92,7 +92,7 @@ const NIGHT_HEMI_SKY = new THREE.Color("#294775");
 const DAY_HEMI_GND = new THREE.Color("#dfd2bc");
 const NIGHT_HEMI_GND = new THREE.Color("#142138");
 
-export function LightingAndPost() {
+export function LightingAndPost({ shadowBakeKey = 0 }: { shadowBakeKey?: number }) {
   const scene = useThree((s) => s.scene);
 
   const halosGroupRef = useRef<THREE.Group>(null);
@@ -149,7 +149,7 @@ export function LightingAndPost() {
     cam.updateProjectionMatrix();
     sun.shadow.autoUpdate = true;
     sun.shadow.needsUpdate = true;
-  }, [wireframeMode]);
+  }, [wireframeMode, shadowBakeKey]);
 
   useFrame((state, delta) => {
     // Poll drei's Zustand loading state outside React render to refresh static shadows once GLBs finish loading

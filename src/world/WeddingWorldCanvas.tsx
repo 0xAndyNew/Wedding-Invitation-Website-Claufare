@@ -104,7 +104,7 @@ export function WeddingWorldCanvas() {
           <CameraRig />
 
           {/* Tier 0: Immediate opening vista (sky, lighting, palace architecture, ocean & front garden) */}
-          <LightingAndPost />
+          <LightingAndPost shadowBakeKey={mountedTier >= 1 ? 1 : 0} />
           <HallArchitecture wireframe={wireframeMode} />
           <RoyalWaterfrontWorld wireframe={wireframeMode} />
           <GroundMist />

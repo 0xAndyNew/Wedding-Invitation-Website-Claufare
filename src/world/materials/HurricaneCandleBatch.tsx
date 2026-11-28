@@ -20,6 +20,8 @@ export interface HurricaneCandlePlacement {
 interface HurricaneCandleBatchProps {
   items: HurricaneCandlePlacement[];
   wireframe?: boolean;
+  /** Evening/night radiance multiplier (1.0 = default; >1.0 adds wider additive bloom & stronger warm glow at night) */
+  nightRadiance?: number;
   /** Optional warm golden accent point lights (automatically adapt between Day & Night mode) */
   accentLights?: {
     position: [number, number, number];
@@ -142,18 +144,27 @@ function createTeardropFlameGeometry(): THREE.LatheGeometry {
 export function HurricaneCandleBatch({
   items,
   wireframe = false,
+  nightRadiance = 1.0,
   accentLights = [],
 }: HurricaneCandleBatchProps) {
   const waxInstRef = useRef<THREE.InstancedMesh>(null);
   const wickInstRef = useRef<THREE.InstancedMesh>(null);
   const flameInstRef = useRef<THREE.InstancedMesh>(null);
   const glassInstRef = useRef<THREE.InstancedMesh>(null);
+  const nightAuraInstRef = useRef<THREE.InstancedMesh>(null);
   const haloInstRef = useRef<THREE.InstancedMesh>(null);
   const spillInstRef = useRef<THREE.InstancedMesh>(null);
   const accentLightRefs = useRef<(THREE.PointLight | null)[]>([]);
+  const warmupFramesRef = useRef(0);
 
   const timeUniform = useMemo(() => ({ value: 0 }), []);
-  const nightMixUniform = useMemo(() => ({ value: 0 }), []);
+  const nightMixUniform = useMemo(() => ({ value: useWeddingStore.getState().nightMode ? 1 : 0 }), []);
+  const nightRadianceUniform = useMemo(() => ({ value: nightRadiance }), []);
+  const hasNightAura = nightRadiance > 1.02;
+
+  useEffect(() => {
+    nightRadianceUniform.value = nightRadiance;
+  }, [nightRadiance, nightRadianceUniform]);
 
   const geos = useMemo(() => {
     const spillPlane = new THREE.PlaneGeometry(1, 1);
@@ -177,10 +188,11 @@ export function HurricaneCandleBatch({
       metalness: 0.0,
       envMapIntensity: 0.72,
     });
-    waxMat.customProgramCacheKey = () => "wedding-hurricane-wax-sss-v1";
+    waxMat.customProgramCacheKey = () => "wedding-hurricane-wax-sss-v2";
     waxMat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = timeUniform;
       shader.uniforms.uNightMix = nightMixUniform;
+      shader.uniforms.uNightRadiance = nightRadianceUniform;
       shader.uniforms.uSssAmber = { value: new THREE.Color("#ff9b1c") };
       shader.uniforms.uSssGold = { value: new THREE.Color("#ffd466") };
       shader.uniforms.uSssCore = { value: new THREE.Color("#ffeba0") };
@@ -216,6 +228,7 @@ export function HurricaneCandleBatch({
           #include <common>
           uniform float uTime;
           uniform float uNightMix;
+          uniform float uNightRadiance;
           uniform vec3 uSssAmber;
           uniform vec3 uSssGold;
           uniform vec3 uSssCore;
@@ -243,10 +256,11 @@ export function HurricaneCandleBatch({
 
           // Synchronized organic candlelight breathing inside the translucent wax
           float flick = 0.94 + 0.05 * sin( uTime * 5.8 + vInstPhase ) + 0.025 * sin( uTime * 13.1 + vInstPhase * 2.3 );
+          float extraRad = max( 0.0, uNightRadiance - 1.0 );
 
           // Upper-third translucent wax subsurface scattering (warm honey-amber -> butter-gold)
           float upperTransmit = pow( smoothstep( 0.22, 1.0, vWaxY ), 2.0 );
-          float deepWarmth = ( 0.08 * uNightMix ) + pow( smoothstep( 0.06, 0.90, vWaxY ), 2.3 ) * 0.52;
+          float deepWarmth = ( ( 0.08 + extraRad * 0.16 ) * uNightMix ) + pow( smoothstep( 0.06, 0.90, vWaxY ), 2.3 ) * ( 0.52 + extraRad * 0.24 * uNightMix );
 
           // Molten crater core directly beneath the flame glows brightest warm gold
           float craterGlow = smoothstep( 0.88, 0.955, vWaxY ) * exp( -vWaxR * vWaxR * 2.6 );
@@ -259,7 +273,7 @@ export function HurricaneCandleBatch({
           waxSss += uSssGold * ( upperTransmit * 0.66 + rimGlow );
           waxSss += uSssCore * ( craterGlow * 1.35 );
 
-          float sssScale = mix( 1.0, 1.62, uNightMix ) * flick;
+          float sssScale = mix( 1.0, 1.62 * ( 1.0 + extraRad * 0.48 ), uNightMix ) * flick;
           totalEmissiveRadiance += waxSss * sssScale;
           `,
         );
@@ -280,6 +294,7 @@ export function HurricaneCandleBatch({
       uniforms: {
         uTime: timeUniform,
         uNightMix: nightMixUniform,
+        uNightRadiance: nightRadianceUniform,
       },
       transparent: true,
       depthWrite: false,
@@ -328,6 +343,7 @@ export function HurricaneCandleBatch({
       `,
       fragmentShader: /* glsl */ `
         uniform float uNightMix;
+        uniform float uNightRadiance;
         varying float vH;
         varying vec3 vViewNormal;
         varying vec3 vViewDir;
@@ -354,7 +370,8 @@ export function HurricaneCandleBatch({
           float blueBand = ( 1.0 - smoothstep( 0.0, 0.15, vH ) ) * ( 0.45 + 0.55 * ( 1.0 - ndv ) );
           col = mix( col, blueBase, blueBand * 0.52 );
 
-          col *= vFlicker * mix( 1.05, 1.32, uNightMix );
+          float extraRad = max( 0.0, uNightRadiance - 1.0 );
+          col *= vFlicker * mix( 1.05, 1.32 * ( 1.0 + extraRad * 0.42 ), uNightMix );
 
           // Crisp yet organically feathered teardrop silhouette
           float baseFade = smoothstep( 0.0, 0.06, vH );
@@ -383,10 +400,11 @@ export function HurricaneCandleBatch({
       side: THREE.FrontSide,
       depthWrite: false,
     });
-    glassMat.customProgramCacheKey = () => "wedding-hurricane-glass-v1";
+    glassMat.customProgramCacheKey = () => "wedding-hurricane-glass-v2";
     glassMat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = timeUniform;
       shader.uniforms.uNightMix = nightMixUniform;
+      shader.uniforms.uNightRadiance = nightRadianceUniform;
       shader.uniforms.uRimContrastTint = { value: new THREE.Color("#6a6860") };
       shader.uniforms.uWarmReflectTint = { value: new THREE.Color("#ffae28") };
 
@@ -419,6 +437,7 @@ export function HurricaneCandleBatch({
           #include <common>
           uniform float uTime;
           uniform float uNightMix;
+          uniform float uNightRadiance;
           uniform vec3 uRimContrastTint;
           uniform vec3 uWarmReflectTint;
           varying float vGlassY;
@@ -447,12 +466,14 @@ export function HurricaneCandleBatch({
 
           // Warm golden flame reflection & glowing upper rim caught on the hurricane glass cylinder
           float flickG = 0.94 + 0.05 * sin( uTime * 5.8 + vInstPhase ) + 0.025 * sin( uTime * 13.1 + vInstPhase * 2.3 );
-          float flameHeightBand = exp( -pow( ( vGlassY - 0.83 ) / 0.22, 2.0 ) );
-          float warmCatch = flameHeightBand * ( 0.24 + 0.76 * glassFresnel ) + topLipMask * 0.72;
-          outgoingLight += uWarmReflectTint * warmCatch * 0.52 * flickG * mix( 1.0, 1.45, uNightMix );
+          float extraRadG = max( 0.0, uNightRadiance - 1.0 );
+          float bandSpread = mix( 0.22, 0.22 + extraRadG * 0.10, uNightMix );
+          float flameHeightBand = exp( -pow( ( vGlassY - 0.80 ) / bandSpread, 2.0 ) );
+          float warmCatch = flameHeightBand * ( 0.26 + 0.74 * glassFresnel ) + topLipMask * 0.78;
+          outgoingLight += uWarmReflectTint * warmCatch * 0.52 * flickG * mix( 1.0, 1.45 * ( 1.0 + extraRadG * 0.65 ), uNightMix );
 
           // Keep subtle golden sheen visible across the upper glass around the flame
-          glassAlpha += flameHeightBand * 0.09 * mix( 1.0, 1.35, uNightMix );
+          glassAlpha += flameHeightBand * 0.09 * mix( 1.0, 1.35 * ( 1.0 + extraRadG * 0.35 ), uNightMix );
           diffuseColor.a = clamp( glassAlpha, 0.04, 0.88 );
           #include <opaque_fragment>
           `,
@@ -464,6 +485,7 @@ export function HurricaneCandleBatch({
       uniforms: {
         uTime: timeUniform,
         uNightMix: nightMixUniform,
+        uNightRadiance: nightRadianceUniform,
       },
       transparent: true,
       depthWrite: false,
@@ -471,6 +493,8 @@ export function HurricaneCandleBatch({
       blending: THREE.NormalBlending,
       vertexShader: /* glsl */ `
         uniform float uTime;
+        uniform float uNightMix;
+        uniform float uNightRadiance;
         varying vec2 vUv;
         varying float vFlicker;
 
@@ -487,14 +511,17 @@ export function HurricaneCandleBatch({
           vFlicker = 0.94 + 0.05 * sin( uTime * 5.8 + phase ) + 0.025 * sin( uTime * 13.1 + phase * 2.3 );
 
           vec4 mvCenter = modelViewMatrix * vec4( instOrigin, 1.0 );
-          // Slight vertical stretch & gentle breathing of the golden candlelight aura
-          float pulse = instScale * ( 0.96 + 0.06 * vFlicker );
+          // Slight vertical stretch & gentle breathing of the golden candlelight aura (expands at night when boosted)
+          float extraRad = max( 0.0, uNightRadiance - 1.0 );
+          float nightExpand = mix( 1.0, 1.0 + extraRad * 0.45, uNightMix );
+          float pulse = instScale * nightExpand * ( 0.96 + 0.06 * vFlicker );
           mvCenter.xy += position.xy * vec2( pulse, pulse * 1.12 );
           gl_Position = projectionMatrix * mvCenter;
         }
       `,
       fragmentShader: /* glsl */ `
         uniform float uNightMix;
+        uniform float uNightRadiance;
         varying vec2 vUv;
         varying float vFlicker;
 
@@ -516,16 +543,80 @@ export function HurricaneCandleBatch({
           vec3 col = outerGlow;
           col = mix( col, midAmber, smoothstep( 0.10, 0.62, mid ) );
           col = mix( col, coreGold, smoothstep( 0.16, 0.90, core ) );
-          col *= vFlicker * mix( 1.04, 1.38, uNightMix );
+          float extraRad = max( 0.0, uNightRadiance - 1.0 );
+          col *= vFlicker * mix( 1.04, 1.38 * ( 1.0 + extraRad * 0.36 ), uNightMix );
 
           // Smooth alpha calibrated for both sunlit cream marble (Day) & dark romantic ambiance (Night)
           float dayAlpha = core * 0.48 + mid * 0.34 + outer * 0.18;
-          float nightAlpha = core * 0.66 + mid * 0.50 + outer * 0.30;
+          float nightAlpha = core * ( 0.66 + extraRad * 0.10 ) + mid * ( 0.50 + extraRad * 0.14 ) + outer * ( 0.30 + extraRad * 0.12 );
           float alpha = mix( dayAlpha, nightAlpha, uNightMix ) * smoothstep( 1.0, 0.64, d );
 
           if ( alpha < 0.005 ) discard;
-          gl_FragColor = vec4( col, clamp( alpha, 0.0, 0.76 ) );
+          gl_FragColor = vec4( col, clamp( alpha, 0.0, 0.84 ) );
           #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+
+    // 5b. Night-Only Wide Radiant Additive Bloom Aura (strictly 0% in Day, velvety golden glow at Night!)
+    const nightAuraMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: timeUniform,
+        uNightMix: nightMixUniform,
+        uNightRadiance: nightRadianceUniform,
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying float vFlicker;
+
+        void main() {
+          vUv = uv;
+          vec3 instOrigin = vec3( 0.0 );
+          float instScale = 1.0;
+          #ifdef USE_INSTANCING
+            instOrigin = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+            instScale = length( ( instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
+          #endif
+
+          float phase = instOrigin.x * 3.17 + instOrigin.z * 2.41 + instOrigin.y * 1.3;
+          vFlicker = 0.94 + 0.05 * sin( uTime * 5.8 + phase ) + 0.025 * sin( uTime * 13.1 + phase * 2.3 );
+
+          vec4 mvCenter = modelViewMatrix * vec4( instOrigin, 1.0 );
+          float pulse = instScale * ( 0.96 + 0.055 * vFlicker );
+          mvCenter.xy += position.xy * vec2( pulse, pulse * 1.08 );
+          gl_Position = projectionMatrix * mvCenter;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uNightMix;
+        uniform float uNightRadiance;
+        varying vec2 vUv;
+        varying float vFlicker;
+
+        void main() {
+          if ( uNightMix < 0.004 ) discard;
+          vec2 p = vUv * 2.0 - 1.0;
+          float d = length( p );
+          if ( d >= 1.0 ) discard;
+
+          float extraRad = clamp( uNightRadiance - 1.0, 0.0, 2.0 );
+          float inner = exp( -d * d * 12.0 );
+          float mid   = exp( -d * d * 3.9 );
+          float wide  = pow( max( 0.0, 1.0 - d ), 2.9 );
+
+          vec3 col = mix( vec3( 0.95, 0.44, 0.07 ), vec3( 1.38, 0.92, 0.34 ), smoothstep( 0.05, 0.85, inner * 0.75 + mid * 0.25 ) );
+          float energy = ( inner * 0.34 + mid * 0.24 + wide * 0.13 ) * smoothstep( 1.0, 0.72, d );
+          float alpha = clamp( energy * extraRad * uNightMix * vFlicker, 0.0, 0.72 );
+          if ( alpha < 0.003 ) discard;
+
+          gl_FragColor = vec4( col, alpha );
           #include <colorspace_fragment>
         }
       `,
@@ -536,12 +627,15 @@ export function HurricaneCandleBatch({
       uniforms: {
         uTime: timeUniform,
         uNightMix: nightMixUniform,
+        uNightRadiance: nightRadianceUniform,
       },
       transparent: true,
       depthWrite: false,
       blending: THREE.NormalBlending,
       vertexShader: /* glsl */ `
         uniform float uTime;
+        uniform float uNightMix;
+        uniform float uNightRadiance;
         varying vec2 vUv;
         varying float vFlicker;
 
@@ -554,7 +648,10 @@ export function HurricaneCandleBatch({
           float phase = instOrigin.x * 3.17 + instOrigin.z * 2.41 + instOrigin.y * 1.3;
           vFlicker = 0.95 + 0.04 * sin( uTime * 5.8 + phase ) + 0.02 * sin( uTime * 13.1 + phase * 2.3 );
 
-          vec4 localPos = vec4( position, 1.0 );
+          float extraRad = clamp( uNightRadiance - 1.0, 0.0, 2.0 );
+          float nightSpillExpand = mix( 1.0, 1.0 + extraRad * 0.68, uNightMix );
+          vec3 scaledPos = vec3( position.x * nightSpillExpand, position.y, position.z * nightSpillExpand );
+          vec4 localPos = vec4( scaledPos, 1.0 );
           #ifdef USE_INSTANCING
             localPos = instanceMatrix * localPos;
           #endif
@@ -563,6 +660,7 @@ export function HurricaneCandleBatch({
       `,
       fragmentShader: /* glsl */ `
         uniform float uNightMix;
+        uniform float uNightRadiance;
         varying vec2 vUv;
         varying float vFlicker;
 
@@ -571,17 +669,21 @@ export function HurricaneCandleBatch({
           float d = length( p );
           if ( d >= 1.0 ) discard;
 
-          // Subtle grounding contact shadow right under the thick glass cylinder foot (r ~ 0.17 of spill disc)
-          float baseShadow = ( 1.0 - smoothstep( 0.13, 0.24, d ) ) * 0.24 * ( 1.0 - uNightMix * 0.45 );
+          float extraRad = clamp( uNightRadiance - 1.0, 0.0, 2.0 );
+          float nightSpillExpand = mix( 1.0, 1.0 + extraRad * 0.68, uNightMix );
+          // Keep contact shadow locked to physical glass foot radius even as warm glow expands at night
+          float dFoot = d * nightSpillExpand;
+          float baseShadow = ( 1.0 - smoothstep( 0.13, 0.24, dFoot ) ) * 0.24 * ( 1.0 - uNightMix * 0.55 );
 
-          // Soft warm golden light pool radiating onto the surrounding marble step / floor
-          float glowRing = smoothstep( 0.14, 0.26, d ) * pow( max( 0.0, 1.0 - d ), 2.0 );
-          float glowAlpha = glowRing * mix( 0.25, 0.52, uNightMix ) * vFlicker;
+          // Soft warm golden light pool radiating onto the surrounding Lazy Susan / marble surface (feathered seamlessly to 0)
+          float radialFalloff = exp( -d * d * 4.4 ) * smoothstep( 1.0, 0.42, d );
+          float glowRing = smoothstep( 0.09, 0.22, dFoot ) * radialFalloff;
+          float glowAlpha = glowRing * mix( 0.25, 0.48 + extraRad * 0.18, uNightMix ) * vFlicker;
 
           vec3 shadowCol = vec3( 0.055, 0.042, 0.028 );
-          vec3 spillGold = vec3( 1.15, 0.62, 0.09 ) * mix( 1.0, 1.32, uNightMix );
+          vec3 spillGold = vec3( 1.22, 0.68, 0.12 ) * mix( 1.0, 1.32 + extraRad * 0.42, uNightMix );
 
-          float totalAlpha = clamp( baseShadow + glowAlpha, 0.0, 0.65 );
+          float totalAlpha = clamp( baseShadow + glowAlpha, 0.0, 0.78 );
           if ( totalAlpha < 0.004 ) discard;
           vec3 finalCol = ( shadowCol * baseShadow + spillGold * glowAlpha ) / max( totalAlpha, 0.0001 );
 
@@ -592,8 +694,8 @@ export function HurricaneCandleBatch({
       `,
     });
 
-    return { waxMat, wickMat, flameMat, glassMat, haloMat, spillMat };
-  }, [timeUniform, nightMixUniform]);
+    return { waxMat, wickMat, flameMat, glassMat, haloMat, nightAuraMat, spillMat };
+  }, [timeUniform, nightMixUniform, nightRadianceUniform]);
 
   // Sync wireframe toggle
   useEffect(() => {
@@ -662,6 +764,13 @@ export function HurricaneCandleBatch({
       dummy.updateMatrix();
       haloInstRef.current?.setMatrixAt(idx, dummy.matrix);
 
+      // 5b. Night-Only Wide Radiant Additive Bloom Aura (centered on flame/upper glass)
+      const auraSize = glassR * 17.8;
+      dummy.position.set(c.x, flameBaseY + flameH * 0.35, c.z);
+      dummy.scale.set(auraSize, auraSize, auraSize);
+      dummy.updateMatrix();
+      nightAuraInstRef.current?.setMatrixAt(idx, dummy.matrix);
+
       // 6. Base Contact AO & Warm Golden Floor Spill Disc
       const spillSize = glassR * 6.8;
       dummy.position.set(c.x, c.y + 0.004, c.z);
@@ -675,6 +784,7 @@ export function HurricaneCandleBatch({
       wickInstRef.current,
       flameInstRef.current,
       glassInstRef.current,
+      nightAuraInstRef.current,
       haloInstRef.current,
       spillInstRef.current,
     ].forEach((inst) => {
@@ -683,7 +793,7 @@ export function HurricaneCandleBatch({
         inst.computeBoundingSphere();
       }
     });
-  }, [items]);
+  }, [items, hasNightAura]);
 
   // Single lightweight GPU uniform & optional cluster pointLight update per frame
   useFrame((state, delta) => {
@@ -693,10 +803,22 @@ export function HurricaneCandleBatch({
     const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
     const prev = nightMixUniform.value;
     if (Math.abs(targetNight - prev) > 0.0005) {
-      nightMixUniform.value = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      nightMixUniform.value = next;
+    }
+
+    if (warmupFramesRef.current < 2) {
+      warmupFramesRef.current += 1;
     }
 
     const nm = nightMixUniform.value;
+    if (nightAuraInstRef.current) {
+      const auraVisible = nm > 0.004 || warmupFramesRef.current < 2;
+      if (nightAuraInstRef.current.visible !== auraVisible) {
+        nightAuraInstRef.current.visible = auraVisible;
+      }
+    }
     for (let i = 0; i < accentLights.length; i++) {
       const light = accentLightRefs.current[i];
       if (!light) continue;
@@ -751,7 +873,18 @@ export function HurricaneCandleBatch({
         raycast={NOOP_RAYCAST}
       />
 
-      {/* 5. Anti-White-Clip Warm Golden Atmospheric Glow Halo (drawn behind crisp flame core) */}
+      {/* 5a. Night-Only Wide Additive Golden Atmospheric Bloom Aura (table candles in Evening/Night) */}
+      {!wireframe && hasNightAura && (
+        <instancedMesh
+          ref={nightAuraInstRef}
+          args={[geos.halo, mats.nightAuraMat, items.length]}
+          frustumCulled={false}
+          renderOrder={11}
+          raycast={NOOP_RAYCAST}
+        />
+      )}
+
+      {/* 5b. Anti-White-Clip Warm Golden Atmospheric Glow Halo (drawn behind crisp flame core) */}
       {!wireframe && (
         <instancedMesh
           ref={haloInstRef}

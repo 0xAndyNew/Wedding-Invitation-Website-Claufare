@@ -200,7 +200,7 @@ function appendSculptedRosePetal(
     }
   }
 
-  const bowlOrigin = center.clone().addScaledVector(bY, petalH * 0.18);
+  // Analytical smooth surface normals aligned with CCW front-face winding (_rU x _rV)
   const baseIdx = part.positions.length / 3;
 
   for (let iy = 0; iy <= segY; iy++) {
@@ -214,14 +214,12 @@ function appendSculptedRosePetal(
 
       _rU.subVectors(pR, pL);
       _rV.subVectors(pU, pD);
-      _rNorm.crossVectors(_rV, _rU);
-      if (_rNorm.lengthSq() < 1e-8) _rNorm.copy(_rRad);
+      _rNorm.crossVectors(_rU, _rV);
+      if (_rNorm.lengthSq() < 1e-8) _rNorm.copy(bY);
       else _rNorm.normalize();
 
-      _rPt.subVectors(p, bowlOrigin);
-      if (_rPt.lengthSq() > 1e-6) {
-        _rPt.normalize();
-        _rNorm.lerp(_rPt, 0.36).normalize();
+      if (!isBud) {
+        _rNorm.lerp(bY, 0.36).lerp(_upY, 0.16).normalize();
       }
 
       const [u, v] = gridUv[gIdx];
@@ -287,58 +285,58 @@ function appendSculptedRoseCalyx(leafPart, center, bX, bY, bZ, radius, sepalLen,
 }
 
 const MULTI_COLOR_ROSE_PALETTE = [
-  // 0: Pastel Sky-Blue Wedding Rose (ties directly into the baby-blue chair chiffon!)
+  // 0: Luminous Pastel Sky-Blue Wedding Rose (ties directly into the baby-blue chair chiffon!)
   {
-    heartBase: hexToLinearRGB("#6cb8f5"),
-    heartTip: hexToLinearRGB("#b3ddff"),
-    midBase: hexToLinearRGB("#96cffb"),
-    midTip: hexToLinearRGB("#d9efff"),
-    outerBase: hexToLinearRGB("#b5ddfd"),
-    outerTip: hexToLinearRGB("#edf7ff"),
+    heartBase: hexToLinearRGB("#5caef8"),
+    heartTip: hexToLinearRGB("#bce2ff"),
+    midBase: hexToLinearRGB("#8eccff"),
+    midTip: hexToLinearRGB("#e3f4ff"),
+    outerBase: hexToLinearRGB("#b8e2ff"),
+    outerTip: hexToLinearRGB("#f5fbff"),
   },
-  // 1: Romantic Blush-Pink Garden Rose
+  // 1: Bright Romantic Candy-Blush Pink Garden Rose
   {
-    heartBase: hexToLinearRGB("#e66d98"),
-    heartTip: hexToLinearRGB("#f7b0c9"),
-    midBase: hexToLinearRGB("#f296b7"),
-    midTip: hexToLinearRGB("#ffdbe8"),
-    outerBase: hexToLinearRGB("#f9bad0"),
-    outerTip: hexToLinearRGB("#fff0f5"),
+    heartBase: hexToLinearRGB("#f56ea6"),
+    heartTip: hexToLinearRGB("#ffbad6"),
+    midBase: hexToLinearRGB("#ff99c4"),
+    midTip: hexToLinearRGB("#ffe0ee"),
+    outerBase: hexToLinearRGB("#ffc2dc"),
+    outerTip: hexToLinearRGB("#fff5f9"),
   },
-  // 2: Warm Peach-Apricot Champagne Rose
+  // 2: Bright Warm Peach-Apricot Champagne Rose
   {
-    heartBase: hexToLinearRGB("#ee8d5c"),
-    heartTip: hexToLinearRGB("#f9c3a0"),
-    midBase: hexToLinearRGB("#f6ae85"),
-    midTip: hexToLinearRGB("#ffe6d4"),
-    outerBase: hexToLinearRGB("#fbc8a8"),
-    outerTip: hexToLinearRGB("#fff5ed"),
+    heartBase: hexToLinearRGB("#fa9666"),
+    heartTip: hexToLinearRGB("#ffd0b0"),
+    midBase: hexToLinearRGB("#ffb892"),
+    midTip: hexToLinearRGB("#ffece0"),
+    outerBase: hexToLinearRGB("#ffd4ba"),
+    outerTip: hexToLinearRGB("#fff8f2"),
   },
-  // 3: Soft Lavender-Lilac Rose
+  // 3: Luminous Lavender-Lilac Rose
   {
-    heartBase: hexToLinearRGB("#9b7de2"),
-    heartTip: hexToLinearRGB("#c9b5f6"),
-    midBase: hexToLinearRGB("#b59ced"),
-    midTip: hexToLinearRGB("#e8dfff"),
-    outerBase: hexToLinearRGB("#cbbaf5"),
-    outerTip: hexToLinearRGB("#f6f2ff"),
+    heartBase: hexToLinearRGB("#9d7ef5"),
+    heartTip: hexToLinearRGB("#d4c4ff"),
+    midBase: hexToLinearRGB("#bca6fc"),
+    midTip: hexToLinearRGB("#eee8ff"),
+    outerBase: hexToLinearRGB("#d6c8ff"),
+    outerTip: hexToLinearRGB("#faf8ff"),
   },
-  // 4: Sunny Butter-Cream / Warm Gold-Ivory Rose
+  // 4: Bright Sunny Butter-Cream / Warm Gold-Ivory Rose
   {
-    heartBase: hexToLinearRGB("#efc464"),
-    heartTip: hexToLinearRGB("#fae2a8"),
-    midBase: hexToLinearRGB("#f6d586"),
-    midTip: hexToLinearRGB("#fff4d4"),
-    outerBase: hexToLinearRGB("#fbe5ac"),
-    outerTip: hexToLinearRGB("#fffcf0"),
+    heartBase: hexToLinearRGB("#f7cc68"),
+    heartTip: hexToLinearRGB("#ffebb8"),
+    midBase: hexToLinearRGB("#ffe094"),
+    midTip: hexToLinearRGB("#fff8e0"),
+    outerBase: hexToLinearRGB("#ffefc0"),
+    outerTip: hexToLinearRGB("#fffef5"),
   },
-  // 5: Pure Bridal Pearl-White Rose with Soft Champagne Heart
+  // 5: Pure Luminous Bridal Snow-White Rose with Whisper Pearl-Cream Heart
   {
-    heartBase: hexToLinearRGB("#f2e2be"),
-    heartTip: hexToLinearRGB("#fffdf7"),
-    midBase: hexToLinearRGB("#fbf7ee"),
+    heartBase: hexToLinearRGB("#f7edd8"),
+    heartTip: hexToLinearRGB("#ffffff"),
+    midBase: hexToLinearRGB("#fffcf5"),
     midTip: hexToLinearRGB("#ffffff"),
-    outerBase: hexToLinearRGB("#fcfbf7"),
+    outerBase: hexToLinearRGB("#ffffff"),
     outerTip: hexToLinearRGB("#ffffff"),
   },
 ];

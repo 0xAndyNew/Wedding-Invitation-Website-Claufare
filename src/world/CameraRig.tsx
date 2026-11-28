@@ -169,12 +169,25 @@ function clampHorizontalBounds(pos: [number, number, number], prevX?: number, pr
   }
 }
 
-/** Extracts orthonormal horizontal forward/right unit vectors on the XZ ground plane from lookDir. */
-function getHorizontalAxes(lookDir: THREE.Vector3) {
-  const hLen = Math.hypot(lookDir.x, lookDir.z) || 1;
-  const fx = lookDir.x / hLen;
-  const fz = lookDir.z / hLen;
+/** Extracts orthonormal horizontal forward/right unit vectors on the XZ ground plane from a world yaw angle. */
+function getHorizontalAxesFromYaw(yaw: number) {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
   return { fx, fz, rx: -fz, rz: fx };
+}
+
+/** Returns the exact intended world yaw (eliminates smoothDamp lag when steering & moving together). */
+function getDesiredWorldYaw(): number {
+  if (liveTourState.manualFocusActive) {
+    const dx = liveTourState.focusLookAt[0] - liveTourState.focusCamPos[0];
+    const dz = liveTourState.focusLookAt[2] - liveTourState.focusCamPos[2];
+    const base = Math.hypot(dx, dz) > 0.0001 ? Math.atan2(dx, dz) : Math.PI;
+    return base + liveTourState.targetYawOffset;
+  }
+  if (liveTourState.freeRoamActive) {
+    return liveTourState.freeBaseTheta + liveTourState.targetYawOffset;
+  }
+  return Math.PI + liveTourState.targetYawOffset;
 }
 
 /** Moves the free-roam target on XZ, clamps venue bounds, and keeps HUD tour progress synced. */
@@ -196,7 +209,6 @@ function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
 
 export function CameraRig() {
   const { camera, gl } = useThree();
-  const currentLookDir = useRef(new THREE.Vector3(0, 0, -1));
   const currentTheta = useRef(Math.PI);
   const currentPhi = useRef(LEVEL_PHI);
 
@@ -219,20 +231,23 @@ export function CameraRig() {
     let totalDragDist = 0;
     let prevPinchDist: number | null = null;
 
-    // Seamless transition from Spline / Focus into Free-Roam preserving both horizontal & downward look angle!
+    // Seamless transition from Spline / Focus into Free-Roam preserving exact intended yaw & pitch (zero angle drop!)
     const enterFreeRoamSeamlessly = () => {
       if (!liveTourState.freeRoamActive) {
+        const targetYaw = getDesiredWorldYaw();
+        const preservedPitch = THREE.MathUtils.clamp(
+          liveTourState.manualFocusActive
+            ? currentPhi.current - LEVEL_PHI
+            : liveTourState.targetPitchOffset,
+          MIN_PITCH_OFFSET,
+          MAX_PITCH_OFFSET,
+        );
         liveTourState.freeTargetPos = [
           camera.position.x,
           camera.position.y,
           camera.position.z,
         ];
-        const preservedPitch = THREE.MathUtils.clamp(
-          currentPhi.current - LEVEL_PHI,
-          MIN_PITCH_OFFSET,
-          MAX_PITCH_OFFSET,
-        );
-        liveTourState.freeBaseTheta = currentTheta.current;
+        liveTourState.freeBaseTheta = targetYaw;
         liveTourState.freeBasePhi = LEVEL_PHI;
         liveTourState.yawOffset = 0;
         liveTourState.targetYawOffset = 0;
@@ -285,7 +300,7 @@ export function CameraRig() {
         if (activeButton === 2 || e.shiftKey) {
           enterFreeRoamSeamlessly();
           if (dy !== 0) {
-            const { fx, fz } = getHorizontalAxes(currentLookDir.current);
+            const { fx, fz } = getHorizontalAxesFromYaw(getDesiredWorldYaw());
             // Drag up (dy < 0) moves straight forward; drag down (dy > 0) moves straight back
             const forwardStep = -dy * 0.055;
             moveFreeTargetXZ(fx * forwardStep, fz * forwardStep);
@@ -322,11 +337,10 @@ export function CameraRig() {
 
       enterFreeRoamSeamlessly();
 
-      // Gentle, velocity-blended step per wheel notch (smoothDamp turns consecutive notches into pure glide!)
+      // Gentle, velocity-blended step strictly along the exact aimed direction (zero lag, zero angle drift!)
       const rawDelta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
       const stepDistance = THREE.MathUtils.clamp(-rawDelta * 0.022, -2.4, 2.4);
-
-      const { fx, fz } = getHorizontalAxes(currentLookDir.current);
+      const { fx, fz } = getHorizontalAxesFromYaw(getDesiredWorldYaw());
       moveFreeTargetXZ(fx * stepDistance, fz * stepDistance);
     };
 
@@ -364,14 +378,9 @@ export function CameraRig() {
       prevPinchDist = dist;
 
       enterFreeRoamSeamlessly();
-      const fwd = currentLookDir.current;
-      const hLen = Math.hypot(fwd.x, fwd.z) || 1;
+      const { fx, fz } = getHorizontalAxesFromYaw(getDesiredWorldYaw());
       const step = THREE.MathUtils.clamp(deltaPinch * 0.06, -1.8, 1.8);
-      const prevX = liveTourState.freeTargetPos[0];
-      const prevZ = liveTourState.freeTargetPos[2];
-      liveTourState.freeTargetPos[0] += (fwd.x / hLen) * step;
-      liveTourState.freeTargetPos[2] += (fwd.z / hLen) * step;
-      clampHorizontalBounds(liveTourState.freeTargetPos, prevX, prevZ);
+      moveFreeTargetXZ(fx * step, fz * step);
     };
 
     const handleTouchEnd = () => {
@@ -420,17 +429,20 @@ export function CameraRig() {
         (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
       if (moveFwd !== 0 || moveStrafe !== 0) {
         if (!liveTourState.freeRoamActive) {
+          const targetYaw = getDesiredWorldYaw();
+          const preservedPitch = THREE.MathUtils.clamp(
+            liveTourState.manualFocusActive
+              ? currentPhi.current - LEVEL_PHI
+              : liveTourState.targetPitchOffset,
+            MIN_PITCH_OFFSET,
+            MAX_PITCH_OFFSET,
+          );
           liveTourState.freeTargetPos = [
             camera.position.x,
             camera.position.y,
             camera.position.z,
           ];
-          const preservedPitch = THREE.MathUtils.clamp(
-            currentPhi.current - LEVEL_PHI,
-            MIN_PITCH_OFFSET,
-            MAX_PITCH_OFFSET,
-          );
-          liveTourState.freeBaseTheta = currentTheta.current;
+          liveTourState.freeBaseTheta = targetYaw;
           liveTourState.freeBasePhi = LEVEL_PHI;
           liveTourState.yawOffset = 0;
           liveTourState.targetYawOffset = 0;
@@ -441,7 +453,7 @@ export function CameraRig() {
         liveTourState.manualFocusActive = false;
         if (store.tourMode === "playing") store.setTourPlaying(false);
 
-        const { fx, fz, rx, rz } = getHorizontalAxes(currentLookDir.current);
+        const { fx, fz, rx, rz } = getHorizontalAxesFromYaw(getDesiredWorldYaw());
         const len = Math.hypot(moveFwd, moveStrafe) || 1;
         const speed = (10.0 / len) * delta;
 
@@ -550,7 +562,6 @@ export function CameraRig() {
 
     spherical.set(10.0, currentPhi.current, currentTheta.current);
     tmpDir.setFromSpherical(spherical);
-    currentLookDir.current.copy(tmpDir).normalize();
 
     tmpFinalLook.copy(camera.position).add(tmpDir);
     camera.lookAt(tmpFinalLook);

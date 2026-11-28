@@ -22,6 +22,7 @@ import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddin
 import { ConcertGrandPiano } from "@/world/stage/ConcertGrandPiano";
 import { EuropeanCandelabraBatch } from "@/world/stage/EuropeanCandelabraBatch";
 import { RoyalChampagneTower } from "@/world/stage/RoyalChampagneTower";
+import { applyStageCeilingSpotlight } from "@/world/stage/StageCeilingSpotlights";
 import { WeddingCake3D } from "@/world/stage/WeddingCake3D";
 import { StageDecorAndStations } from "@/world/zones/StageDecorAndStations";
 
@@ -161,6 +162,40 @@ export function StageZone({ wireframe }: ZoneProps) {
     [],
   );
 
+  const stepMaterials = useMemo(() => {
+    const colors = ["#f8f3ea", "#faf6ee", "#f7f2e8", "#faf6ee"];
+    return colors.map((col, idx) => {
+      const mat = new THREE.MeshStandardMaterial({
+        map: carraraMarbleMap,
+        normalMap: carraraNormalMap,
+        normalScale: new THREE.Vector2(0.26, 0.26),
+        roughnessMap: carraraRoughnessMap,
+        aoMap: carraraAoMap,
+        aoMapIntensity: 0.45,
+        color: col,
+        roughness: 0.44,
+      });
+      applyStageCeilingSpotlight(mat, {
+        strength: 0.34,
+        wrap: 0.26,
+        cacheKeySuffix: `stage-step-${idx}`,
+      });
+      return mat;
+    });
+  }, [carraraMarbleMap, carraraNormalMap, carraraRoughnessMap, carraraAoMap]);
+
+  useEffect(() => {
+    stepMaterials.forEach((m) => {
+      m.wireframe = wireframe;
+    });
+  }, [stepMaterials, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      stepMaterials.forEach((m) => m.dispose());
+    };
+  }, [stepMaterials]);
+
   useEffect(() => {
     const dummy = new THREE.Object3D();
 
@@ -210,25 +245,14 @@ export function StageZone({ wireframe }: ZoneProps) {
       <StageDecorAndStations wireframe={wireframe} />
       {/* 1. ELEVATED 4-STEP WARM CREAM ITALIAN CALACATTA MARBLE STAGE (48m x 1.36m) */}
       {[
-        { w: 48.0, d: 9.2, h: 0.34, y: 0.17, z: 1.9, color: "#f8f3ea" },
-        { w: 45.2, d: 8.1, h: 0.34, y: 0.51, z: 1.35, color: "#faf6ee" },
-        { w: 42.4, d: 7.0, h: 0.34, y: 0.85, z: 0.8, color: "#f7f2e8" },
-        { w: 39.6, d: 5.9, h: 0.34, y: 1.19, z: 0.25, color: "#faf6ee" },
+        { w: 48.0, d: 9.2, h: 0.34, y: 0.17, z: 1.9 },
+        { w: 45.2, d: 8.1, h: 0.34, y: 0.51, z: 1.35 },
+        { w: 42.4, d: 7.0, h: 0.34, y: 0.85, z: 0.8 },
+        { w: 39.6, d: 5.9, h: 0.34, y: 1.19, z: 0.25 },
       ].map((step, sIdx) => (
         <group key={sIdx}>
-          <mesh position={[0, step.y, step.z]} receiveShadow raycast={NOOP_RAYCAST}>
+          <mesh position={[0, step.y, step.z]} material={stepMaterials[sIdx]} receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[step.w, step.h, step.d]} />
-            <meshStandardMaterial
-              map={carraraMarbleMap}
-              normalMap={carraraNormalMap}
-              normalScale={[0.26, 0.26]}
-              roughnessMap={carraraRoughnessMap}
-              aoMap={carraraAoMap}
-              aoMapIntensity={0.45}
-              color={step.color}
-              roughness={0.44}
-              wireframe={wireframe}
-            />
           </mesh>
           {/* Brushed Champagne-Gold Architectural Step Trim */}
           <mesh position={[0, step.y + step.h * 0.42, step.z + step.d / 2 + 0.015]} raycast={NOOP_RAYCAST}>

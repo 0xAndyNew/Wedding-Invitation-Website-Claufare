@@ -186,7 +186,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         wireframe={wireframe}
         withFairyLights
         fairyLightOpacity={0.32}
-        castShadows={false}
+        castShadows
       />
 
       {/* Left 1: Brushed-Silver Welcome Sign Easel */}

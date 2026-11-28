@@ -158,6 +158,21 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
       strips.push({ x: bx, y: gardenFloorY, z: 44.95, sx: 22.0, sz: 1.25, opacityScale: 0.75 });
     });
 
+    // Grounded base AO shadows beneath outdoor staircase & mid-terrace floral clusters
+    [-1, 1].forEach((side) => {
+      // Staircase foot, Step 5, Step 2, Top Step 0 floral clusters
+      radials.push(
+        { x: side * 4.25, y: gardenFloorY, z: 53.85, sx: 1.95, sz: 1.65, opacityScale: 0.64 },
+        { x: side * 4.08, y: -5 * stairDrop + 0.009, z: 44.5 + 5.5 * stairDepth, sx: 1.65, sz: 1.4, opacityScale: 0.6 },
+        { x: side * 4.08, y: -2 * stairDrop + 0.009, z: 44.5 + 2.5 * stairDepth, sx: 1.7, sz: 1.45, opacityScale: 0.6 },
+        { x: side * 4.1, y: 0.009, z: 44.84, sx: 1.75, sz: 1.5, opacityScale: 0.62 },
+        // Mid-terrace flanking floral rows leading from top of stairs to Dragon/Phoenix gate (z = 36 + 2.8..7.65)
+        { x: side * 4.12, y: 0.009, z: 43.1, sx: 1.55, sz: 2.25, opacityScale: 0.56 },
+        { x: side * 4.1, y: 0.009, z: 41.25, sx: 1.85, sz: 1.65, opacityScale: 0.62 },
+        { x: side * 4.12, y: 0.009, z: 39.35, sx: 1.55, sz: 2.2, opacityScale: 0.56 },
+      );
+    });
+
     // 2. Palace Portico & Front Chateau Facade Plinths (y = 0.008)
     [-11.1, -8.25, 8.25, 11.1].forEach((cx) => {
       radials.push({ x: cx, y: 0.008, z: 38.05, sx: 2.5, sz: 2.5, opacityScale: 0.92 });

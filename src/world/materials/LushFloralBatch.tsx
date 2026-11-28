@@ -6,6 +6,7 @@ import { applyOrganicTranslucency } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 import { useBotanicalFloralGLBs } from "@/world/materials/useBotanicalGLB";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import { applyStageCeilingSpotlight } from "@/world/stage/StageCeilingSpotlights";
 
 export interface FloralPlacement {
   x: number;
@@ -24,6 +25,8 @@ interface BatchProps {
   withFairyLights?: boolean;
   fairyLightOpacity?: number;
   castShadows?: boolean;
+  /** Enable overhead architectural ceiling spotlight wash in Night mode (used for the grand stage floral rows) */
+  stageCeilingSpotlight?: boolean;
 }
 
 const NOOP_RAYCAST = () => null;
@@ -50,6 +53,7 @@ export function LushFloralBatch({
   withFairyLights = true,
   fairyLightOpacity = 0.58,
   castShadows = true,
+  stageCeilingSpotlight = false,
 }: BatchProps) {
   const stemsAInstRef = useRef<THREE.InstancedMesh>(null);
   const rosesAInstRef = useRef<THREE.InstancedMesh>(null);
@@ -117,14 +121,15 @@ export function LushFloralBatch({
     // Silky translucent sculpted 3D Crystal-Sky & Pastel-Pink rose petals (neutral sunlit SSS keeps blues crystal-clear!)
     const rsMat = clumpA.roses.material.clone();
     rsMat.side = THREE.DoubleSide;
-    rsMat.envMapIntensity = 0.78;
+    rsMat.envMapIntensity = 0.58;
+    rsMat.aoMapIntensity = 0.4;
     applyOrganicTranslucency(rsMat, {
       sunWorldDir: SUN_WORLD_DIRECTION,
-      wrapAmount: 0.64,
-      translucencyStrength: 0.52,
-      tintColor: "#f7faff",
-      innerOcclusionStrength: 0.12,
-      cacheKeySuffix: "glb-v8-sculpted-crystal-roses",
+      wrapAmount: 0.48,
+      translucencyStrength: 0.32,
+      tintColor: "#f8fbff",
+      innerOcclusionStrength: 0.18,
+      cacheKeySuffix: "glb-v11-sculpted-crystal-roses",
     });
 
     // Fresh spring-emerald 3D sculpted rose leaves & calyx sepals
@@ -145,6 +150,7 @@ export function LushFloralBatch({
     const aRsMat = clumpA.roses.material.clone();
     aRsMat.side = THREE.DoubleSide;
     aRsMat.envMapIntensity = 0.42;
+    aRsMat.aoMapIntensity = 0.4;
     aRsMat.roughness = Math.min(1.0, (aRsMat.roughness ?? 0.6) + 0.12);
     applyOrganicTranslucency(aRsMat, {
       sunWorldDir: SUN_WORLD_DIRECTION,
@@ -167,18 +173,20 @@ export function LushFloralBatch({
       cacheKeySuffix: "glb-v9-aisle-emerald-leaves",
     });
 
-    // Dedicated sunlit-balanced velvety pastel petal & eucalyptus-sage leaf materials for outdoor staircase cascades
+    // Balanced velvety pastel petal material for outdoor staircase cascades (aligned closely with aisle hydrangea luminance!)
     const sRsMat = clumpA.roses.material.clone();
     sRsMat.side = THREE.DoubleSide;
-    sRsMat.envMapIntensity = 0.48;
-    sRsMat.roughness = Math.min(1.0, (sRsMat.roughness ?? 0.6) + 0.12);
+    sRsMat.envMapIntensity = 0.46;
+    sRsMat.aoMapIntensity = 0.42;
+    sRsMat.normalScale.set(0.56, 0.56);
+    sRsMat.roughness = Math.min(1.0, (sRsMat.roughness ?? 0.55) + 0.09);
     applyOrganicTranslucency(sRsMat, {
       sunWorldDir: SUN_WORLD_DIRECTION,
-      wrapAmount: 0.48,
-      translucencyStrength: 0.28,
-      tintColor: "#f7f9ff",
-      innerOcclusionStrength: 0.28,
-      cacheKeySuffix: "glb-v11-stair-pastel-peonies",
+      wrapAmount: 0.44,
+      translucencyStrength: 0.26,
+      tintColor: "#f5f8ff",
+      innerOcclusionStrength: 0.22,
+      cacheKeySuffix: "glb-v14-stair-balanced-peonies",
     });
 
     const sLfMat = clumpA.leaves.material.clone();
@@ -196,6 +204,29 @@ export function LushFloralBatch({
       cacheKeySuffix: "glb-v12-stair-banana-lime-leaves",
     });
 
+    if (stageCeilingSpotlight) {
+      applyStageCeilingSpotlight(aRsMat, {
+        strength: 0.58,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-aisle-roses",
+      });
+      applyStageCeilingSpotlight(aLfMat, {
+        strength: 0.48,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-aisle-leaves",
+      });
+      applyStageCeilingSpotlight(sRsMat, {
+        strength: 0.56,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-stair-roses",
+      });
+      applyStageCeilingSpotlight(sLfMat, {
+        strength: 0.46,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-stair-leaves",
+      });
+    }
+
     return {
       stemsMat: stMat,
       rosesMat: rsMat,
@@ -205,7 +236,7 @@ export function LushFloralBatch({
       stairRosesMat: sRsMat,
       stairLeavesMat: sLfMat,
     };
-  }, [clumpA.stems.material, clumpA.roses.material, clumpA.leaves.material]);
+  }, [clumpA.stems.material, clumpA.roses.material, clumpA.leaves.material, stageCeilingSpotlight]);
 
   useEffect(() => {
     stemsMat.wireframe = wireframe;
