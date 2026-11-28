@@ -8,6 +8,10 @@ import { GardenButterflies } from "@/world/effects/GardenButterflies";
 import { EuropeanRoyalFountain } from "@/world/fountain/EuropeanRoyalFountain";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import {
+  NightUplightBatch,
+  type NightUplightSpec,
+} from "@/world/materials/NightUplightBatch";
+import {
   createMeadowGrassTuftGeometry,
   createNaturalGrassBladeMaterial,
   generateParterreGrassInstances,
@@ -20,6 +24,7 @@ import {
   BLOSSOM_TREES,
   PARTERRE_BEDS,
   PARTERRE_TREE_BASE_Y,
+  PLANTER_SOIL_EDGE_Y,
   PLANTER_TREE_BASE_Y,
   createParterreTreeSoilMoundGeometry,
   createTreePlanterCurbGeometry,
@@ -158,11 +163,12 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
   const { treeA: treeVarA, treeB: treeVarB } = useBotanicalTreeGLBs();
 
   // Partition 14 courtyard peach blossom trees into 8 standalone plaza planters + 6 parterre-bed trees
-  const { treeListA, treeListB, plazaPlanterTrees, parterreTrees } = useMemo(() => {
+  const { treeListA, treeListB, plazaPlanterTrees, parterreTrees, gardenTreeUplights } = useMemo(() => {
     const a: TreePlacementInstance[] = [];
     const b: TreePlacementInstance[] = [];
     const plazaTrees: [number, number][] = [];
     const bedTrees: [number, number][] = [];
+    const uplights: NightUplightSpec[] = [];
     const dummy = new THREE.Object3D();
 
     BLOSSOM_TREES.forEach(([tx, tz], origIdx) => {
@@ -189,14 +195,44 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         leafTint: new THREE.Color(LEAF_ORGANIC_TINTS[origIdx % LEAF_ORGANIC_TINTS.length]),
       };
 
+      // Pair of subtle brass landscape uplights seated at each outdoor tree root collar,
+      // angled upward into trunk & blossom canopy (28 total instanced fixtures, active only at Night)
+      const lampY = LOWER_PLAZA_Y + (inParterre ? PARTERRE_TREE_BASE_Y + 0.025 : PLANTER_SOIL_EDGE_Y + 0.025);
+      const inwardX = tx < 0 ? 1 : -1;
+      uplights.push(
+        {
+          base: [tx + inwardX * 0.56, lampY, tz + 0.34],
+          target: [tx, baseY + 3.45, tz],
+          scale: 1.02,
+          beamLength: 3.15,
+          beamRadius: 1.28,
+          haloSize: 0.42,
+        },
+        {
+          base: [tx - inwardX * 0.42, lampY, tz + 0.48],
+          target: [tx, baseY + 3.45, tz],
+          scale: 1.02,
+          beamLength: 3.15,
+          beamRadius: 1.28,
+          haloSize: 0.42,
+        },
+      );
+
       if (origIdx % 2 === 0) a.push(spec);
       else b.push(spec);
     });
-    return { treeListA: a, treeListB: b, plazaPlanterTrees: plazaTrees, parterreTrees: bedTrees };
+    return {
+      treeListA: a,
+      treeListB: b,
+      plazaPlanterTrees: plazaTrees,
+      parterreTrees: bedTrees,
+      gardenTreeUplights: uplights,
+    };
   }, []);
 
-  // Shared GPU wind clock uniform synchronized across Wood, Sculpted 3D Flowers & 3D Spring Leaves
+  // Shared GPU wind clock & night-uplight uniform synchronized across Wood, Sculpted 3D Flowers & 3D Spring Leaves
   const windTimeUniform = useMemo(() => ({ value: 0 }), []);
+  const nightMixUniform = useMemo(() => ({ value: 0 }), []);
 
   // Embedded-PBR `.glb` Hybrid AAA Botanical Tree Materials (1K Bark + Volumetric Cloud + 3D Hero Flowers + 3D Leaves)
   // All 4 layers share the EXACT same synchronized 3-tier spring breeze sway clock & bough displacement!
@@ -210,6 +246,13 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       clusterFlutterAmp: 0.0,
       tipFlutterAmp: 0.0,
       enableSSS: false,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffdfae",
+        strength: 0.46,
+        maxHeight: 5.8,
+        radius: 3.6,
+      },
       cacheKeySuffix: "glb-v9-bark-wind",
     });
 
@@ -228,6 +271,13 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       translucencyStrength: 0.58,
       tintColor: "#fff0f7",
       innerOcclusionStrength: 0.13,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe3b8",
+        strength: 0.68,
+        maxHeight: 6.4,
+        radius: 4.2,
+      },
       cacheKeySuffix: "glb-v9-volumetric-cloud-wind-sss",
     });
 
@@ -245,6 +295,13 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       translucencyStrength: 0.58,
       tintColor: "#fff0f7",
       innerOcclusionStrength: 0.13,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe3b8",
+        strength: 0.72,
+        maxHeight: 6.4,
+        radius: 4.2,
+      },
       cacheKeySuffix: "glb-v9-sculpted-blossoms-wind-sss",
     });
 
@@ -262,6 +319,13 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       translucencyStrength: 0.46,
       tintColor: "#dcf5ae",
       innerOcclusionStrength: 0.15,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe5b0",
+        strength: 0.56,
+        maxHeight: 6.2,
+        radius: 4.0,
+      },
       cacheKeySuffix: "glb-v9-sculpted-leaves-wind-sss",
     });
 
@@ -285,7 +349,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       petalMat: pMat,
       grassBladeMat: gMat,
     };
-  }, [treeVarA.wood.material, treeVarA.cloud.material, treeVarA.canopy.material, treeVarA.leaves.material, windTimeUniform]);
+  }, [treeVarA.wood.material, treeVarA.cloud.material, treeVarA.canopy.material, treeVarA.leaves.material, windTimeUniform, nightMixUniform]);
 
   useEffect(() => {
     barkMat.wireframe = wireframe;
@@ -802,9 +866,17 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     inst.computeBoundingSphere();
   }, [planterGrassData]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     windTimeUniform.value = t;
+
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prevNm = nightMixUniform.value;
+    if (Math.abs(targetNight - prevNm) > 0.0005) {
+      let nextNm = prevNm + (targetNight - prevNm) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - nextNm) < 0.001) nextNm = targetNight;
+      nightMixUniform.value = nextNm;
+    }
 
     // Update instanced LOD0/LOD1 partition when camera moves > 1.2m or quality tier changes
     const camPos = state.camera.position;
@@ -904,6 +976,15 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       <instancedMesh ref={treeCloudB1Ref} args={[treeVarB.cloudLod1.geometry, treeCloudMat, treeListB.length]} frustumCulled={false} castShadow receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeCanopyB1Ref} args={[treeVarB.canopyLod1.geometry, treeCanopyMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
       <instancedMesh ref={treeLeavesB1Ref} args={[treeVarB.leavesLod1.geometry, treeLeafMat, treeListB.length]} frustumCulled={false} receiveShadow raycast={NOOP_RAYCAST} />
+
+      {/* Soft Night-Mode Base Uplights beneath all 14 Courtyard Sakura Trees */}
+      <NightUplightBatch
+        items={gardenTreeUplights}
+        wireframe={wireframe}
+        beamColor="#ffe2b5"
+        beamOpacity={0.21}
+        haloOpacity={0.68}
+      />
 
       {/* Classical Molded Carrara Marble Tree Planter Curbs & Loamy Soil Mounds (8 Plaza Trees + 6 Parterre Tree Collars) */}
       <instancedMesh

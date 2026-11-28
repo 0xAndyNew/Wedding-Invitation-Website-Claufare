@@ -43,15 +43,46 @@ function FirstFrameNotifier() {
 
 export function WeddingWorldCanvas() {
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
+  const worldLoadRequested = useWeddingStore((s) => s.worldLoadRequested);
+  const canvasReady = useWeddingStore((s) => s.canvasReady);
+  const activeStation = useWeddingStore((s) => s.activeStation);
+  const activeModal = useWeddingStore((s) => s.activeModal);
+
   const [isMounted, setIsMounted] = useState(false);
+  // Progressive staged zone mounting:
+  // Tier 0 (immediate): Courtyard garden, fountain, palace exterior, waterfront ocean & sky
+  // Tier 1..4 (staggered after first frame): Entrance -> Banquet -> Aisle -> Stage
+  const [mountedTier, setMountedTier] = useState(0);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  // Immediately mount all interior zones if the user jumps straight to an indoor station or modal
+  useEffect(() => {
+    if (!worldLoadRequested) return;
+    if (activeModal !== null || (activeStation !== "garden" && activeStation !== "courtyard")) {
+      setMountedTier(4);
+    }
+  }, [worldLoadRequested, activeStation, activeModal]);
+
+  // Gently stagger mounting the 4 interior zones after the opening outdoor frame is already visible
+  useEffect(() => {
+    if (!worldLoadRequested || !canvasReady) return;
+    const timers = [
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 1)), 250),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 2)), 600),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 3)), 950),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 4)), 1300),
+    ];
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [worldLoadRequested, canvasReady]);
+
   return (
     <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#6eb6f8]">
-      {isMounted && (
+      {isMounted && worldLoadRequested && (
         <Canvas
           shadows="percentage"
           dpr={[1, 1.75]}
@@ -72,29 +103,38 @@ export function WeddingWorldCanvas() {
           <FirstFrameNotifier />
           <CameraRig />
 
-          {/* Immediate procedural sky, lighting, palace architecture, coastal panorama & atmosphere */}
+          {/* Tier 0: Immediate opening vista (sky, lighting, palace architecture, ocean & front garden) */}
           <LightingAndPost />
           <HallArchitecture wireframe={wireframeMode} />
           <RoyalWaterfrontWorld wireframe={wireframeMode} />
           <GroundMist />
           <SparkleParticles />
 
-          {/* All 5 zones mount directly in parallel with zero blocking preload gate */}
           <Suspense fallback={null}>
             <RoyalForecourtGarden wireframe={wireframeMode} />
           </Suspense>
-          <Suspense fallback={null}>
-            <EntranceZone wireframe={wireframeMode} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <BanquetZone wireframe={wireframeMode} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <AisleZone wireframe={wireframeMode} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <StageZone wireframe={wireframeMode} />
-          </Suspense>
+
+          {/* Tiers 1-4: Staggered interior zones mounted smoothly behind the scenes after opening */}
+          {mountedTier >= 1 && (
+            <Suspense fallback={null}>
+              <EntranceZone wireframe={wireframeMode} />
+            </Suspense>
+          )}
+          {mountedTier >= 2 && (
+            <Suspense fallback={null}>
+              <BanquetZone wireframe={wireframeMode} />
+            </Suspense>
+          )}
+          {mountedTier >= 3 && (
+            <Suspense fallback={null}>
+              <AisleZone wireframe={wireframeMode} />
+            </Suspense>
+          )}
+          {mountedTier >= 4 && (
+            <Suspense fallback={null}>
+              <StageZone wireframe={wireframeMode} />
+            </Suspense>
+          )}
         </Canvas>
       )}
     </div>

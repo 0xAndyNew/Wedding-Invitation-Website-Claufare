@@ -115,7 +115,11 @@ export interface WeddingInfoSettings {
   weddingDateDisplay: string;
   lunarDateDisplay: string;
   weddingIsoDate: string;
+  gateTitle: string;
+  ceremonyTitle: string;
   stageDateBanner: string;
+  stageLeftWingTitle: string;
+  stageRightWingTitle: string;
   venueName: string;
   hallName: string;
   venueAddress: string;

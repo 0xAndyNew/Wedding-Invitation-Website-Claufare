@@ -843,7 +843,31 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDashbo
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    Chữ lồng Huy hiệu (Monogram Cổng &amp; Sân khấu 3D)
+                    Chữ bảng Cổng Cưới Rồng Phượng 3D (tự điền tuỳ ý)
+                  </label>
+                  <input
+                    type="text"
+                    value={info.gateTitle}
+                    onChange={(e) => setInfo({ ...info, gateTitle: e.target.value })}
+                    placeholder="VD: LỄ TÂN HÔN / LỄ VU QUY / LỄ THÀNH HÔN..."
+                    className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-sm font-semibold text-[#1e3a5f] outline-none focus:border-[#1e3a5f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    Tên nghi lễ (Cửa sổ Đón khách &amp; Chia sẻ link)
+                  </label>
+                  <input
+                    type="text"
+                    value={info.ceremonyTitle}
+                    onChange={(e) => setInfo({ ...info, ceremonyTitle: e.target.value })}
+                    placeholder="VD: Lễ Thành Hôn / Lễ Tân Hôn / Lễ Vu Quy..."
+                    className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-sm outline-none focus:border-[#1e3a5f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    Chữ lồng Huy hiệu (Monogram Mặt tiền, Cổng &amp; Sân khấu 3D)
                   </label>
                   <input
                     type="text"
@@ -860,6 +884,30 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDashbo
                     type="text"
                     value={info.stageDateBanner}
                     onChange={(e) => setInfo({ ...info, stageDateBanner: e.target.value })}
+                    className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-sm outline-none focus:border-[#1e3a5f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    Tiêu đề Màn Hình Panorama Cánh Trái (Sân khấu 3D)
+                  </label>
+                  <input
+                    type="text"
+                    value={info.stageLeftWingTitle}
+                    onChange={(e) => setInfo({ ...info, stageLeftWingTitle: e.target.value })}
+                    placeholder="VD: KHOẢNH KHẮC HẠNH PHÚC"
+                    className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-sm outline-none focus:border-[#1e3a5f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    Tiêu đề Màn Hình Panorama Cánh Phải (Sân khấu 3D)
+                  </label>
+                  <input
+                    type="text"
+                    value={info.stageRightWingTitle}
+                    onChange={(e) => setInfo({ ...info, stageRightWingTitle: e.target.value })}
+                    placeholder="VD: TRĂM NĂM VIÊN MÃN"
                     className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-sm outline-none focus:border-[#1e3a5f]"
                   />
                 </div>

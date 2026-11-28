@@ -20,6 +20,7 @@ import {
 } from "@/world/materials/HurricaneCandleBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 import { ConcertGrandPiano } from "@/world/stage/ConcertGrandPiano";
+import { EuropeanCandelabraBatch } from "@/world/stage/EuropeanCandelabraBatch";
 import { RoyalChampagneTower } from "@/world/stage/RoyalChampagneTower";
 import { WeddingCake3D } from "@/world/stage/WeddingCake3D";
 import { StageDecorAndStations } from "@/world/zones/StageDecorAndStations";
@@ -45,13 +46,25 @@ const PALACE_BAYS = [
 
 const CHANDELIER_X_LIST = [-15.0, -6.8, 6.8, 15.0];
 const CANDELABRA_X_LIST = [-20.5, -14.6, -9.5, -4.1, 4.1, 9.5, 14.6, 20.5];
+const CANDELABRA_POSITIONS: [number, number, number][] = CANDELABRA_X_LIST.map((cx) => [
+  cx,
+  STAGE_DECK_Y,
+  -0.65,
+]);
+
+// Warm golden candlelight accent illuminating the 5-Tier Wedding Cake & its surrounding candles
+const CAKE_CANDLE_LIGHTS: {
+  position: [number, number, number];
+  dayIntensity: number;
+  nightIntensity: number;
+  distance: number;
+}[] = [{ position: [6.8, STAGE_DECK_Y + 1.88, 1.72], dayIntensity: 1.6, nightIntensity: 12.0, distance: 7.5 }];
 
 export function StageZone({ wireframe }: ZoneProps) {
   const [pianoPulse, setPianoPulse] = useState(0);
   const [pianoTrackLabel, setPianoTrackLabel] = useState(() => getCurrentTrackName());
 
   const archColInstRef = useRef<THREE.InstancedMesh>(null);
-  const candleGlowInstRef = useRef<THREE.InstancedMesh>(null);
 
   const info = useWeddingStore((s) => s.siteData.info);
   const [coupleStageTex, leftWingTex, rightWingTex] = useTexture([
@@ -84,9 +97,8 @@ export function StageZone({ wireframe }: ZoneProps) {
   const champagneHs = HOTSPOTS.find((h) => h.id === "hs-champagne-tower")!;
   const galleryHs = HOTSPOTS.find((h) => h.id === "hs-photo-easel")!;
 
-  const { columnTransforms, candleGlows, stageFrontCandles } = useMemo(() => {
+  const { columnTransforms, stageFrontCandles, cakeCandles } = useMemo(() => {
     const cols: { x: number; y: number; z: number; sy: number }[] = [];
-    const candles: { x: number; y: number; z: number; s: number }[] = [];
     const frontHurricanes: HurricaneCandlePlacement[] = [];
 
     PALACE_BAYS.forEach((bay) => {
@@ -117,28 +129,42 @@ export function StageZone({ wireframe }: ZoneProps) {
       }
     }
 
-    CANDELABRA_X_LIST.forEach((cx) => {
-      [-0.28, -0.14, 0, 0.14, 0.28].forEach((dx, armIdx) => {
-        candles.push({
-          x: cx + dx,
-          y: STAGE_DECK_Y + 2.45 + (2 - Math.abs(armIdx - 2)) * 0.14,
-          z: -0.65,
-          s: 0.85,
-        });
-      });
+    // 7 Staggered-Height Crystal Hurricane Candles framing the 5-Tier Wedding Cake
+    // Seated cleanly on the outer silver rim of the round cake table (r = 1.01..1.05m, clear of r = 0.86m cake drum)
+    const cakeCenterX = 6.8;
+    const cakeCenterZ = 1.15;
+    const cakeTopY = STAGE_DECK_Y + 1.195;
+    const cakeRingSpecs: { deg: number; r: number; glassR: number; glassH: number; waxH: number }[] = [
+      { deg: -140, r: 1.03, glassR: 0.056, glassH: 0.28, waxH: 0.2 },
+      { deg: -96, r: 1.02, glassR: 0.05, glassH: 0.21, waxH: 0.15 },
+      { deg: -54, r: 1.04, glassR: 0.058, glassH: 0.29, waxH: 0.21 },
+      { deg: -26, r: 1.01, glassR: 0.048, glassH: 0.18, waxH: 0.13 },
+      { deg: 26, r: 1.02, glassR: 0.052, glassH: 0.22, waxH: 0.16 },
+      { deg: 64, r: 1.04, glassR: 0.058, glassH: 0.3, waxH: 0.22 },
+      { deg: 118, r: 1.03, glassR: 0.05, glassH: 0.2, waxH: 0.14 },
+    ];
+    const cakeHurricanes: HurricaneCandlePlacement[] = cakeRingSpecs.map((sp) => {
+      const a = (sp.deg * Math.PI) / 180;
+      return {
+        x: cakeCenterX + Math.sin(a) * sp.r,
+        y: cakeTopY,
+        z: cakeCenterZ + Math.cos(a) * sp.r,
+        glassR: sp.glassR,
+        glassH: sp.glassH,
+        waxH: sp.waxH,
+      };
     });
 
     return {
       columnTransforms: cols,
-      candleGlows: candles,
       stageFrontCandles: frontHurricanes,
+      cakeCandles: cakeHurricanes,
     };
   }, []);
 
   const geo = useMemo(
     () => ({
       archCol: new THREE.CylinderGeometry(0.24, 0.28, 1.0, 16),
-      candleBulb: new THREE.CylinderGeometry(0.055, 0.055, 0.36, 10),
     }),
     [],
   );
@@ -154,21 +180,11 @@ export function StageZone({ wireframe }: ZoneProps) {
       archColInstRef.current?.setMatrixAt(idx, dummy.matrix);
     });
 
-    candleGlows.forEach((c, idx) => {
-      dummy.position.set(c.x, c.y, c.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(c.s);
-      dummy.updateMatrix();
-      candleGlowInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-
-    [archColInstRef.current, candleGlowInstRef.current].forEach((inst) => {
-      if (inst) {
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-      }
-    });
-  }, [columnTransforms, candleGlows]);
+    if (archColInstRef.current) {
+      archColInstRef.current.instanceMatrix.needsUpdate = true;
+      archColInstRef.current.computeBoundingSphere();
+    }
+  }, [columnTransforms]);
 
   const openPhotoGalleryFromWing = (sideX: number) => {
     const s = useWeddingStore.getState();
@@ -325,50 +341,16 @@ export function StageZone({ wireframe }: ZoneProps) {
         />
       </instancedMesh>
 
-      {/* Photorealistic Crystal Hurricane Pillar Candles lining Stage Front Deck */}
+      {/* Photorealistic Crystal Hurricane Pillar Candles lining Stage Front Deck & Framing the Wedding Cake */}
       <HurricaneCandleBatch items={stageFrontCandles} wireframe={wireframe} />
+      <HurricaneCandleBatch
+        items={cakeCandles}
+        wireframe={wireframe}
+        accentLights={CAKE_CANDLE_LIGHTS}
+      />
 
-      <instancedMesh
-        ref={candleGlowInstRef}
-        args={[geo.candleBulb, undefined, candleGlows.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fff9e6"
-          emissive="#ffd67a"
-          emissiveIntensity={0.9}
-          roughness={0.28}
-        />
-      </instancedMesh>
-
-      {/* 8 Tall Brushed Champagne-Gold 5-Arm Candelabras */}
-      {CANDELABRA_X_LIST.map((cx, cIdx) => (
-        <group key={cIdx} position={[cx, STAGE_DECK_Y, -0.65]}>
-          <mesh position={[0, 1.2, 0]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.045, 0.18, 2.4, 12]} />
-            <meshStandardMaterial
-              color="#e2be70"
-              metalness={0.96}
-              roughness={0.84}
-              roughnessMap={metalRoughnessMap}
-              normalMap={metalNormalMap}
-              envMapIntensity={1.55}
-            />
-          </mesh>
-          <mesh position={[0, 2.25, 0]} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.64, 0.04, 0.04]} />
-            <meshStandardMaterial
-              color="#e2be70"
-              metalness={0.96}
-              roughness={0.84}
-              roughnessMap={metalRoughnessMap}
-              normalMap={metalNormalMap}
-              envMapIntensity={1.55}
-            />
-          </mesh>
-        </group>
-      ))}
+      {/* 8 Museum-Grade European Baroque 5-Arm Champagne-Gold Floor Candelabras with Cut-Crystal Prisms & Animated Flames */}
+      <EuropeanCandelabraBatch positions={CANDELABRA_POSITIONS} wireframe={wireframe} />
 
       {/* 4 Grand Hanging Warm Champagne-Crystal Stage Chandeliers */}
       {CHANDELIER_X_LIST.map((chX, chIdx) => (
@@ -563,7 +545,7 @@ export function StageZone({ wireframe }: ZoneProps) {
             />
           </mesh>
           <Text position={[0, 1.92, 0.08]} fontSize={0.22} color="#5c4318" anchorX="center" anchorY="middle">
-            {wIdx === 0 ? "KHOẢNH KHẮC HẠNH PHÚC" : "TRĂM NĂM VIÊN MÃN"}
+            {wIdx === 0 ? info.stageLeftWingTitle : info.stageRightWingTitle}
           </Text>
         </group>
       ))}

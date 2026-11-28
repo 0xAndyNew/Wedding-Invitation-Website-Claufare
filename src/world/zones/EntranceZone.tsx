@@ -10,6 +10,11 @@ import { HotspotMarker3D } from "@/world/HotspotMarker3D";
 import { DragonPhoenixGate } from "@/world/entrance/DragonPhoenixGate";
 import { HeartWeddingGiftBox } from "@/world/entrance/HeartWeddingGiftBox";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
+import {
+  NightUplightBatch,
+  type NightAccentLightSpec,
+  type NightUplightSpec,
+} from "@/world/materials/NightUplightBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface ZoneProps {
@@ -18,7 +23,65 @@ interface ZoneProps {
 
 const NOOP_RAYCAST = () => null;
 
+// 5 Dedicated Night-Only Hero Uplights: Portrait Easel, Welcome/Map Board, Heart QR Gift Box, Dragon & Phoenix
+const ENTRANCE_NIGHT_UPLIGHTS: NightUplightSpec[] = [
+  // 1. Pre-Wedding Portrait Gallery Easel ([-5.75, 0, 1.82], rotY=0.32)
+  {
+    base: [-5.48, 0.0, 2.63],
+    target: [-5.75, 1.86, 1.85],
+    scale: 1.05,
+    beamLength: 2.25,
+    beamRadius: 0.96,
+    haloSize: 0.42,
+  },
+  // 2. Welcome Info & Map Board ([-3.75, 0, 1.25], rotY=0.26)
+  {
+    base: [-3.56, 0.0, 1.95],
+    target: [-3.75, 1.42, 1.28],
+    scale: 0.96,
+    beamLength: 1.85,
+    beamRadius: 0.72,
+    haloSize: 0.38,
+  },
+  // 3. Heart Wedding QR Gift Box resting on silk table (tabletop y=1.0, front z=1.85)
+  {
+    base: [3.95, 1.0, 1.85],
+    target: [3.95, 1.68, 1.48],
+    scale: 0.78,
+    beamLength: 1.08,
+    beamRadius: 0.58,
+    haloSize: 0.32,
+  },
+  // 4. Sculpted Dragon Statue (Left Gate Pillar)
+  {
+    base: [-2.42, 0.0, 1.08],
+    target: [-3.05, 3.15, -0.15],
+    scale: 1.15,
+    beamLength: 3.65,
+    beamRadius: 1.32,
+    haloSize: 0.46,
+  },
+  // 5. Sculpted Phoenix Statue (Right Gate Pillar)
+  {
+    base: [2.42, 0.0, 1.08],
+    target: [3.05, 3.15, -0.15],
+    scale: 1.15,
+    beamLength: 3.65,
+    beamRadius: 1.32,
+    haloSize: 0.46,
+  },
+];
+
+// 4 Strategic Night-Only PBR Accent Lights illuminating the Entrance Hero Props & Dragon-Phoenix Gate
+const ENTRANCE_NIGHT_ACCENT_LIGHTS: NightAccentLightSpec[] = [
+  { position: [-4.75, 1.55, 2.38], nightIntensity: 13.5, distance: 7.8, color: "#ffe7be" },
+  { position: [3.95, 1.65, 1.96], nightIntensity: 11.0, distance: 6.2, color: "#ffe7be" },
+  { position: [-2.85, 2.55, 0.96], nightIntensity: 17.0, distance: 9.8, color: "#ffdfa3" },
+  { position: [2.85, 2.55, 0.96], nightIntensity: 17.0, distance: 9.8, color: "#ffdfa3" },
+];
+
 export function EntranceZone({ wireframe }: ZoneProps) {
+  const nightMode = useWeddingStore((s) => s.nightMode);
   const welcomeBoardUrl = useWeddingStore((s) => s.siteData.info.welcomeBoardImageUrl);
   const couplePortraitUrl = useWeddingStore((s) => s.siteData.info.couplePortraitUrl);
   const [welcomeTex, coupleTex] = useTexture([
@@ -182,7 +245,14 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 1.42, 0.032]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[0.98, 1.38]} />
-          <meshStandardMaterial map={welcomeTex} roughness={0.32} metalness={0.02} />
+          <meshStandardMaterial
+            map={welcomeTex}
+            emissiveMap={welcomeTex}
+            emissive="#fff3d6"
+            emissiveIntensity={nightMode ? 0.34 : 0.0}
+            roughness={0.32}
+            metalness={0.02}
+          />
         </mesh>
       </group>
 
@@ -247,7 +317,14 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         </mesh>
         <mesh position={[0, 1.86, 0.036]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[2.16, 1.32]} />
-          <meshStandardMaterial map={coupleTex} roughness={0.28} metalness={0.02} />
+          <meshStandardMaterial
+            map={coupleTex}
+            emissiveMap={coupleTex}
+            emissive="#fff3d6"
+            emissiveIntensity={nightMode ? 0.36 : 0.0}
+            roughness={0.28}
+            metalness={0.02}
+          />
         </mesh>
       </group>
 
@@ -296,6 +373,16 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           }}
         />
       </group>
+
+      {/* Night-Only Architectural Uplights highlighting Portrait, Info Board, Heart QR Gift Box & Dragon-Phoenix */}
+      <NightUplightBatch
+        items={ENTRANCE_NIGHT_UPLIGHTS}
+        accentLights={ENTRANCE_NIGHT_ACCENT_LIGHTS}
+        wireframe={wireframe}
+        beamColor="#ffe1a8"
+        beamOpacity={0.25}
+        haloOpacity={0.75}
+      />
 
       <HotspotMarker3D
         position={[-3.75, 2.75, 1.25]}

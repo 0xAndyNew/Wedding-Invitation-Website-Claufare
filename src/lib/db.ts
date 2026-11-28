@@ -75,6 +75,13 @@ function withTransaction<T>(db: DatabaseSync, fn: () => T): T {
   }
 }
 
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 function initSchemaAndSeed(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS admin_users (
@@ -97,7 +104,11 @@ function initSchemaAndSeed(db: DatabaseSync) {
       wedding_date_display TEXT NOT NULL,
       lunar_date_display TEXT NOT NULL,
       wedding_iso_date TEXT NOT NULL,
+      gate_title TEXT NOT NULL DEFAULT 'LỄ TÂN HÔN',
+      ceremony_title TEXT NOT NULL DEFAULT 'Lễ Thành Hôn',
       stage_date_banner TEXT NOT NULL,
+      stage_left_wing_title TEXT NOT NULL DEFAULT 'KHOẢNH KHẮC HẠNH PHÚC',
+      stage_right_wing_title TEXT NOT NULL DEFAULT 'TRĂM NĂM VIÊN MÃN',
       venue_name TEXT NOT NULL,
       hall_name TEXT NOT NULL,
       venue_address TEXT NOT NULL,
@@ -214,6 +225,22 @@ function initSchemaAndSeed(db: DatabaseSync) {
 
   const nowIso = new Date().toISOString();
 
+  // Safe schema migrations for existing SQLite databases
+  ensureColumn(db, "wedding_settings", "gate_title", "TEXT NOT NULL DEFAULT 'LỄ TÂN HÔN'");
+  ensureColumn(db, "wedding_settings", "ceremony_title", "TEXT NOT NULL DEFAULT 'Lễ Thành Hôn'");
+  ensureColumn(
+    db,
+    "wedding_settings",
+    "stage_left_wing_title",
+    "TEXT NOT NULL DEFAULT 'KHOẢNH KHẮC HẠNH PHÚC'",
+  );
+  ensureColumn(
+    db,
+    "wedding_settings",
+    "stage_right_wing_title",
+    "TEXT NOT NULL DEFAULT 'TRĂM NĂM VIÊN MÃN'",
+  );
+
   // 1. Seed default admin account: admin / admin@123
   const adminCount = (db.prepare("SELECT COUNT(*) as c FROM admin_users").get() as { c: number }).c;
   if (adminCount === 0) {
@@ -231,12 +258,13 @@ function initSchemaAndSeed(db: DatabaseSync) {
       `INSERT INTO wedding_settings (
         id, monogram, groom_name, groom_full_name, groom_parents,
         bride_name, bride_full_name, bride_parents,
-        wedding_date_display, lunar_date_display, wedding_iso_date, stage_date_banner,
+        wedding_date_display, lunar_date_display, wedding_iso_date,
+        gate_title, ceremony_title, stage_date_banner, stage_left_wing_title, stage_right_wing_title,
         venue_name, hall_name, venue_address, google_maps_url,
         welcome_board_image_url, couple_portrait_url, stage_left_wing_url, stage_right_wing_url,
         feast_overview_image_url, feast_menucard_image_url, google_sheets_webhook_url,
         music_autoplay, music_volume, schedule_json, cake_story_json, champagne_story_json, updated_at
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       WEDDING_INFO.monogram,
       WEDDING_INFO.groomName,
@@ -248,7 +276,11 @@ function initSchemaAndSeed(db: DatabaseSync) {
       WEDDING_INFO.weddingDateDisplay,
       WEDDING_INFO.lunarDateDisplay,
       WEDDING_INFO.weddingIsoDate,
+      WEDDING_INFO.gateTitle,
+      WEDDING_INFO.ceremonyTitle,
       WEDDING_INFO.stageDateBanner,
+      WEDDING_INFO.stageLeftWingTitle,
+      WEDDING_INFO.stageRightWingTitle,
       WEDDING_INFO.venueName,
       WEDDING_INFO.hallName,
       WEDDING_INFO.venueAddress,
@@ -487,7 +519,11 @@ function readInfoSettings(db: DatabaseSync): WeddingInfoSettings {
     weddingDateDisplay: String(row.wedding_date_display || WEDDING_INFO.weddingDateDisplay),
     lunarDateDisplay: String(row.lunar_date_display || WEDDING_INFO.lunarDateDisplay),
     weddingIsoDate: String(row.wedding_iso_date || WEDDING_INFO.weddingIsoDate),
+    gateTitle: String(row.gate_title || WEDDING_INFO.gateTitle),
+    ceremonyTitle: String(row.ceremony_title || WEDDING_INFO.ceremonyTitle),
     stageDateBanner: String(row.stage_date_banner || WEDDING_INFO.stageDateBanner),
+    stageLeftWingTitle: String(row.stage_left_wing_title || WEDDING_INFO.stageLeftWingTitle),
+    stageRightWingTitle: String(row.stage_right_wing_title || WEDDING_INFO.stageRightWingTitle),
     venueName: String(row.venue_name || WEDDING_INFO.venueName),
     hallName: String(row.hall_name || WEDDING_INFO.hallName),
     venueAddress: String(row.venue_address || WEDDING_INFO.venueAddress),
@@ -773,7 +809,9 @@ export function saveInfoSettings(info: WeddingInfoSettings) {
     `UPDATE wedding_settings SET
       monogram = ?, groom_name = ?, groom_full_name = ?, groom_parents = ?,
       bride_name = ?, bride_full_name = ?, bride_parents = ?,
-      wedding_date_display = ?, lunar_date_display = ?, wedding_iso_date = ?, stage_date_banner = ?,
+      wedding_date_display = ?, lunar_date_display = ?, wedding_iso_date = ?,
+      gate_title = ?, ceremony_title = ?, stage_date_banner = ?,
+      stage_left_wing_title = ?, stage_right_wing_title = ?,
       venue_name = ?, hall_name = ?, venue_address = ?, google_maps_url = ?,
       welcome_board_image_url = ?, couple_portrait_url = ?, stage_left_wing_url = ?, stage_right_wing_url = ?,
       feast_overview_image_url = ?, feast_menucard_image_url = ?, google_sheets_webhook_url = ?,
@@ -791,7 +829,11 @@ export function saveInfoSettings(info: WeddingInfoSettings) {
     info.weddingDateDisplay.trim(),
     info.lunarDateDisplay.trim(),
     info.weddingIsoDate.trim(),
+    (info.gateTitle ?? "").trim() || WEDDING_INFO.gateTitle,
+    (info.ceremonyTitle ?? "").trim() || WEDDING_INFO.ceremonyTitle,
     info.stageDateBanner.trim(),
+    (info.stageLeftWingTitle ?? "").trim() || WEDDING_INFO.stageLeftWingTitle,
+    (info.stageRightWingTitle ?? "").trim() || WEDDING_INFO.stageRightWingTitle,
     info.venueName.trim(),
     info.hallName.trim(),
     info.venueAddress.trim(),

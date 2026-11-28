@@ -163,7 +163,7 @@ export function HotspotModalManager() {
                   Trạm 1 • Cổng Vòm Hoa Đón Khách
                 </span>
                 <h2 className="mt-3 font-serif text-2xl font-bold text-[#1e3a5f] sm:text-3xl">
-                  Lễ Thành Hôn {info.groomName} &amp; {info.brideName}
+                  {info.ceremonyTitle} {info.groomName} &amp; {info.brideName}
                 </h2>
                 <p className="mt-1 text-sm font-semibold text-sky-700">
                   {info.weddingDateDisplay}

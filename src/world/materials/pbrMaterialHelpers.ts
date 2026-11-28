@@ -368,6 +368,14 @@ export interface BotanicalWindAndSSSOptions {
   translucencyStrength?: number;
   tintColor?: THREE.ColorRepresentation;
   innerOcclusionStrength?: number;
+  /** Optional warm night-mode ground uplight shining softly from tree root upward into trunk & canopy */
+  nightUplight?: {
+    nightMixUniform: { value: number };
+    color?: THREE.ColorRepresentation;
+    strength?: number;
+    maxHeight?: number;
+    radius?: number;
+  };
   cacheKeySuffix: string;
 }
 
@@ -393,13 +401,20 @@ export function applyBotanicalWindAndSSS(
     translucencyStrength = 0.52,
     tintColor = "#ffebf4",
     innerOcclusionStrength = 0.14,
+    nightUplight,
     cacheKeySuffix,
   } = options;
 
   const tint = new THREE.Color(tintColor);
   const sunVec = sunWorldDir.clone().normalize();
+  const hasUplight = Boolean(nightUplight);
+  const uplightColor = new THREE.Color(nightUplight?.color ?? "#ffe2ad");
+  const uplightStrength = nightUplight?.strength ?? 0.55;
+  const uplightMaxHeight = nightUplight?.maxHeight ?? 5.6;
+  const uplightRadius = nightUplight?.radius ?? 3.6;
 
-  material.customProgramCacheKey = () => `wedding-botanical-wind-sss-${cacheKeySuffix}`;
+  material.customProgramCacheKey = () =>
+    `wedding-botanical-wind-sss-${cacheKeySuffix}${hasUplight ? "-uplight" : ""}`;
 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = timeUniform;
@@ -411,6 +426,13 @@ export function applyBotanicalWindAndSSS(
     shader.uniforms.uSssStrength = { value: enableSSS ? translucencyStrength : 0.0 };
     shader.uniforms.uSssTint = { value: tint };
     shader.uniforms.uInnerAoStrength = { value: enableSSS ? innerOcclusionStrength : 0.0 };
+    if (nightUplight) {
+      shader.uniforms.uNightUplightMix = nightUplight.nightMixUniform;
+      shader.uniforms.uUplightColor = { value: uplightColor };
+      shader.uniforms.uUplightStrength = { value: uplightStrength };
+      shader.uniforms.uUplightMaxH = { value: uplightMaxHeight };
+      shader.uniforms.uUplightRadius = { value: uplightRadius };
+    }
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -424,6 +446,7 @@ export function applyBotanicalWindAndSSS(
         uniform vec3 uSunWorldDir;
         varying vec3 vSunViewDir;
         varying float vOrganicRadial;
+        ${hasUplight ? "varying vec3 vTreeLocalPos;\nvarying vec3 vTreeLocalNorm;" : ""}
         `,
       )
       .replace(
@@ -466,6 +489,7 @@ export function applyBotanicalWindAndSSS(
 
         vSunViewDir = normalize( ( viewMatrix * vec4( uSunWorldDir, 0.0 ) ).xyz );
         vOrganicRadial = clamp( length( position - vec3( 0.0, 3.55, 0.0 ) ) * 0.42, 0.0, 1.25 );
+        ${hasUplight ? "vTreeLocalPos = position;\nvTreeLocalNorm = normal;" : ""}
         `,
       );
 
@@ -496,6 +520,41 @@ export function applyBotanicalWindAndSSS(
           float grazingRim = pow( 1.0 - clamp( abs( dot( geometryNormal, geometryViewDir ) ), 0.0, 1.0 ), 2.0 );
           vec3 sssLight = diffuseColor.rgb * uSssTint * ( backTrans * 0.6 + wrapNdotL * 0.25 + grazingRim * 0.18 ) * uSssStrength;
           totalDiffuse += sssLight;
+          `,
+        );
+    }
+
+    if (hasUplight) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          /* glsl */ `
+          #include <common>
+          uniform float uNightUplightMix;
+          uniform vec3 uUplightColor;
+          uniform float uUplightStrength;
+          uniform float uUplightMaxH;
+          uniform float uUplightRadius;
+          varying vec3 vTreeLocalPos;
+          varying vec3 vTreeLocalNorm;
+          `,
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          /* glsl */ `
+          #include <emissivemap_fragment>
+          if ( uNightUplightMix > 0.002 ) {
+            float upH = clamp( vTreeLocalPos.y / max( uUplightMaxH, 0.5 ), 0.0, 1.0 );
+            // Strongest along lower trunk & lower/mid blossom canopy, tapering gently toward crown tips
+            float hFalloff = mix( 1.0, 0.24, pow( upH, 0.82 ) ) * smoothstep( -0.15, 0.22, vTreeLocalPos.y );
+            float radDist = length( vTreeLocalPos.xz );
+            float rFalloff = exp( -pow( radDist / max( uUplightRadius, 0.5 ), 2.0 ) * 0.62 );
+            // Underside & inward-facing surfaces catch the ground uplight beam warmest
+            vec3 fromLight = normalize( vec3( vTreeLocalPos.x * 0.45, max( vTreeLocalPos.y, 0.25 ), vTreeLocalPos.z * 0.45 ) );
+            float undersideCatch = clamp( dot( normalize( vTreeLocalNorm ), -fromLight ) * 0.48 + 0.62, 0.25, 1.0 );
+            float upGlow = hFalloff * rFalloff * undersideCatch * uUplightStrength * uNightUplightMix;
+            totalEmissiveRadiance += diffuseColor.rgb * uUplightColor * upGlow;
+          }
           `,
         );
     }

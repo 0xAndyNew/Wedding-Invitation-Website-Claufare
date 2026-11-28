@@ -70,7 +70,7 @@ function createScallopedPlaqueShape(w: number, h: number): THREE.Shape {
   return shape;
 }
 
-function createLeTanHonSignTexture(): THREE.CanvasTexture {
+function createLeTanHonSignTexture(labelText: string): THREE.CanvasTexture {
   const cw = 1024;
   const ch = 512;
   const canvas = document.createElement("canvas");
@@ -142,20 +142,28 @@ function createLeTanHonSignTexture(): THREE.CanvasTexture {
   drawOrnament(142);
   drawOrnament(374);
 
+  const displayText = labelText.trim() || "LỄ TÂN HÔN";
+  let fontSize = 96;
+  const maxWidth = cw - 240;
+
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = '700 96px Georgia, "Times New Roman", "Noto Serif", serif';
+  ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", "Noto Serif", serif`;
+  while (fontSize > 34 && ctx.measureText(displayText).width > maxWidth) {
+    fontSize -= 4;
+    ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", "Noto Serif", serif`;
+  }
 
   ctx.fillStyle = "rgba(32, 4, 10, 0.58)";
-  ctx.fillText("LỄ TÂN HÔN", cw * 0.5 + 3, ch * 0.51 + 4);
+  ctx.fillText(displayText, cw * 0.5 + 3, ch * 0.51 + 4);
 
   const txtGrad = ctx.createLinearGradient(0, ch * 0.36, 0, ch * 0.66);
   txtGrad.addColorStop(0, "#fffaf0");
   txtGrad.addColorStop(0.55, "#f8e7be");
   txtGrad.addColorStop(1, "#e5c378");
   ctx.fillStyle = txtGrad;
-  ctx.fillText("LỄ TÂN HÔN", cw * 0.5, ch * 0.51);
+  ctx.fillText(displayText, cw * 0.5, ch * 0.51);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -239,7 +247,10 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     };
   }, [gltf.scene]);
 
-  const { frameGeo, innerGeo, faceGeo, signTex, goldMat, burgundyMat } = useMemo(() => {
+  const gateTitle = useWeddingStore((s) => s.siteData.info.gateTitle);
+  const monogram = useWeddingStore((s) => s.siteData.info.monogram);
+
+  const { frameGeo, innerGeo, faceGeo, goldMat, burgundyMat } = useMemo(() => {
     const outerShape = createScallopedPlaqueShape(1.94, 0.88);
     const fGeo = new THREE.ExtrudeGeometry(outerShape, {
       depth: 0.06,
@@ -273,8 +284,6 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     }
     uvAttr.needsUpdate = true;
 
-    const sTex = createLeTanHonSignTexture();
-
     const gMat = new THREE.MeshStandardMaterial({
       color: "#e6c474",
       metalness: 0.95,
@@ -296,11 +305,18 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
       frameGeo: fGeo,
       innerGeo: iGeo,
       faceGeo: fcGeo,
-      signTex: sTex,
       goldMat: gMat,
       burgundyMat: bMat,
     };
   }, [metalRoughnessMap, metalNormalMap]);
+
+  const signTex = useMemo(() => createLeTanHonSignTexture(gateTitle), [gateTitle]);
+
+  useEffect(() => {
+    return () => {
+      signTex.dispose();
+    };
+  }, [signTex]);
 
   useEffect(() => {
     gateMeshes.items.forEach((it) => {
@@ -316,11 +332,10 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
       frameGeo.dispose();
       innerGeo.dispose();
       faceGeo.dispose();
-      signTex.dispose();
       goldMat.dispose();
       burgundyMat.dispose();
     };
-  }, [gateMeshes, frameGeo, innerGeo, faceGeo, signTex, goldMat, burgundyMat]);
+  }, [gateMeshes, frameGeo, innerGeo, faceGeo, goldMat, burgundyMat]);
 
   useFrame((state, delta) => {
     if (plaqueGroupRef.current) {
@@ -332,7 +347,6 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
   });
 
   const welcomeHs = HOTSPOTS.find((h) => h.id === "hs-welcome-arch")!;
-  const monogram = useWeddingStore((s) => s.siteData.info.monogram);
 
   const handleOpenWelcome = (e: { delta: number; stopPropagation: () => void }) => {
     if (e.delta > 6 || liveTourState.isDraggingLook) return;
@@ -351,7 +365,7 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     plaqueHoveredRef.current = true;
     useWeddingStore
       .getState()
-      .setHoveredLabel("Cổng Cưới Rồng Phượng • Lễ Tân Hôn — Click xem Thông tin & Lịch trình");
+      .setHoveredLabel(`Cổng Cưới Rồng Phượng • ${gateTitle} — Click xem Thông tin & Lịch trình`);
     document.body.style.cursor = "pointer";
   };
 

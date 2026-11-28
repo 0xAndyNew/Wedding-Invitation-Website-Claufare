@@ -13,6 +13,11 @@ import {
   type HurricaneCandlePlacement,
 } from "@/world/materials/HurricaneCandleBatch";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
+import {
+  NightUplightBatch,
+  type NightAccentLightSpec,
+  type NightUplightSpec,
+} from "@/world/materials/NightUplightBatch";
 import { applyBotanicalWindAndSSS } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 import { getGardenSoilPBR } from "@/world/materials/treePlanterSystem";
@@ -44,8 +49,58 @@ const STAGE_STEP_CANDLE_LIGHTS: {
   nightIntensity: number;
   distance: number;
 }[] = [
-  { position: [-13.5, 1.85, 4.8], dayIntensity: 4.0, nightIntensity: 14.0, distance: 15 },
-  { position: [13.5, 1.85, 4.8], dayIntensity: 4.0, nightIntensity: 14.0, distance: 15 },
+  { position: [-10.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
+  { position: [-17.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
+  { position: [10.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
+  { position: [17.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
+];
+
+// Soft Night-Only Base Uplights for the 2 Grand Stage Corner White-Blossom Trees
+const STAGE_CORNER_TREE_UPLIGHTS: NightUplightSpec[] = [-22.6, 22.6].flatMap((tx) => {
+  const dirToCenter = tx < 0 ? 1 : -1;
+  return [
+    {
+      base: [tx + dirToCenter * 0.42, STAGE_DECK_Y + 0.8, 0.6 + 0.34],
+      target: [tx, STAGE_DECK_Y + 4.3, 0.6],
+      scale: 0.92,
+      beamLength: 3.1,
+      beamRadius: 1.25,
+      haloSize: 0.38,
+    },
+    {
+      base: [tx - dirToCenter * 0.34, STAGE_DECK_Y + 0.8, 0.6 + 0.42],
+      target: [tx, STAGE_DECK_Y + 4.3, 0.6],
+      scale: 0.92,
+      beamLength: 3.1,
+      beamRadius: 1.25,
+      haloSize: 0.38,
+    },
+  ];
+});
+
+const STAGE_CORNER_TREE_NIGHT_LIGHTS: NightAccentLightSpec[] = [
+  { position: [-22.1, STAGE_DECK_Y + 2.3, 1.15], nightIntensity: 12.5, distance: 9.5, color: "#ffe7be" },
+  { position: [22.1, STAGE_DECK_Y + 2.3, 1.15], nightIntensity: 12.5, distance: 9.5, color: "#ffe7be" },
+];
+
+// Petite Base Uplights seated inside the Right-Wing Wishing Tree Marble Urn (local to [14.8, STAGE_DECK_Y, 1.25])
+const WISHING_TREE_UPLIGHTS: NightUplightSpec[] = [
+  {
+    base: [-0.32, 0.62, 0.24],
+    target: [0, 2.5, 0],
+    scale: 0.78,
+    beamLength: 2.1,
+    beamRadius: 0.9,
+    haloSize: 0.32,
+  },
+  {
+    base: [0.32, 0.62, 0.24],
+    target: [0, 2.5, 0],
+    scale: 0.78,
+    beamLength: 2.1,
+    beamRadius: 0.9,
+    haloSize: 0.32,
+  },
 ];
 
 /**
@@ -228,6 +283,7 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
     useMemo(() => getWeddingProceduralTextures(), []);
   const gardenSoilPBR = useMemo(() => getGardenSoilPBR(), []);
   const windTimeUniform = useMemo(() => ({ value: 0 }), []);
+  const nightMixUniform = useMemo(() => ({ value: 0 }), []);
 
   const { urnGeo, soilGeo } = useMemo(
     () => ({
@@ -247,6 +303,13 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       clusterFlutterAmp: 0.0,
       tipFlutterAmp: 0.0,
       enableSSS: false,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe4b5",
+        strength: 0.44,
+        maxHeight: 5.5,
+        radius: 3.4,
+      },
       cacheKeySuffix: "stage-wisteria-bark-v1",
     });
 
@@ -265,6 +328,13 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.46,
       tintColor: "#fffdf6",
       innerOcclusionStrength: 0.12,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe8bf",
+        strength: 0.64,
+        maxHeight: 6.2,
+        radius: 4.0,
+      },
       cacheKeySuffix: "stage-wisteria-cloud-v2",
     });
 
@@ -282,6 +352,13 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.48,
       tintColor: "#fffcf0",
       innerOcclusionStrength: 0.11,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe8bf",
+        strength: 0.68,
+        maxHeight: 6.2,
+        radius: 4.0,
+      },
       cacheKeySuffix: "stage-wisteria-blossom-v2",
     });
 
@@ -299,6 +376,13 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.48,
       tintColor: "#c9f28b",
       innerOcclusionStrength: 0.13,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffebb8",
+        strength: 0.52,
+        maxHeight: 6.0,
+        radius: 3.8,
+      },
       cacheKeySuffix: "stage-wisteria-leaf-v2",
     });
 
@@ -309,6 +393,7 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
     wisteriaTree.canopy.material,
     wisteriaTree.leaves.material,
     windTimeUniform,
+    nightMixUniform,
   ]);
 
   useEffect(() => {
@@ -331,6 +416,13 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
 
   useFrame((_, delta) => {
     windTimeUniform.value += Math.min(delta, 0.05);
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prev = nightMixUniform.value;
+    if (Math.abs(targetNight - prev) > 0.0005) {
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      nightMixUniform.value = next;
+    }
   });
 
   const cornerSpecs: { tx: number; rotY: number; scale: [number, number, number] }[] = [
@@ -388,6 +480,16 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
           </group>
         </group>
       ))}
+
+      {/* Soft Night-Mode Planter Base Uplights shining upward into both Stage Corner Trees */}
+      <NightUplightBatch
+        items={STAGE_CORNER_TREE_UPLIGHTS}
+        accentLights={STAGE_CORNER_TREE_NIGHT_LIGHTS}
+        wireframe={wireframe}
+        beamColor="#ffe6b8"
+        beamOpacity={0.2}
+        haloOpacity={0.68}
+      />
     </group>
   );
 }
@@ -484,9 +586,10 @@ function ArchFairyLightCurtain({ wireframe }: { wireframe: boolean }) {
  * onto the ballroom floor (both outer ends and inner flanks beside the center circular apron).
  */
 function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
-  const { stepBouquets, stepCandles } = useMemo(() => {
+  const { stepBouquets, stepCandles, stepFlowerUplights } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
     const candles: HurricaneCandlePlacement[] = [];
+    const uplights: NightUplightSpec[] = [];
 
     // 4 stair tiers: top deck to bottom step (matching StageZone 4-step marble geometry)
     const tiers = [
@@ -578,7 +681,96 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         });
       });
 
-      // 3. Ballroom floor foot cascades anchoring both outer & inner stair flanks cleanly onto y = 0
+      // 3. Full Continuous Horizontal Floral & Candlelight Waterfall spanning the entire stair width
+      //    (both Left & Right symmetric wings, keeping the central circular ceremonial apron open)
+      const horizontalRows = [
+        // Step 2 (upper-mid tread y = 1.02, z = 3.20..4.30)
+        { y: 1.02, flowerZ: 3.68, candleZ: 4.12, xStart: 7.45, xEnd: 18.85, step: 1.42, cloudS: 0.86, cascadeEvery: 2 },
+        // Step 1 (lower-mid tread y = 0.68, z = 4.30..5.40)
+        { y: 0.68, flowerZ: 4.78, candleZ: 5.2, xStart: 8.0, xEnd: 20.1, step: 1.4, cloudS: 0.88, cascadeEvery: 2 },
+        // Step 0 (bottom tread y = 0.34, z = 5.40..6.50)
+        { y: 0.34, flowerZ: 5.86, candleZ: 6.28, xStart: 8.55, xEnd: 21.45, step: 1.38, cloudS: 0.9, cascadeEvery: 2 },
+      ];
+
+      horizontalRows.forEach((row, rIdx) => {
+        let idx = 0;
+        for (let ax = row.xStart; ax <= row.xEnd; ax += row.step) {
+          const wx = side * ax;
+          const phase = sidePhase + rIdx * 1.7 + idx * 1.13;
+          const zJitter = Math.sin(phase) * 0.07;
+
+          // Billowing pastel hydrangea & white rose cloud filling the horizontal step continuously
+          bouquets.push({
+            x: wx,
+            y: row.y + row.cloudS * 0.075,
+            z: row.flowerZ + zJitter,
+            s: row.cloudS + ((idx + rIdx) % 3) * 0.04,
+            ry: phase,
+            variant: "aisle-cloud",
+          });
+
+          // Sculpted tiered rose/peony crown mounds interleaved along the horizontal span
+          if ((idx + rIdx) % row.cascadeEvery === 0) {
+            bouquets.push({
+              x: wx + side * 0.24,
+              y: row.y + 0.015,
+              z: row.flowerZ - 0.08,
+              s: 0.56 + (idx % 2) * 0.12,
+              ry: phase + 2.1,
+              variant: "stair-cascade",
+            });
+          }
+
+          // Staggered crystal hurricane pillar candles nestled right in front of the step florals
+          const tallFirst = (idx + rIdx) % 2 === 0;
+          candles.push({
+            x: wx - side * 0.16,
+            y: row.y,
+            z: row.candleZ,
+            glassR: tallFirst ? 0.084 : 0.074,
+            glassH: tallFirst ? 0.42 : 0.29,
+            waxH: tallFirst ? 0.31 : 0.21,
+          });
+          if (idx % 2 === 0) {
+            candles.push({
+              x: wx + side * 0.26,
+              y: row.y,
+              z: row.candleZ + 0.06,
+              glassR: tallFirst ? 0.072 : 0.082,
+              glassH: tallFirst ? 0.26 : 0.37,
+              waxH: tallFirst ? 0.18 : 0.27,
+            });
+          }
+
+          // Warm golden flower uplights casting luminous glow upward onto the horizontal floral rows
+          if (rIdx === 2 && idx % 2 === 0) {
+            uplights.push({
+              base: [wx, 0.0, 6.72],
+              target: [wx, 1.05, 4.9],
+              scale: 0.88,
+              beamLength: 2.35,
+              beamRadius: 0.92,
+              haloSize: 0.34,
+            });
+          }
+          idx++;
+        }
+      });
+
+      // Floor-level warm candle row lining the base of the horizontal floral waterfall
+      for (let fx = 8.9; fx <= 21.8; fx += 1.6) {
+        const isTall = Math.round(fx) % 2 === 0;
+        candles.push({
+          x: side * fx,
+          y: 0.0,
+          z: 6.74,
+          glassR: isTall ? 0.086 : 0.076,
+          glassH: isTall ? 0.44 : 0.31,
+          waxH: isTall ? 0.32 : 0.22,
+        });
+      }
+
+      // 4. Ballroom floor foot cascades anchoring both outer & inner stair flanks cleanly onto y = 0
       bouquets.push(
         // Outer foot spill
         { x: side * 24.16, y: 0.88 * 0.075, z: 6.66, s: 0.88, ry: sidePhase + 2.1, variant: "aisle-cloud" },
@@ -594,6 +786,7 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
     return {
       stepBouquets: bouquets,
       stepCandles: candles,
+      stepFlowerUplights: uplights,
     };
   }, []);
 
@@ -603,13 +796,21 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         items={stepBouquets}
         wireframe={wireframe}
         withFairyLights
-        fairyLightOpacity={0.34}
+        fairyLightOpacity={0.38}
         castShadows={false}
       />
       <HurricaneCandleBatch
         items={stepCandles}
         wireframe={wireframe}
         accentLights={STAGE_STEP_CANDLE_LIGHTS}
+      />
+      {/* Warm Candle-Gold Uplights shining upward directly onto the Horizontal Step Floral Rows */}
+      <NightUplightBatch
+        items={stepFlowerUplights}
+        wireframe={wireframe}
+        beamColor="#ffd68a"
+        beamOpacity={0.22}
+        haloOpacity={0.62}
       />
     </group>
   );
@@ -752,6 +953,7 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
     useMemo(() => getWeddingProceduralTextures(), []);
   const gardenSoilPBR = useMemo(() => getGardenSoilPBR(), []);
   const windTimeUniform = useMemo(() => ({ value: 0 }), []);
+  const nightMixUniform = useMemo(() => ({ value: 0 }), []);
 
   const { urnGeo, soilGeo, ivoryCardTex, blueCardTex } = useMemo(
     () => ({
@@ -773,6 +975,13 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       clusterFlutterAmp: 0.0,
       tipFlutterAmp: 0.0,
       enableSSS: false,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe4b5",
+        strength: 0.44,
+        maxHeight: 3.8,
+        radius: 2.2,
+      },
       cacheKeySuffix: "stage-wishing-bark-v1",
     });
 
@@ -791,6 +1000,13 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.48,
       tintColor: "#fffdf6",
       innerOcclusionStrength: 0.1,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe8bf",
+        strength: 0.64,
+        maxHeight: 3.8,
+        radius: 2.3,
+      },
       cacheKeySuffix: "stage-wishing-cloud-v2",
     });
 
@@ -808,6 +1024,13 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.5,
       tintColor: "#fffcf0",
       innerOcclusionStrength: 0.09,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffe8bf",
+        strength: 0.68,
+        maxHeight: 3.8,
+        radius: 2.3,
+      },
       cacheKeySuffix: "stage-wishing-blossom-v2",
     });
 
@@ -825,6 +1048,13 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       translucencyStrength: 0.48,
       tintColor: "#c9f28b",
       innerOcclusionStrength: 0.12,
+      nightUplight: {
+        nightMixUniform,
+        color: "#ffebb8",
+        strength: 0.52,
+        maxHeight: 3.8,
+        radius: 2.2,
+      },
       cacheKeySuffix: "stage-wishing-leaf-v2",
     });
 
@@ -835,6 +1065,7 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
     wishingTree.canopy.material,
     wishingTree.leaves.material,
     windTimeUniform,
+    nightMixUniform,
   ]);
 
   useEffect(() => {
@@ -875,6 +1106,13 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
 
   useFrame((state, delta) => {
     windTimeUniform.value += Math.min(delta, 0.05);
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prev = nightMixUniform.value;
+    if (Math.abs(targetNight - prev) > 0.0005) {
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      nightMixUniform.value = next;
+    }
     if (!cardsGroupRef.current) return;
     const t = state.clock.elapsedTime;
     cardsGroupRef.current.children.forEach((child, idx) => {
@@ -996,6 +1234,15 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
           })}
         </group>
       </group>
+
+      {/* Soft Night-Mode Planter Base Uplights shining upward into the Wishing Tree */}
+      <NightUplightBatch
+        items={WISHING_TREE_UPLIGHTS}
+        wireframe={wireframe}
+        beamColor="#ffe6b8"
+        beamOpacity={0.2}
+        haloOpacity={0.65}
+      />
 
       <HotspotMarker3D
         position={[0, 3.72, 0]}

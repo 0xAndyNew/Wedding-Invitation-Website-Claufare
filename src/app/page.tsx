@@ -6,10 +6,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteData = getPublicWeddingSiteData();
-  const { groomName, brideName, weddingDateDisplay, venueName } = siteData.info;
+  const { ceremonyTitle, groomName, brideName, weddingDateDisplay, venueName } = siteData.info;
   return {
     title: `Thiệp Cưới 3D | ${groomName} & ${brideName}`,
-    description: `Trân trọng kính mời tới dự Lễ Thành Hôn của ${groomName} & ${brideName} (${weddingDateDisplay}) tại ${venueName}.`,
+    description: `Trân trọng kính mời tới dự ${ceremonyTitle} của ${groomName} & ${brideName} (${weddingDateDisplay}) tại ${venueName}.`,
   };
 }
 

@@ -23,7 +23,8 @@ export function IntroInvitationOverlay() {
   const hasEntered = useWeddingStore((s) => s.hasEntered);
   const canvasReady = useWeddingStore((s) => s.canvasReady);
   const soundEnabled = useWeddingStore((s) => s.soundEnabled);
-  const info = useWeddingStore((s) => s.siteData.info);
+  const musicAutoplay = useWeddingStore((s) => s.siteData.info.musicAutoplay);
+  const requestWorldLoad = useWeddingStore((s) => s.requestWorldLoad);
   const enterWedding = useWeddingStore((s) => s.enterWedding);
   const setSoundEnabled = useWeddingStore((s) => s.setSoundEnabled);
 
@@ -46,7 +47,7 @@ export function IntroInvitationOverlay() {
     };
   }, []);
 
-  // Once the card-rise animation finishes AND the first 3D WebGL frame is painted, fade smoothly into the 3D palace
+  // Once the card-rise choreography finishes AND WebGL has painted (or fallback triggers), fade smoothly into 3D
   useEffect(() => {
     if (!animFinished || exitingStartedRef.current) return;
     if (!canvasReady && !forceReady) return;
@@ -55,7 +56,7 @@ export function IntroInvitationOverlay() {
     setStage("exiting");
     const doneTimer = window.setTimeout(() => {
       enterWedding();
-    }, 680);
+    }, 360);
     timersRef.current.push(doneTimer);
   }, [animFinished, canvasReady, forceReady, enterWedding]);
 
@@ -69,7 +70,7 @@ export function IntroInvitationOverlay() {
   const handleOpenEnvelope = () => {
     if (!isSealed) return;
 
-    const shouldEnableMusic = soundEnabled || info.musicAutoplay;
+    const shouldEnableMusic = soundEnabled || musicAutoplay;
     if (shouldEnableMusic && !soundEnabled) {
       setSoundEnabled(true);
     }
@@ -80,46 +81,42 @@ export function IntroInvitationOverlay() {
 
     setStage("flap-open");
 
-    // Halfway through the 3D flap hinge (~90deg), drop flap behind inner card so the card glides cleanly in front
+    // Halfway through the crisp 3D flap flip, drop flap behind card & start sliding card up smoothly
     timersRef.current.push(
       window.setTimeout(() => {
         setFlapBehindCard(true);
-      }, 240),
-    );
-
-    // Slide the embossed ivory inner card gracefully up out of the envelope pocket
-    timersRef.current.push(
-      window.setTimeout(() => {
         setStage("card-rise");
-      }, 420),
+      }, 145),
     );
 
-    // Mark the opening choreography complete; overlay fades immediately if 3D is already ready
+    // Once the 60/120fps envelope opening choreography finishes, mount the 3D world cleanly with zero prior contention
     timersRef.current.push(
       window.setTimeout(() => {
+        requestWorldLoad();
         setAnimFinished(true);
-      }, 1180),
+      }, 500),
     );
 
     // Safety fallback so opening never hangs even if the browser throttles WebGL frames
     timersRef.current.push(
       window.setTimeout(() => {
         setForceReady(true);
-      }, 7500),
+      }, 4500),
     );
   };
 
   return (
     <div
-      className={`fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden px-4 transition-all duration-700 ease-out ${
-        isExiting ? "pointer-events-none scale-[1.05] opacity-0" : "scale-100 opacity-100"
+      className={`fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden px-4 transition-[transform,opacity] duration-350 ease-out ${
+        isExiting ? "pointer-events-none scale-[1.04] opacity-0" : "scale-100 opacity-100"
       }`}
+      style={{ willChange: "transform, opacity" }}
     >
-      {/* Dreamy Palace Static Backdrop — masks WebGL cold start completely, softly yields once 3D canvas is ready */}
+      {/* Static Palace Backdrop (no expensive full-screen CSS blur over live WebGL) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 scale-105 bg-cover bg-center blur-[9px] transition-opacity duration-1000 ${
-          canvasReady ? "opacity-28" : "opacity-100"
+        className={`pointer-events-none absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${
+          canvasReady ? "opacity-24" : "opacity-100"
         }`}
         style={{ backgroundImage: "url('/assets/01-arch-gate-pastel-blue.jpg')" }}
       />
@@ -127,20 +124,20 @@ export function IntroInvitationOverlay() {
       {/* Luminous Pearl-Ivory & Powder-Blue Atmospheric Silk Veil */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${
-          canvasReady ? "opacity-78" : "opacity-92"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+          canvasReady ? "opacity-76" : "opacity-92"
         }`}
         style={{
           background:
-            "radial-gradient(circle at 50% 42%, rgba(255, 253, 248, 0.84) 0%, rgba(232, 244, 255, 0.84) 48%, rgba(196, 224, 250, 0.9) 100%)",
+            "radial-gradient(circle at 50% 42%, rgba(255, 253, 248, 0.86) 0%, rgba(232, 244, 255, 0.86) 48%, rgba(196, 224, 250, 0.92) 100%)",
         }}
       />
 
       {/* Soft Ambient Golden Halo behind Envelope */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute h-[420px] w-[420px] rounded-full transition-all duration-1000 sm:h-[540px] sm:w-[540px] ${
-          isCardRising ? "scale-125 opacity-95" : "scale-100 opacity-65"
+        className={`pointer-events-none absolute h-[420px] w-[420px] rounded-full transition-[transform,opacity] duration-500 sm:h-[540px] sm:w-[540px] ${
+          isCardRising ? "scale-120 opacity-95" : "scale-100 opacity-65"
         }`}
         style={{
           background:
@@ -161,18 +158,19 @@ export function IntroInvitationOverlay() {
               height: `${mote.size}px`,
               background:
                 "radial-gradient(circle, rgba(255,250,235,0.95) 0%, rgba(223,189,115,0.75) 55%, rgba(223,189,115,0) 100%)",
-              boxShadow: "0 0 10px rgba(230, 196, 122, 0.6)",
               animation: `moteFloat ${mote.duration} ease-in-out ${mote.delay} infinite`,
             }}
           />
         ))}
       </div>
 
-      {/* Main Envelope Stage */}
+      {/* Main Envelope Stage — entire envelope is clickable for effortless instant response */}
       <div className="relative z-10 flex flex-col items-center">
-        {/* 3D Perspective Luxury Wedding Envelope */}
         <div
-          className="relative w-[min(88vw,430px)] aspect-[1.45/1]"
+          onClick={isSealed ? handleOpenEnvelope : undefined}
+          className={`relative aspect-[1.45/1] w-[min(88vw,430px)] ${
+            isSealed ? "cursor-pointer" : "cursor-default"
+          }`}
           style={{
             perspective: "1500px",
             animation: isSealed ? "envelopeFloat 5.6s ease-in-out infinite" : "none",
@@ -181,18 +179,18 @@ export function IntroInvitationOverlay() {
           {/* Soft Grounded Shadow under Envelope */}
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute -inset-x-4 -bottom-7 h-12 rounded-full blur-2xl transition-all duration-700 ${
-              isCardRising ? "scale-95 opacity-45" : "scale-100 opacity-70"
+            className={`pointer-events-none absolute -inset-x-4 -bottom-6 h-10 rounded-full transition-[transform,opacity] duration-400 ${
+              isCardRising ? "scale-95 opacity-45" : "scale-100 opacity-75"
             }`}
             style={{
               background:
-                "radial-gradient(ellipse at center, rgba(26, 56, 94, 0.34) 0%, rgba(186, 152, 86, 0.16) 55%, rgba(26, 56, 94, 0) 78%)",
+                "radial-gradient(ellipse at center, rgba(26, 56, 94, 0.26) 0%, rgba(186, 152, 86, 0.12) 52%, rgba(26, 56, 94, 0) 76%)",
             }}
           />
 
           {/* LAYER 1: Envelope Back Body & Powder-Blue Silk Botanical Liner */}
           <div
-            className="absolute inset-0 z-10 overflow-hidden rounded-[14px] border border-[#d9be83]/75 shadow-[0_26px_64px_-14px_rgba(24,52,88,0.28),0_10px_24px_-8px_rgba(182,148,80,0.22)]"
+            className="absolute inset-0 z-10 overflow-hidden rounded-[14px] border border-[#d9be83]/75 shadow-[0_20px_48px_-14px_rgba(24,52,88,0.26),0_8px_20px_-8px_rgba(182,148,80,0.2)]"
             style={{
               background:
                 "linear-gradient(160deg, #d7ebfc 0%, #e7f3fe 45%, #f5f9ff 100%)",
@@ -246,29 +244,27 @@ export function IntroInvitationOverlay() {
             <div
               className="pointer-events-none absolute inset-0"
               style={{
-                boxShadow: "inset 0 10px 26px rgba(30, 62, 102, 0.14)",
+                boxShadow: "inset 0 10px 24px rgba(30, 62, 102, 0.13)",
               }}
             />
           </div>
 
-          {/* LAYER 2: Clean Embossed Pearl-Ivory Inner Card (slides gracefully up out of the pocket!) */}
+          {/* LAYER 2: Clean Embossed Pearl-Ivory Inner Card (Zero text — slides smoothly up out of pocket) */}
           <div
-            className="pointer-events-none absolute inset-x-[6.5%] top-[9%] bottom-[8%] z-20 rounded-[10px] border border-[#dfc17e]/85 transition-all duration-[820ms]"
+            className="pointer-events-none absolute inset-x-[6.5%] top-[9%] bottom-[8%] z-20 rounded-[10px] border border-[#dfc17e]/85 shadow-[0_14px_32px_-8px_rgba(30,58,95,0.2)] transition-transform duration-[440ms]"
             style={{
               background:
                 "linear-gradient(155deg, #fffefb 0%, #fcf8ef 52%, #f6efe0 100%)",
               transform: isCardRising
-                ? "translateY(-48%) scale(1.03)"
+                ? "translate3d(0, -48%, 0) scale(1.03)"
                 : isFlapOpen
-                  ? "translateY(-6%) scale(0.99)"
-                  : "translateY(2%) scale(0.97)",
-              boxShadow: isCardRising
-                ? "0 20px 46px -8px rgba(30, 58, 95, 0.24), 0 0 36px rgba(235, 202, 126, 0.45)"
-                : "0 6px 16px rgba(30, 58, 95, 0.12)",
+                  ? "translate3d(0, -4%, 0) scale(0.99)"
+                  : "translate3d(0, 2%, 0) scale(0.97)",
               transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+              willChange: "transform",
             }}
           >
-            {/* Embossed Double Gold Foil Frame & Minimalist Monogram Crest (Zero event info text) */}
+            {/* Embossed Double Gold Foil Frame & Minimalist Filigree Ornament (No text/monogram) */}
             <svg
               aria-hidden="true"
               viewBox="0 0 380 250"
@@ -305,30 +301,23 @@ export function IntroInvitationOverlay() {
                 strokeWidth="1.25"
                 strokeLinecap="round"
               />
-              {/* Subtle Laurel Arc Crown above Crest */}
+              {/* Minimalist Gold Laurel & Star Ornament */}
               <path
-                d="M150 56 Q190 36 230 56"
+                d="M150 62 Q190 42 230 62"
                 fill="none"
                 stroke="#d6b262"
                 strokeWidth="1"
                 opacity="0.7"
               />
-              <circle cx="190" cy="44" r="2.2" fill="#d6b262" opacity="0.85" />
+              <path
+                d="M190 46 L193 52 L199 55 L193 58 L190 64 L187 58 L181 55 L187 52 Z"
+                fill="#d6b262"
+                opacity="0.75"
+              />
             </svg>
-
-            <div className="relative flex h-full w-full flex-col items-center justify-center">
-              <div
-                className="flex h-16 w-16 items-center justify-center rounded-full border border-[#d6b262]/70 bg-gradient-to-b from-[#fffdf7] to-[#f4ebd6] shadow-[inset_0_1px_4px_rgba(255,255,255,0.9),0_4px_14px_rgba(196,158,82,0.2)] sm:h-[74px] sm:w-[74px]"
-              >
-                <span className="font-serif text-xl font-semibold italic tracking-wide text-[#9f7a32] sm:text-2xl">
-                  {info.monogram}
-                </span>
-              </div>
-              <div className="mt-3.5 h-px w-20 bg-gradient-to-r from-transparent via-[#d4af60] to-transparent" />
-            </div>
           </div>
 
-          {/* LAYER 3: Envelope Front Pocket (Left, Right & Curved Bottom Origami Flaps) */}
+          {/* LAYER 3: Envelope Front Pocket (GPU-lightweight vector shading, no expensive SVG filter) */}
           <svg
             aria-hidden="true"
             viewBox="0 0 440 304"
@@ -354,9 +343,6 @@ export function IntroInvitationOverlay() {
                 <stop offset="50%" stopColor="#c9a04c" stopOpacity="0.88" />
                 <stop offset="100%" stopColor="#d8b66c" stopOpacity="0.3" />
               </linearGradient>
-              <filter id="env-pocket-shadow" x="-10%" y="-10%" width="120%" height="120%">
-                <feDropShadow dx="0" dy="-3" stdDeviation="4.5" floodColor="#1e3a5f" floodOpacity="0.13" />
-              </filter>
             </defs>
 
             {/* Left & Right Folded Wings */}
@@ -367,11 +353,17 @@ export function IntroInvitationOverlay() {
             <line x1="0" y1="0" x2="220" y2="162" stroke="#dccbb0" strokeWidth="1" opacity="0.6" />
             <line x1="440" y1="0" x2="220" y2="162" stroke="#dccbb0" strokeWidth="1" opacity="0.6" />
 
+            {/* Lightweight Soft Vector Shadow above Bottom Pocket */}
+            <path
+              d="M0 304 L188 145 Q220 119 252 145 L440 304 Z"
+              fill="#1e3a5f"
+              opacity="0.07"
+            />
+
             {/* Bottom Curved V-Pocket Flap */}
             <path
               d="M0 304 L188 150 Q220 124 252 150 L440 304 Z"
               fill="url(#env-bottom-flap)"
-              filter="url(#env-pocket-shadow)"
             />
 
             {/* Champagne-Gold Foil Accent Piping along Bottom Pocket Edge */}
@@ -396,7 +388,7 @@ export function IntroInvitationOverlay() {
             />
           </svg>
 
-          {/* LAYER 4: True 3D Hinged Top Triangular Flap (Front Ivory-Gold + Back Powder-Blue Silk Liner) */}
+          {/* LAYER 4: True 3D Hinged Top Triangular Flap (GPU-composited rotateX, zero SVG filter jank) */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 h-[62%]"
             style={{
@@ -404,7 +396,8 @@ export function IntroInvitationOverlay() {
               transformOrigin: "top center",
               transformStyle: "preserve-3d",
               transform: isFlapOpen ? "rotateX(178deg)" : "rotateX(0deg)",
-              transition: "transform 740ms cubic-bezier(0.24, 0.94, 0.34, 1)",
+              transition: "transform 400ms cubic-bezier(0.22, 1, 0.36, 1)",
+              willChange: "transform",
             }}
           >
             {/* Front Face of Top Flap (visible while sealed) */}
@@ -432,16 +425,19 @@ export function IntroInvitationOverlay() {
                     <stop offset="50%" stopColor="#c79e49" />
                     <stop offset="100%" stopColor="#e5cb8d" />
                   </linearGradient>
-                  <filter id="env-top-shadow" x="-10%" y="-10%" width="120%" height="135%">
-                    <feDropShadow dx="0" dy="7" stdDeviation="6.5" floodColor="#1e3a5f" floodOpacity="0.18" />
-                  </filter>
                 </defs>
+
+                {/* Lightweight Soft Vector Shadow under Top Flap */}
+                <path
+                  d="M0 16 L440 16 L244 173 Q220 192 196 173 L0 16 Z"
+                  fill="#1e3a5f"
+                  opacity="0.1"
+                />
 
                 {/* Sculpted Top Flap with Graceful Rounded V-Tip */}
                 <path
                   d="M0 12 Q0 0 12 0 L428 0 Q440 0 440 12 L440 14 L244 166 Q220 185 196 166 L0 14 Z"
                   fill="url(#env-top-flap)"
-                  filter="url(#env-top-shadow)"
                 />
 
                 {/* Double Gold Foil V-Trim on Front Flap */}
@@ -462,7 +458,7 @@ export function IntroInvitationOverlay() {
               </svg>
             </div>
 
-            {/* Back Face of Top Flap — Powder-Blue Botanical Silk Lining (revealed as flap flips open!) */}
+            {/* Back Face of Top Flap — Powder-Blue Botanical Silk Lining */}
             <div
               className="absolute inset-0"
               style={{
@@ -526,18 +522,22 @@ export function IntroInvitationOverlay() {
           {/* LAYER 5: Sculpted 3D Champagne-Gold Round "Mở" Wax Seal Button */}
           <button
             type="button"
-            onClick={handleOpenEnvelope}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenEnvelope();
+            }}
             aria-label="Mở thiệp"
-            className={`group absolute left-1/2 top-[56%] z-50 flex h-[78px] w-[78px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full transition-all duration-200 focus:outline-none sm:h-[86px] sm:w-[86px] ${
+            className={`group absolute left-1/2 top-[56%] z-50 flex h-[78px] w-[78px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full transition-[transform,opacity] duration-150 ease-out focus:outline-none sm:h-[86px] sm:w-[86px] ${
               isFlapOpen
-                ? "pointer-events-none scale-115 opacity-0"
-                : "scale-100 opacity-100 hover:scale-108 active:scale-95"
+                ? "pointer-events-none scale-90 opacity-0"
+                : "scale-100 opacity-100 hover:scale-108 active:scale-92"
             }`}
             style={{
               background:
                 "radial-gradient(circle at 32% 28%, #f8e5b2 0%, #dfc073 36%, #be9440 74%, #9c752b 100%)",
               boxShadow:
                 "0 10px 26px rgba(26, 52, 86, 0.34), 0 0 0 6px rgba(235, 204, 134, 0.24), 0 3px 8px rgba(154, 114, 38, 0.45), inset 0 2px 4px rgba(255, 250, 232, 0.85), inset 0 -3px 6px rgba(116, 82, 22, 0.52)",
+              willChange: "transform, opacity",
             }}
           >
             {/* Subtle Pulsing Halo inviting click */}
@@ -578,6 +578,17 @@ export function IntroInvitationOverlay() {
               Mở
             </span>
           </button>
+        </div>
+
+        {/* Subtle status cue shown ONLY during the brief moment WebGL paints its first frame after opening */}
+        <div
+          aria-live="polite"
+          className={`mt-7 flex items-center gap-2 rounded-full border border-[#d9be83]/55 bg-white/75 px-4 py-1.5 text-xs font-medium tracking-wide text-[#5c4824] shadow-sm transition-opacity duration-300 ${
+            animFinished && !canvasReady && !isExiting ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#c9a04c]" />
+          <span>Đang mở không gian 3D...</span>
         </div>
       </div>
     </div>

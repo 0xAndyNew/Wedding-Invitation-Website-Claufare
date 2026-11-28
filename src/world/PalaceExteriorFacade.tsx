@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
+import { useWeddingStore } from "@/state/useWeddingStore";
+import {
+  NightUplightBatch,
+  type NightAccentLightSpec,
+  type NightUplightSpec,
+} from "@/world/materials/NightUplightBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
 interface PalaceExteriorFacadeProps {
@@ -23,7 +30,133 @@ const CORNER_TOWERS: [number, number][] = [
 ];
 const DOME_Z = 17.0;
 
+// Gentle architectural column uplights & central portico arch light (strictly active in Night mode)
+const PORTICO_COLUMN_UPLIGHTS: NightUplightSpec[] = PORTICO_COLUMN_X.map((cx) => ({
+  base: [cx, 1.36, 38.62],
+  target: [cx, 11.4, 38.15],
+  scale: 1.05,
+  beamLength: 6.4,
+  beamRadius: 1.12,
+  haloSize: 0.48,
+}));
+
+const PORTICO_ARCH_NIGHT_LIGHTS: NightAccentLightSpec[] = [
+  { position: [0, 10.35, 38.65], nightIntensity: 26, distance: 22, decay: 1.85, color: "#ffe5b5" },
+];
+
+/**
+ * Gentle European Château Night Lighting tracing the Grand Triumphal Entrance Arch:
+ * - Slim recessed warm champagne-gold LED cove rim tucked inside the gilded archivolt
+ * - 23 soft warm pin-light glow beads dotted evenly along the elliptical arch curve
+ * - Subtle upward column shaft washes + 1 soft warm crown light
+ */
+function PorticoArchNightLighting({
+  wireframe,
+  sparkleGlowMap,
+}: {
+  wireframe: boolean;
+  sparkleGlowMap: THREE.Texture;
+}) {
+  const coveMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const bulbsMatRef = useRef<THREE.PointsMaterial>(null);
+  const nightMixRef = useRef(0);
+
+  const archBulbsGeo = useMemo(() => {
+    const count = 23;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = THREE.MathUtils.lerp(Math.PI * 0.04, Math.PI * 0.96, i / (count - 1));
+      pos[i * 3] = Math.cos(a) * 7.22;
+      pos[i * 3 + 1] = 5.4 + Math.sin(a) * 5.66;
+      pos[i * 3 + 2] = 37.84;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.computeBoundingSphere();
+    return geo;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      archBulbsGeo.dispose();
+    };
+  }, [archBulbsGeo]);
+
+  useFrame((state, delta) => {
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prev = nightMixRef.current;
+    if (Math.abs(targetNight - prev) > 0.0005) {
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      nightMixRef.current = next;
+    }
+    const nm = nightMixRef.current;
+    const pulse = 0.94 + Math.sin(state.clock.elapsedTime * 1.8) * 0.06;
+
+    if (coveMatRef.current) {
+      coveMatRef.current.emissiveIntensity = nm * 1.35 * pulse;
+      coveMatRef.current.opacity = nm * 0.78;
+      coveMatRef.current.visible = nm > 0.004;
+    }
+    if (bulbsMatRef.current) {
+      bulbsMatRef.current.opacity = nm * 0.68 * pulse;
+      bulbsMatRef.current.visible = nm > 0.004;
+    }
+  });
+
+  if (wireframe) return null;
+
+  return (
+    <group>
+      {/* Slim Soft Champagne-Gold Recessed Cove Glow tracing the Triumphal Arch Intrados */}
+      <mesh position={[0, 5.4, 37.78]} scale={[1, 5.64 / 7.18, 1]} raycast={NOOP_RAYCAST}>
+        <torusGeometry args={[7.18, 0.048, 10, 64, Math.PI]} />
+        <meshStandardMaterial
+          ref={coveMatRef}
+          color="#fff4d6"
+          emissive="#ffe2a3"
+          emissiveIntensity={0}
+          roughness={0.2}
+          transparent
+          opacity={0}
+          depthWrite={false}
+          visible={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* 23 Soft Warm Soffit Accent Glow Beads along the Arch Curve */}
+      <points geometry={archBulbsGeo} frustumCulled={false} raycast={NOOP_RAYCAST}>
+        <pointsMaterial
+          ref={bulbsMatRef}
+          map={sparkleGlowMap}
+          color="#ffe6b0"
+          size={0.86}
+          transparent
+          opacity={0}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          sizeAttenuation
+          visible={false}
+          toneMapped={false}
+        />
+      </points>
+
+      {/* Subtle Column Base Uplights & Soft Central Portico Arch Wash */}
+      <NightUplightBatch
+        items={PORTICO_COLUMN_UPLIGHTS}
+        accentLights={PORTICO_ARCH_NIGHT_LIGHTS}
+        wireframe={wireframe}
+        beamColor="#ffe4b0"
+        beamOpacity={0.14}
+        haloOpacity={0.55}
+      />
+    </group>
+  );
+}
+
 export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
+  const monogram = useWeddingStore((s) => s.siteData.info.monogram);
   const balusterInstRef = useRef<THREE.InstancedMesh>(null);
   const urnInstRef = useRef<THREE.InstancedMesh>(null);
   const dentilInstRef = useRef<THREE.InstancedMesh>(null);
@@ -475,6 +608,9 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
           <primitive object={materials.royalGold} attach="material" />
         </mesh>
 
+        {/* Gentle Night-Mode Architectural Lighting along the Triumphal Entrance Arch */}
+        <PorticoArchNightLighting wireframe={wireframe} sparkleGlowMap={sparkleGlowMap} />
+
         {/* Monumental Fluted Corinthian Portico Columns (Paired Flanking Columns, z = +38.05) */}
         {PORTICO_COLUMN_X.map((cx, cIdx) => (
           <group key={cIdx} position={[cx, 0, 38.05]}>
@@ -543,7 +679,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
             <Text position={[0, 0, 0.08]} fontSize={0.58} color="#70521a" anchorX="center" anchorY="middle">
-              H & M
+              {monogram}
             </Text>
           </group>
           <mesh position={[0, 4.48, 0.2]} castShadow raycast={NOOP_RAYCAST}>

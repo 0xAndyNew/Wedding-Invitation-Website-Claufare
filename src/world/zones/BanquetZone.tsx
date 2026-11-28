@@ -11,6 +11,10 @@ import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
 import { CrystalChandelierRig } from "@/world/CrystalChandelierRig";
 import {
+  HurricaneCandleBatch,
+  type HurricaneCandlePlacement,
+} from "@/world/materials/HurricaneCandleBatch";
+import {
   buildPhotorealDishTextureSet,
   FEAST_DISH_CROP_SPECS,
 } from "@/world/materials/feastDishTextures";
@@ -91,6 +95,17 @@ const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length;
 
 const NOOP_RAYCAST = () => null;
 const DISH_IMAGE_URLS = FEAST_DISH_CROP_SPECS.map((s) => s.imageUrl);
+
+// 2 Gentle Night-Only Warm Candlelight Fill Lights over the Left & Right Banquet Table Wings
+const BANQUET_CANDLE_LIGHTS: {
+  position: [number, number, number];
+  dayIntensity: number;
+  nightIntensity: number;
+  distance: number;
+}[] = [
+  { position: [-15.8, 2.35, 1.5], dayIntensity: 0, nightIntensity: 18, distance: 34 },
+  { position: [15.8, 2.35, 1.5], dayIntensity: 0, nightIntensity: 18, distance: 34 },
+];
 
 export function BanquetZone({ wireframe }: ZoneProps) {
   const {
@@ -178,7 +193,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
   const lastLabelRef = useRef<string | null>(null);
   const lastHoverMsRef = useRef(0);
 
-  const { pillarBouquets, ceilingClouds } = useMemo(() => {
+  const { pillarBouquets, ceilingClouds, tableCandles } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
     FLORAL_CRYSTAL_PILLARS.forEach(([px, pz], idx) => {
       bouquets.push({ x: px, y: 0.48, z: pz, s: 0.62, ry: idx * 0.7 });
@@ -193,7 +208,26 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       ry: idx * 0.85,
     }));
 
-    return { pillarBouquets: bouquets, ceilingClouds: clouds };
+    // 1 Elegant Glowing Crystal Hurricane Candle seated cleanly in the open center quadrant
+    // of every banquet table's Lazy Susan (clear of vase, wine bottles, cruets, table sign & 7 dishes)
+    const tCandles: HurricaneCandlePlacement[] = BANQUET_TABLES.map((table) => {
+      const [tx, tz] = table.position;
+      const tableYaw = table.side === "left" ? 0.55 : -0.55;
+      const sinY = Math.sin(tableYaw);
+      const cosY = Math.cos(tableYaw);
+      const lx = -0.165;
+      const lz = -0.155;
+      return {
+        x: tx + lx * cosY + lz * sinY,
+        y: LAZY_SUSAN_TOP_Y,
+        z: tz - lx * sinY + lz * cosY,
+        glassR: 0.048,
+        glassH: 0.2,
+        waxH: 0.142,
+      };
+    });
+
+    return { pillarBouquets: bouquets, ceilingClouds: clouds, tableCandles: tCandles };
   }, []);
 
   const geo = useMemo(() => {
@@ -1201,6 +1235,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       </instancedMesh>
       <LushFloralBatch items={pillarBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
+
+      {/* 36 Center-Table Crystal Hurricane Candles glowing softly in Day & radiantly at Night */}
+      <HurricaneCandleBatch
+        items={tableCandles}
+        wireframe={wireframe}
+        accentLights={BANQUET_CANDLE_LIGHTS}
+      />
 
       <instancedMesh
         ref={proxyInstRef}
