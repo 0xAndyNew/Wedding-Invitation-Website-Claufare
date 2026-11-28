@@ -248,10 +248,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       enableSSS: false,
       nightUplight: {
         nightMixUniform,
-        color: "#ffdfae",
-        strength: 0.46,
-        maxHeight: 5.8,
-        radius: 3.6,
+        color: "#ffd996",
+        strength: 0.88,
+        maxHeight: 6.0,
+        radius: 3.8,
       },
       cacheKeySuffix: "glb-v9-bark-wind",
     });
@@ -273,10 +273,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       innerOcclusionStrength: 0.13,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe3b8",
-        strength: 0.68,
-        maxHeight: 6.4,
-        radius: 4.2,
+        color: "#ffdfa8",
+        strength: 1.28,
+        maxHeight: 6.6,
+        radius: 4.4,
       },
       cacheKeySuffix: "glb-v9-volumetric-cloud-wind-sss",
     });
@@ -297,10 +297,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       innerOcclusionStrength: 0.13,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe3b8",
-        strength: 0.72,
-        maxHeight: 6.4,
-        radius: 4.2,
+        color: "#ffdfa8",
+        strength: 1.35,
+        maxHeight: 6.6,
+        radius: 4.4,
       },
       cacheKeySuffix: "glb-v9-sculpted-blossoms-wind-sss",
     });
@@ -321,10 +321,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       innerOcclusionStrength: 0.15,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe5b0",
-        strength: 0.56,
-        maxHeight: 6.2,
-        radius: 4.0,
+        color: "#ffe19e",
+        strength: 0.98,
+        maxHeight: 6.4,
+        radius: 4.2,
       },
       cacheKeySuffix: "glb-v9-sculpted-leaves-wind-sss",
     });
@@ -981,9 +981,9 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       <NightUplightBatch
         items={gardenTreeUplights}
         wireframe={wireframe}
-        beamColor="#ffe2b5"
-        beamOpacity={0.21}
-        haloOpacity={0.68}
+        beamColor="#ffdc9a"
+        beamOpacity={0.48}
+        haloOpacity={0.95}
       />
 
       {/* Classical Molded Carrara Marble Tree Planter Curbs & Loamy Soil Mounds (8 Plaza Trees + 6 Parterre Tree Collars) */}

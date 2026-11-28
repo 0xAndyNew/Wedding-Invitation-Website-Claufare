@@ -46,8 +46,27 @@ export function WeddingClientApp({ initialData }: { initialData: WeddingSiteData
   }, [initialData.info.musicAutoplay]);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+        .catch(() => {});
+      if ("caches" in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => k.startsWith("wedding-3d-assets-"))
+                .map((k) => caches.delete(k)),
+            ),
+          )
+          .catch(() => {});
+      }
+      return;
+    }
 
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
       // Ignore registration errors in restricted/incognito contexts

@@ -52,14 +52,6 @@ const CANDELABRA_POSITIONS: [number, number, number][] = CANDELABRA_X_LIST.map((
   -0.65,
 ]);
 
-// Warm golden candlelight accent illuminating the 5-Tier Wedding Cake & its surrounding candles
-const CAKE_CANDLE_LIGHTS: {
-  position: [number, number, number];
-  dayIntensity: number;
-  nightIntensity: number;
-  distance: number;
-}[] = [{ position: [6.8, STAGE_DECK_Y + 1.88, 1.72], dayIntensity: 1.6, nightIntensity: 12.0, distance: 7.5 }];
-
 export function StageZone({ wireframe }: ZoneProps) {
   const [pianoPulse, setPianoPulse] = useState(0);
   const [pianoTrackLabel, setPianoTrackLabel] = useState(() => getCurrentTrackName());
@@ -135,13 +127,13 @@ export function StageZone({ wireframe }: ZoneProps) {
     const cakeCenterZ = 1.15;
     const cakeTopY = STAGE_DECK_Y + 1.195;
     const cakeRingSpecs: { deg: number; r: number; glassR: number; glassH: number; waxH: number }[] = [
-      { deg: -140, r: 1.03, glassR: 0.056, glassH: 0.28, waxH: 0.2 },
-      { deg: -96, r: 1.02, glassR: 0.05, glassH: 0.21, waxH: 0.15 },
-      { deg: -54, r: 1.04, glassR: 0.058, glassH: 0.29, waxH: 0.21 },
-      { deg: -26, r: 1.01, glassR: 0.048, glassH: 0.18, waxH: 0.13 },
-      { deg: 26, r: 1.02, glassR: 0.052, glassH: 0.22, waxH: 0.16 },
-      { deg: 64, r: 1.04, glassR: 0.058, glassH: 0.3, waxH: 0.22 },
-      { deg: 118, r: 1.03, glassR: 0.05, glassH: 0.2, waxH: 0.14 },
+      { deg: -140, r: 1.03, glassR: 0.074, glassH: 0.38, waxH: 0.28 },
+      { deg: -96, r: 1.02, glassR: 0.068, glassH: 0.29, waxH: 0.21 },
+      { deg: -54, r: 1.04, glassR: 0.076, glassH: 0.4, waxH: 0.29 },
+      { deg: -26, r: 1.01, glassR: 0.066, glassH: 0.26, waxH: 0.19 },
+      { deg: 26, r: 1.02, glassR: 0.07, glassH: 0.31, waxH: 0.23 },
+      { deg: 64, r: 1.04, glassR: 0.078, glassH: 0.42, waxH: 0.31 },
+      { deg: 118, r: 1.03, glassR: 0.068, glassH: 0.28, waxH: 0.2 },
     ];
     const cakeHurricanes: HurricaneCandlePlacement[] = cakeRingSpecs.map((sp) => {
       const a = (sp.deg * Math.PI) / 180;
@@ -343,11 +335,7 @@ export function StageZone({ wireframe }: ZoneProps) {
 
       {/* Photorealistic Crystal Hurricane Pillar Candles lining Stage Front Deck & Framing the Wedding Cake */}
       <HurricaneCandleBatch items={stageFrontCandles} wireframe={wireframe} />
-      <HurricaneCandleBatch
-        items={cakeCandles}
-        wireframe={wireframe}
-        accentLights={CAKE_CANDLE_LIGHTS}
-      />
+      <HurricaneCandleBatch items={cakeCandles} wireframe={wireframe} />
 
       {/* 8 Museum-Grade European Baroque 5-Arm Champagne-Gold Floor Candelabras with Cut-Crystal Prisms & Animated Flames */}
       <EuropeanCandelabraBatch positions={CANDELABRA_POSITIONS} wireframe={wireframe} />

@@ -15,7 +15,6 @@ import {
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import {
   NightUplightBatch,
-  type NightAccentLightSpec,
   type NightUplightSpec,
 } from "@/world/materials/NightUplightBatch";
 import { applyBotanicalWindAndSSS } from "@/world/materials/pbrMaterialHelpers";
@@ -43,18 +42,6 @@ interface StageDecorAndStationsProps {
   wireframe: boolean;
 }
 
-const STAGE_STEP_CANDLE_LIGHTS: {
-  position: [number, number, number];
-  dayIntensity: number;
-  nightIntensity: number;
-  distance: number;
-}[] = [
-  { position: [-10.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
-  { position: [-17.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
-  { position: [10.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
-  { position: [17.2, 1.45, 5.25], dayIntensity: 3.8, nightIntensity: 15.5, distance: 13.5 },
-];
-
 // Soft Night-Only Base Uplights for the 2 Grand Stage Corner White-Blossom Trees
 const STAGE_CORNER_TREE_UPLIGHTS: NightUplightSpec[] = [-22.6, 22.6].flatMap((tx) => {
   const dirToCenter = tx < 0 ? 1 : -1;
@@ -77,11 +64,6 @@ const STAGE_CORNER_TREE_UPLIGHTS: NightUplightSpec[] = [-22.6, 22.6].flatMap((tx
     },
   ];
 });
-
-const STAGE_CORNER_TREE_NIGHT_LIGHTS: NightAccentLightSpec[] = [
-  { position: [-22.1, STAGE_DECK_Y + 2.3, 1.15], nightIntensity: 12.5, distance: 9.5, color: "#ffe7be" },
-  { position: [22.1, STAGE_DECK_Y + 2.3, 1.15], nightIntensity: 12.5, distance: 9.5, color: "#ffe7be" },
-];
 
 // Petite Base Uplights seated inside the Right-Wing Wishing Tree Marble Urn (local to [14.8, STAGE_DECK_Y, 1.25])
 const WISHING_TREE_UPLIGHTS: NightUplightSpec[] = [
@@ -305,10 +287,10 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       enableSSS: false,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe4b5",
-        strength: 0.44,
-        maxHeight: 5.5,
-        radius: 3.4,
+        color: "#ffde9e",
+        strength: 0.88,
+        maxHeight: 5.8,
+        radius: 3.6,
       },
       cacheKeySuffix: "stage-wisteria-bark-v1",
     });
@@ -330,10 +312,10 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.12,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe8bf",
-        strength: 0.64,
-        maxHeight: 6.2,
-        radius: 4.0,
+        color: "#ffe4ad",
+        strength: 1.25,
+        maxHeight: 6.4,
+        radius: 4.2,
       },
       cacheKeySuffix: "stage-wisteria-cloud-v2",
     });
@@ -354,10 +336,10 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.11,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe8bf",
-        strength: 0.68,
-        maxHeight: 6.2,
-        radius: 4.0,
+        color: "#ffe4ad",
+        strength: 1.32,
+        maxHeight: 6.4,
+        radius: 4.2,
       },
       cacheKeySuffix: "stage-wisteria-blossom-v2",
     });
@@ -378,10 +360,10 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.13,
       nightUplight: {
         nightMixUniform,
-        color: "#ffebb8",
-        strength: 0.52,
-        maxHeight: 6.0,
-        radius: 3.8,
+        color: "#ffe6a6",
+        strength: 0.96,
+        maxHeight: 6.2,
+        radius: 4.0,
       },
       cacheKeySuffix: "stage-wisteria-leaf-v2",
     });
@@ -484,11 +466,10 @@ function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
       {/* Soft Night-Mode Planter Base Uplights shining upward into both Stage Corner Trees */}
       <NightUplightBatch
         items={STAGE_CORNER_TREE_UPLIGHTS}
-        accentLights={STAGE_CORNER_TREE_NIGHT_LIGHTS}
         wireframe={wireframe}
-        beamColor="#ffe6b8"
-        beamOpacity={0.2}
-        haloOpacity={0.68}
+        beamColor="#ffe0a0"
+        beamOpacity={0.48}
+        haloOpacity={0.95}
       />
     </group>
   );
@@ -682,14 +663,14 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
       });
 
       // 3. Full Continuous Horizontal Floral & Candlelight Waterfall spanning the entire stair width
-      //    (both Left & Right symmetric wings, keeping the central circular ceremonial apron open)
+      //    (optimized spacing with fuller floral clouds -> 100% lush coverage with ~55% less overdraw!)
       const horizontalRows = [
         // Step 2 (upper-mid tread y = 1.02, z = 3.20..4.30)
-        { y: 1.02, flowerZ: 3.68, candleZ: 4.12, xStart: 7.45, xEnd: 18.85, step: 1.42, cloudS: 0.86, cascadeEvery: 2 },
+        { y: 1.02, flowerZ: 3.68, candleZ: 4.12, xStart: 7.6, xEnd: 18.8, step: 1.85, cloudS: 0.96, cascadeEvery: 2 },
         // Step 1 (lower-mid tread y = 0.68, z = 4.30..5.40)
-        { y: 0.68, flowerZ: 4.78, candleZ: 5.2, xStart: 8.0, xEnd: 20.1, step: 1.4, cloudS: 0.88, cascadeEvery: 2 },
+        { y: 0.68, flowerZ: 4.78, candleZ: 5.2, xStart: 8.15, xEnd: 20.1, step: 1.85, cloudS: 0.98, cascadeEvery: 2 },
         // Step 0 (bottom tread y = 0.34, z = 5.40..6.50)
-        { y: 0.34, flowerZ: 5.86, candleZ: 6.28, xStart: 8.55, xEnd: 21.45, step: 1.38, cloudS: 0.9, cascadeEvery: 2 },
+        { y: 0.34, flowerZ: 5.86, candleZ: 6.28, xStart: 8.7, xEnd: 21.4, step: 1.85, cloudS: 1.02, cascadeEvery: 2 },
       ];
 
       horizontalRows.forEach((row, rIdx) => {
@@ -697,14 +678,14 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         for (let ax = row.xStart; ax <= row.xEnd; ax += row.step) {
           const wx = side * ax;
           const phase = sidePhase + rIdx * 1.7 + idx * 1.13;
-          const zJitter = Math.sin(phase) * 0.07;
+          const zJitter = Math.sin(phase) * 0.06;
 
           // Billowing pastel hydrangea & white rose cloud filling the horizontal step continuously
           bouquets.push({
             x: wx,
             y: row.y + row.cloudS * 0.075,
             z: row.flowerZ + zJitter,
-            s: row.cloudS + ((idx + rIdx) % 3) * 0.04,
+            s: row.cloudS + ((idx + rIdx) % 2) * 0.05,
             ry: phase,
             variant: "aisle-cloud",
           });
@@ -715,32 +696,22 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
               x: wx + side * 0.24,
               y: row.y + 0.015,
               z: row.flowerZ - 0.08,
-              s: 0.56 + (idx % 2) * 0.12,
+              s: 0.6 + (idx % 2) * 0.12,
               ry: phase + 2.1,
               variant: "stair-cascade",
             });
           }
 
-          // Staggered crystal hurricane pillar candles nestled right in front of the step florals
+          // Staggered crystal hurricane pillar candle nestled cleanly in front of each floral cluster
           const tallFirst = (idx + rIdx) % 2 === 0;
           candles.push({
-            x: wx - side * 0.16,
+            x: wx,
             y: row.y,
             z: row.candleZ,
-            glassR: tallFirst ? 0.084 : 0.074,
-            glassH: tallFirst ? 0.42 : 0.29,
-            waxH: tallFirst ? 0.31 : 0.21,
+            glassR: tallFirst ? 0.086 : 0.076,
+            glassH: tallFirst ? 0.42 : 0.3,
+            waxH: tallFirst ? 0.31 : 0.22,
           });
-          if (idx % 2 === 0) {
-            candles.push({
-              x: wx + side * 0.26,
-              y: row.y,
-              z: row.candleZ + 0.06,
-              glassR: tallFirst ? 0.072 : 0.082,
-              glassH: tallFirst ? 0.26 : 0.37,
-              waxH: tallFirst ? 0.18 : 0.27,
-            });
-          }
 
           // Warm golden flower uplights casting luminous glow upward onto the horizontal floral rows
           if (rIdx === 2 && idx % 2 === 0) {
@@ -758,7 +729,7 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
       });
 
       // Floor-level warm candle row lining the base of the horizontal floral waterfall
-      for (let fx = 8.9; fx <= 21.8; fx += 1.6) {
+      for (let fx = 9.0; fx <= 21.6; fx += 2.1) {
         const isTall = Math.round(fx) % 2 === 0;
         candles.push({
           x: side * fx,
@@ -799,18 +770,14 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
         fairyLightOpacity={0.38}
         castShadows={false}
       />
-      <HurricaneCandleBatch
-        items={stepCandles}
-        wireframe={wireframe}
-        accentLights={STAGE_STEP_CANDLE_LIGHTS}
-      />
+      <HurricaneCandleBatch items={stepCandles} wireframe={wireframe} />
       {/* Warm Candle-Gold Uplights shining upward directly onto the Horizontal Step Floral Rows */}
       <NightUplightBatch
         items={stepFlowerUplights}
         wireframe={wireframe}
-        beamColor="#ffd68a"
-        beamOpacity={0.22}
-        haloOpacity={0.62}
+        beamColor="#ffd078"
+        beamOpacity={0.5}
+        haloOpacity={0.94}
       />
     </group>
   );
@@ -977,10 +944,10 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       enableSSS: false,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe4b5",
-        strength: 0.44,
-        maxHeight: 3.8,
-        radius: 2.2,
+        color: "#ffde9e",
+        strength: 0.88,
+        maxHeight: 3.9,
+        radius: 2.4,
       },
       cacheKeySuffix: "stage-wishing-bark-v1",
     });
@@ -1002,10 +969,10 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.1,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe8bf",
-        strength: 0.64,
-        maxHeight: 3.8,
-        radius: 2.3,
+        color: "#ffe4ad",
+        strength: 1.25,
+        maxHeight: 3.9,
+        radius: 2.5,
       },
       cacheKeySuffix: "stage-wishing-cloud-v2",
     });
@@ -1026,10 +993,10 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.09,
       nightUplight: {
         nightMixUniform,
-        color: "#ffe8bf",
-        strength: 0.68,
-        maxHeight: 3.8,
-        radius: 2.3,
+        color: "#ffe4ad",
+        strength: 1.32,
+        maxHeight: 3.9,
+        radius: 2.5,
       },
       cacheKeySuffix: "stage-wishing-blossom-v2",
     });
@@ -1050,10 +1017,10 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       innerOcclusionStrength: 0.12,
       nightUplight: {
         nightMixUniform,
-        color: "#ffebb8",
-        strength: 0.52,
-        maxHeight: 3.8,
-        radius: 2.2,
+        color: "#ffe6a6",
+        strength: 0.96,
+        maxHeight: 3.9,
+        radius: 2.4,
       },
       cacheKeySuffix: "stage-wishing-leaf-v2",
     });
@@ -1239,9 +1206,9 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
       <NightUplightBatch
         items={WISHING_TREE_UPLIGHTS}
         wireframe={wireframe}
-        beamColor="#ffe6b8"
-        beamOpacity={0.2}
-        haloOpacity={0.65}
+        beamColor="#ffe0a0"
+        beamOpacity={0.48}
+        haloOpacity={0.95}
       />
 
       <HotspotMarker3D

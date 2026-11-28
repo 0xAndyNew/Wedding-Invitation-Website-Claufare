@@ -7,7 +7,6 @@ import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
 import {
   NightUplightBatch,
-  type NightAccentLightSpec,
   type NightUplightSpec,
 } from "@/world/materials/NightUplightBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
@@ -40,10 +39,6 @@ const PORTICO_COLUMN_UPLIGHTS: NightUplightSpec[] = PORTICO_COLUMN_X.map((cx) =>
   haloSize: 0.48,
 }));
 
-const PORTICO_ARCH_NIGHT_LIGHTS: NightAccentLightSpec[] = [
-  { position: [0, 10.35, 38.65], nightIntensity: 26, distance: 22, decay: 1.85, color: "#ffe5b5" },
-];
-
 /**
  * Gentle European Château Night Lighting tracing the Grand Triumphal Entrance Arch:
  * - Slim recessed warm champagne-gold LED cove rim tucked inside the gilded archivolt
@@ -60,6 +55,7 @@ function PorticoArchNightLighting({
   const coveMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const bulbsMatRef = useRef<THREE.PointsMaterial>(null);
   const nightMixRef = useRef(0);
+  const warmupFramesRef = useRef(0);
 
   const archBulbsGeo = useMemo(() => {
     const count = 23;
@@ -90,17 +86,21 @@ function PorticoArchNightLighting({
       if (Math.abs(targetNight - next) < 0.001) next = targetNight;
       nightMixRef.current = next;
     }
+    if (warmupFramesRef.current < 2) {
+      warmupFramesRef.current += 1;
+    }
     const nm = nightMixRef.current;
+    const shouldShow = nm > 0.004 || warmupFramesRef.current < 2;
     const pulse = 0.94 + Math.sin(state.clock.elapsedTime * 1.8) * 0.06;
 
     if (coveMatRef.current) {
-      coveMatRef.current.emissiveIntensity = nm * 1.35 * pulse;
-      coveMatRef.current.opacity = nm * 0.78;
-      coveMatRef.current.visible = nm > 0.004;
+      coveMatRef.current.emissiveIntensity = nm * 2.6 * pulse;
+      coveMatRef.current.opacity = nm * 0.94;
+      coveMatRef.current.visible = shouldShow;
     }
     if (bulbsMatRef.current) {
-      bulbsMatRef.current.opacity = nm * 0.68 * pulse;
-      bulbsMatRef.current.visible = nm > 0.004;
+      bulbsMatRef.current.opacity = nm * 0.95 * pulse;
+      bulbsMatRef.current.visible = shouldShow;
     }
   });
 
@@ -110,17 +110,16 @@ function PorticoArchNightLighting({
     <group>
       {/* Slim Soft Champagne-Gold Recessed Cove Glow tracing the Triumphal Arch Intrados */}
       <mesh position={[0, 5.4, 37.78]} scale={[1, 5.64 / 7.18, 1]} raycast={NOOP_RAYCAST}>
-        <torusGeometry args={[7.18, 0.048, 10, 64, Math.PI]} />
+        <torusGeometry args={[7.18, 0.085, 10, 64, Math.PI]} />
         <meshStandardMaterial
           ref={coveMatRef}
           color="#fff4d6"
-          emissive="#ffe2a3"
+          emissive="#ffdd94"
           emissiveIntensity={0}
           roughness={0.2}
           transparent
           opacity={0}
           depthWrite={false}
-          visible={false}
           toneMapped={false}
         />
       </mesh>
@@ -130,26 +129,24 @@ function PorticoArchNightLighting({
         <pointsMaterial
           ref={bulbsMatRef}
           map={sparkleGlowMap}
-          color="#ffe6b0"
-          size={0.86}
+          color="#ffe3a3"
+          size={1.45}
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           sizeAttenuation
-          visible={false}
           toneMapped={false}
         />
       </points>
 
-      {/* Subtle Column Base Uplights & Soft Central Portico Arch Wash */}
+      {/* Subtle Column Base Uplights grazing the Grand Portico Columns */}
       <NightUplightBatch
         items={PORTICO_COLUMN_UPLIGHTS}
-        accentLights={PORTICO_ARCH_NIGHT_LIGHTS}
         wireframe={wireframe}
-        beamColor="#ffe4b0"
-        beamOpacity={0.14}
-        haloOpacity={0.55}
+        beamColor="#ffdf9e"
+        beamOpacity={0.44}
+        haloOpacity={0.94}
       />
     </group>
   );

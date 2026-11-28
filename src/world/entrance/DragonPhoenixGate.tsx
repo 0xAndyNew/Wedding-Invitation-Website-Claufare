@@ -203,11 +203,17 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     dragonMat.alphaTest = 0.46;
     dragonMat.alphaToCoverage = true;
     dragonMat.envMapIntensity = 0.88;
+    dragonMat.emissive = new THREE.Color("#ffdc8f");
+    dragonMat.emissiveMap = dragonMat.map;
+    dragonMat.emissiveIntensity = 0.0;
 
     const phoenixMat = phoenix.material.clone();
     phoenixMat.alphaTest = 0.46;
     phoenixMat.alphaToCoverage = true;
     phoenixMat.envMapIntensity = 0.88;
+    phoenixMat.emissive = new THREE.Color("#ffdc8f");
+    phoenixMat.emissiveMap = phoenixMat.map;
+    phoenixMat.emissiveIntensity = 0.0;
 
     const stemsMat = stems.material.clone();
     stemsMat.envMapIntensity = 0.62;
@@ -237,6 +243,8 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     });
 
     return {
+      dragonMat,
+      phoenixMat,
       items: [
         { key: "dragon-sculpt", geo: dragon.geometry, mat: dragonMat, cast: true, receive: false },
         { key: "phoenix-sculpt", geo: phoenix.geometry, mat: phoenixMat, cast: true, receive: false },
@@ -246,6 +254,12 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
       ],
     };
   }, [gltf.scene]);
+
+  useEffect(() => {
+    const targetEmissive = nightMode ? 0.52 : 0.0;
+    gateMeshes.dragonMat.emissiveIntensity = targetEmissive;
+    gateMeshes.phoenixMat.emissiveIntensity = targetEmissive;
+  }, [gateMeshes, nightMode]);
 
   const gateTitle = useWeddingStore((s) => s.siteData.info.gateTitle);
   const monogram = useWeddingStore((s) => s.siteData.info.monogram);

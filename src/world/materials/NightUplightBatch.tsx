@@ -61,9 +61,9 @@ export function NightUplightBatch({
   items,
   wireframe = false,
   beamColor = "#ffdfa3",
-  beamOpacity = 0.24,
-  haloOpacity = 0.72,
-  fixtureColor = "#c7a35a",
+  beamOpacity = 0.52,
+  haloOpacity = 0.95,
+  fixtureColor = "#d4af62",
   accentLights = [],
 }: NightUplightBatchProps) {
   const baseInstRef = useRef<THREE.InstancedMesh>(null);
@@ -72,26 +72,27 @@ export function NightUplightBatch({
   const beamInstRef = useRef<THREE.InstancedMesh>(null);
   const haloInstRef = useRef<THREE.InstancedMesh>(null);
   const accentLightRefs = useRef<(THREE.PointLight | null)[]>([]);
+  const warmupFramesRef = useRef(0);
 
   const nightMixUniform = useMemo(() => ({ value: 0 }), []);
   const timeUniform = useMemo(() => ({ value: 0 }), []);
 
   const geos = useMemo(() => {
-    // Ground puck base seated cleanly at y = 0..0.028
-    const base = new THREE.CylinderGeometry(0.044, 0.056, 0.028, 14);
-    base.translate(0, 0.014, 0);
+    // Ground puck base seated cleanly at y = 0..0.036
+    const base = new THREE.CylinderGeometry(0.064, 0.082, 0.036, 14);
+    base.translate(0, 0.018, 0);
 
-    // Compact architectural spotlight hood extending along local +Y from pivot y = 0
-    const body = new THREE.CylinderGeometry(0.044, 0.03, 0.118, 14);
-    body.translate(0, 0.059, 0);
+    // Sleek architectural spotlight hood extending along local +Y from pivot y = 0
+    const body = new THREE.CylinderGeometry(0.064, 0.044, 0.165, 14);
+    body.translate(0, 0.0825, 0);
 
-    // Glass LED lens seated inside the hood mouth at y = 0.119
-    const lens = new THREE.CircleGeometry(0.037, 14);
+    // Bright glass LED lens seated inside the hood mouth at y = 0.166
+    const lens = new THREE.CircleGeometry(0.056, 14);
     lens.rotateX(-Math.PI / 2);
-    lens.translate(0, 0.119, 0);
+    lens.translate(0, 0.166, 0);
 
     // Unit open cone along +Y (0..1) scaled per instance by (beamRadius, beamLength, beamRadius)
-    const beam = new THREE.CylinderGeometry(1.0, 0.11, 1.0, 18, 1, true);
+    const beam = new THREE.CylinderGeometry(1.0, 0.14, 1.0, 18, 1, true);
     beam.translate(0, 0.5, 0);
 
     const halo = new THREE.PlaneGeometry(1, 1);
@@ -120,11 +121,12 @@ export function NightUplightBatch({
       color: "#36383e",
       emissive: tint,
       emissiveIntensity: 0.0,
-      roughness: 0.14,
-      metalness: 0.1,
+      roughness: 0.12,
+      metalness: 0.08,
+      toneMapped: false,
     });
 
-    // Soft Fresnel-feathered volumetric light beam cone (strictly 0% visible in daytime)
+    // Soft Fresnel-feathered volumetric light beam cone (strictly 0% visible in daytime, unmistakably luminous at night)
     const beamMat = new THREE.ShaderMaterial({
       uniforms: {
         uNightMix: nightMixUniform,
@@ -135,6 +137,7 @@ export function NightUplightBatch({
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
+      toneMapped: false,
       vertexShader: /* glsl */ `
         varying float vH;
         varying vec3 vViewNormal;
@@ -164,17 +167,15 @@ export function NightUplightBatch({
 
         void main() {
           if ( uNightMix < 0.004 ) discard;
-          // Soft Fresnel edge fade eliminates hard cone borders from every viewing angle
+          // Soft Fresnel edge fade eliminates hard cone borders while preserving vivid center luminance
           float ndv = clamp( abs( dot( normalize( vViewNormal ), normalize( vViewDir ) ) ), 0.0, 1.0 );
-          float edgeSoft = pow( ndv, 1.55 );
-          // Emerges smoothly at lens mouth and dissipates gracefully upward
-          float alongFade = smoothstep( 0.0, 0.1, vH ) * pow( max( 0.0, 1.0 - vH ), 1.85 );
-          float alpha = alongFade * edgeSoft * uOpacity * uNightMix;
+          float edgeSoft = pow( ndv, 1.05 );
+          // Emerges brightly at lens mouth and projects gracefully up into targets/foliage
+          float alongFade = smoothstep( 0.0, 0.06, vH ) * pow( max( 0.0, 1.0 - vH ), 1.08 );
+          float alpha = clamp( alongFade * edgeSoft * uOpacity * uNightMix, 0.0, 0.92 );
           if ( alpha < 0.003 ) discard;
-          // Slightly warmer bright core near lens transitioning to soft diffused mist upward
-          vec3 col = mix( uColor * 1.25, uColor * 0.85, vH );
+          vec3 col = mix( uColor * 1.65, uColor * 1.05, vH );
           gl_FragColor = vec4( col, alpha );
-          #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
       `,
@@ -191,6 +192,7 @@ export function NightUplightBatch({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      toneMapped: false,
       vertexShader: /* glsl */ `
         uniform float uTime;
         varying vec2 vUv;
@@ -224,13 +226,12 @@ export function NightUplightBatch({
           vec2 p = vUv * 2.0 - 1.0;
           float d = length( p );
           if ( d >= 1.0 ) discard;
-          float core = exp( -d * d * 14.0 );
-          float outer = pow( max( 0.0, 1.0 - d ), 2.6 );
-          float alpha = ( core * 0.7 + outer * 0.3 ) * uOpacity * uNightMix * vPulse;
+          float core = exp( -d * d * 10.0 );
+          float outer = pow( max( 0.0, 1.0 - d ), 2.0 );
+          float alpha = clamp( ( core * 0.72 + outer * 0.36 ) * uOpacity * uNightMix * vPulse, 0.0, 0.95 );
           if ( alpha < 0.004 ) discard;
-          vec3 col = mix( uColor * 0.9, vec3( 1.35, 1.18, 0.85 ), core );
+          vec3 col = mix( uColor * 1.15, vec3( 1.5, 1.32, 0.96 ), core );
           gl_FragColor = vec4( col, alpha );
-          #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
       `,
@@ -286,9 +287,9 @@ export function NightUplightBatch({
       lensInstRef.current?.setMatrixAt(idx, dummy.matrix);
 
       // 3. Soft volumetric upward beam cone emerging right from the lens mouth
-      const lensOffset = 0.118 * s;
-      const beamLen = sp.beamLength ?? THREE.MathUtils.clamp(dist * 0.92, 0.9, 3.6);
-      const beamRad = sp.beamRadius ?? THREE.MathUtils.clamp(beamLen * 0.34, 0.34, 1.35);
+      const lensOffset = 0.165 * s;
+      const beamLen = sp.beamLength ?? THREE.MathUtils.clamp(dist * 0.95, 1.0, 4.0);
+      const beamRad = sp.beamRadius ?? THREE.MathUtils.clamp(beamLen * 0.36, 0.42, 1.45);
       dummy.position.set(
         bx + aimVec.x * lensOffset,
         pivotY + aimVec.y * lensOffset,
@@ -300,8 +301,8 @@ export function NightUplightBatch({
       beamInstRef.current?.setMatrixAt(idx, dummy.matrix);
 
       // 4. Soft glowing lens halo centered just in front of lens face
-      const haloSize = sp.haloSize ?? 0.36 * s;
-      const haloOffset = 0.132 * s;
+      const haloSize = (sp.haloSize ?? 0.44 * s) * 1.25;
+      const haloOffset = 0.18 * s;
       dummy.position.set(
         bx + aimVec.x * haloOffset,
         pivotY + aimVec.y * haloOffset,
@@ -337,11 +338,17 @@ export function NightUplightBatch({
       nightMixUniform.value = next;
 
       // Sync lens emissive brightness smoothly with night transition
-      mats.lensMat.emissiveIntensity = next * 2.6;
+      mats.lensMat.emissiveIntensity = next * 4.2;
+    }
+
+    if (warmupFramesRef.current < 2) {
+      warmupFramesRef.current += 1;
     }
 
     const nm = nightMixUniform.value;
-    const active = nm > 0.004;
+    // Keep visible for first 2 frames at startup (uNightMix=0 discards cleanly) so WebGL compiles
+    // & caches beam/halo shaders upfront instead of stalling when user toggles Night mode!
+    const active = nm > 0.004 || warmupFramesRef.current < 2;
     if (beamInstRef.current && beamInstRef.current.visible !== active) {
       beamInstRef.current.visible = active;
     }
@@ -385,7 +392,6 @@ export function NightUplightBatch({
               <instancedMesh
                 ref={beamInstRef}
                 args={[geos.beam, mats.beamMat, items.length]}
-                visible={false}
                 frustumCulled={false}
                 renderOrder={11}
                 raycast={NOOP_RAYCAST}
@@ -393,7 +399,6 @@ export function NightUplightBatch({
               <instancedMesh
                 ref={haloInstRef}
                 args={[geos.halo, mats.haloMat, items.length]}
-                visible={false}
                 frustumCulled={false}
                 renderOrder={13}
                 raycast={NOOP_RAYCAST}

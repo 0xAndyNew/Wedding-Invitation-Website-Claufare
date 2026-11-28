@@ -42,30 +42,21 @@ function createHurricaneGlassGeometry(): THREE.LatheGeometry {
   const pts: THREE.Vector2[] = [
     // Solid flat glass bottom resting cleanly at y = 0 (avoid r=0 pole NaN normals)
     new THREE.Vector2(0.002, 0.0),
-    new THREE.Vector2(0.935, 0.0),
-    new THREE.Vector2(0.985, 0.007),
+    new THREE.Vector2(0.95, 0.0),
     new THREE.Vector2(1.0, 0.02),
     // Smooth cylindrical outer wall
-    new THREE.Vector2(1.0, 0.25),
-    new THREE.Vector2(1.0, 0.55),
-    new THREE.Vector2(1.0, 0.85),
     new THREE.Vector2(1.0, 0.978),
     // Fire-polished softly rounded top rim (catches bright specular ring highlight)
-    new THREE.Vector2(0.994, 0.993),
-    new THREE.Vector2(0.974, 1.0),
-    new THREE.Vector2(0.952, 1.0),
-    new THREE.Vector2(0.934, 0.993),
+    new THREE.Vector2(0.985, 1.0),
+    new THREE.Vector2(0.945, 1.0),
     new THREE.Vector2(0.928, 0.978),
     // Smooth cylindrical inner wall descending to thick glass floor
-    new THREE.Vector2(0.928, 0.72),
-    new THREE.Vector2(0.928, 0.36),
     new THREE.Vector2(0.928, 0.068),
-    new THREE.Vector2(0.908, 0.054),
-    new THREE.Vector2(0.855, GLASS_BASE_RATIO),
+    new THREE.Vector2(0.86, GLASS_BASE_RATIO),
     new THREE.Vector2(0.002, GLASS_BASE_RATIO),
   ];
 
-  const geo = new THREE.LatheGeometry(pts, 36);
+  const geo = new THREE.LatheGeometry(pts, 18);
   geo.computeVertexNormals();
   return geo;
 }
@@ -78,26 +69,19 @@ function createHurricaneGlassGeometry(): THREE.LatheGeometry {
 function createSculptedWaxGeometry(): THREE.LatheGeometry {
   const pts: THREE.Vector2[] = [
     new THREE.Vector2(0.002, 0.0),
-    new THREE.Vector2(0.935, 0.0),
-    new THREE.Vector2(0.986, 0.015),
-    new THREE.Vector2(1.0, 0.044),
-    new THREE.Vector2(1.0, 0.26),
-    new THREE.Vector2(0.998, 0.52),
-    new THREE.Vector2(0.995, 0.78),
-    new THREE.Vector2(0.988, 0.935),
+    new THREE.Vector2(0.95, 0.0),
+    new THREE.Vector2(1.0, 0.04),
+    new THREE.Vector2(0.994, 0.935),
     // Rounded melted top lip
-    new THREE.Vector2(0.968, 0.978),
-    new THREE.Vector2(0.915, 0.997),
-    new THREE.Vector2(0.835, 1.0),
-    new THREE.Vector2(0.735, 0.986),
+    new THREE.Vector2(0.96, 0.982),
+    new THREE.Vector2(0.84, 1.0),
+    new THREE.Vector2(0.7, 0.982),
     // Concave molten wax crater dipping gently toward the wick
-    new THREE.Vector2(0.575, 0.956),
     new THREE.Vector2(0.38, 0.932),
-    new THREE.Vector2(0.18, 0.92),
     new THREE.Vector2(0.002, 0.916),
   ];
 
-  const geo = new THREE.LatheGeometry(pts, 32);
+  const geo = new THREE.LatheGeometry(pts, 16);
   geo.computeVertexNormals();
   return geo;
 }

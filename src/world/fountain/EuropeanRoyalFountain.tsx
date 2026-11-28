@@ -72,7 +72,6 @@ export function EuropeanRoyalFountain({
   qualityTier,
 }: EuropeanRoyalFountainProps) {
   const highQuality = qualityTier === "high";
-  const nightMode = useWeddingStore((s) => s.nightMode);
   const gl = useThree((s) => s.gl);
 
   const pilasterInstRef = useRef<THREE.InstancedMesh>(null);
@@ -83,15 +82,8 @@ export function EuropeanRoyalFountain({
   const midSpoutInstRef = useRef<THREE.InstancedMesh>(null);
   const nightLampInstRef = useRef<THREE.InstancedMesh>(null);
 
-  // 6 Soft Night-Mode PointLights (3 lower ring + 3 upper carved-bowl uplights — 0% active in Daytime!)
-  const nightLight0Ref = useRef<THREE.PointLight>(null);
-  const nightLight1Ref = useRef<THREE.PointLight>(null);
-  const nightLight2Ref = useRef<THREE.PointLight>(null);
-  const nightLight3Ref = useRef<THREE.PointLight>(null);
-  const nightLight4Ref = useRef<THREE.PointLight>(null);
-  const nightLight5Ref = useRef<THREE.PointLight>(null);
-
   const nightMixRef = useRef(0);
+  const warmupFramesRef = useRef(0);
   const tmpColor = useMemo(() => new THREE.Color(), []);
 
   const {
@@ -451,7 +443,7 @@ export function EuropeanRoyalFountain({
   // Unified useFrame: shader uniforms + smooth Day/Night transition + 24 lamps & 6 jewel-tone uplights
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    const targetNight = nightMode ? 1 : 0;
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
     const step = Math.min(1, delta * 2.4);
     nightMixRef.current += (targetNight - nightMixRef.current) * step;
     if (Math.abs(targetNight - nightMixRef.current) < 0.001) {
@@ -482,9 +474,13 @@ export function EuropeanRoyalFountain({
     mats.sprayPoints.uniforms.uPixelRatio.value = state.gl.getPixelRatio();
 
     const nightActive = nm > 0.005;
+    if (warmupFramesRef.current < 2) {
+      warmupFramesRef.current += 1;
+    }
+    const warmOrNight = nightActive || warmupFramesRef.current < 2;
     mats.lampMat.opacity = nm * 0.56;
     if (nightLampInstRef.current) {
-      nightLampInstRef.current.visible = nightActive;
+      nightLampInstRef.current.visible = warmOrNight;
       if (nightActive) {
         const cycle = t * 0.038;
         for (let i = 0; i < CENTER_LAMP_COUNT; i++) {
@@ -497,29 +493,6 @@ export function EuropeanRoyalFountain({
         }
         if (nightLampInstRef.current.instanceColor) {
           nightLampInstRef.current.instanceColor.needsUpdate = true;
-        }
-      }
-    }
-
-    const lowerLights = [nightLight0Ref.current, nightLight1Ref.current, nightLight2Ref.current];
-    const upperLights = [nightLight3Ref.current, nightLight4Ref.current, nightLight5Ref.current];
-    for (let i = 0; i < 3; i++) {
-      const lLow = lowerLights[i];
-      if (lLow) {
-        lLow.visible = nightActive;
-        if (nightActive) {
-          sampleNightPalette(i / 3 + t * 0.038, lLow.color);
-          lLow.color.lerp(WARM_MARBLE_WHITE, 0.36);
-          lLow.intensity = nm * 5.2;
-        }
-      }
-      const lUp = upperLights[i];
-      if (lUp) {
-        lUp.visible = nightActive;
-        if (nightActive) {
-          sampleNightPalette(i / 3 + 0.18 + t * 0.038, lUp.color);
-          lUp.color.lerp(WARM_MARBLE_WHITE, 0.42);
-          lUp.intensity = nm * 3.4;
         }
       }
     }
@@ -685,59 +658,8 @@ export function EuropeanRoyalFountain({
       <instancedMesh
         ref={nightLampInstRef}
         args={[geos.lampLens, mats.lampMat, TOTAL_LAMP_COUNT]}
-        visible={false}
         raycast={NOOP_RAYCAST}
         renderOrder={1}
-      />
-      {/* Lower Ring: 3 Jewel-Tone Uplights illuminating Tier-1 Volutes, Acanthus & Lower Bowl */}
-      <pointLight
-        ref={nightLight0Ref}
-        position={[2.15, 1.38, 0]}
-        intensity={0}
-        distance={14}
-        decay={2}
-        visible={false}
-      />
-      <pointLight
-        ref={nightLight1Ref}
-        position={[-1.08, 1.38, 1.86]}
-        intensity={0}
-        distance={14}
-        decay={2}
-        visible={false}
-      />
-      <pointLight
-        ref={nightLight2Ref}
-        position={[-1.08, 1.38, -1.86]}
-        intensity={0}
-        distance={14}
-        decay={2}
-        visible={false}
-      />
-      {/* Upper Ring: 3 Phase-Offset Uplights grazing Tiers 2 & 3 Carved Reliefs & Finial */}
-      <pointLight
-        ref={nightLight3Ref}
-        position={[-1.65, 2.95, 0]}
-        intensity={0}
-        distance={12}
-        decay={2}
-        visible={false}
-      />
-      <pointLight
-        ref={nightLight4Ref}
-        position={[0.82, 2.95, 1.43]}
-        intensity={0}
-        distance={12}
-        decay={2}
-        visible={false}
-      />
-      <pointLight
-        ref={nightLight5Ref}
-        position={[0.82, 2.95, -1.43]}
-        intensity={0}
-        distance={12}
-        decay={2}
-        visible={false}
       />
 
       {/* =================================================================== */}

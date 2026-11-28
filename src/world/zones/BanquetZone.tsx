@@ -96,17 +96,6 @@ const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length;
 const NOOP_RAYCAST = () => null;
 const DISH_IMAGE_URLS = FEAST_DISH_CROP_SPECS.map((s) => s.imageUrl);
 
-// 2 Gentle Night-Only Warm Candlelight Fill Lights over the Left & Right Banquet Table Wings
-const BANQUET_CANDLE_LIGHTS: {
-  position: [number, number, number];
-  dayIntensity: number;
-  nightIntensity: number;
-  distance: number;
-}[] = [
-  { position: [-15.8, 2.35, 1.5], dayIntensity: 0, nightIntensity: 18, distance: 34 },
-  { position: [15.8, 2.35, 1.5], dayIntensity: 0, nightIntensity: 18, distance: 34 },
-];
-
 export function BanquetZone({ wireframe }: ZoneProps) {
   const {
     carraraMarbleMap,
@@ -208,22 +197,18 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       ry: idx * 0.85,
     }));
 
-    // 1 Elegant Glowing Crystal Hurricane Candle seated cleanly in the open center quadrant
-    // of every banquet table's Lazy Susan (clear of vase, wine bottles, cruets, table sign & 7 dishes)
+    // 1 Prominent Glowing Crystal Hurricane Candle seated on the aisle-facing center quadrant
+    // of every banquet table's Lazy Susan (clear of vase & dishes, unmistakably glowing at Night!)
     const tCandles: HurricaneCandlePlacement[] = BANQUET_TABLES.map((table) => {
       const [tx, tz] = table.position;
-      const tableYaw = table.side === "left" ? 0.55 : -0.55;
-      const sinY = Math.sin(tableYaw);
-      const cosY = Math.cos(tableYaw);
-      const lx = -0.165;
-      const lz = -0.155;
+      const aisleSign = table.side === "left" ? 1 : -1;
       return {
-        x: tx + lx * cosY + lz * sinY,
+        x: tx + aisleSign * 0.2,
         y: LAZY_SUSAN_TOP_Y,
-        z: tz - lx * sinY + lz * cosY,
-        glassR: 0.048,
-        glassH: 0.2,
-        waxH: 0.142,
+        z: tz + 0.19,
+        glassR: 0.072,
+        glassH: 0.34,
+        waxH: 0.245,
       };
     });
 
@@ -1237,11 +1222,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
 
       {/* 36 Center-Table Crystal Hurricane Candles glowing softly in Day & radiantly at Night */}
-      <HurricaneCandleBatch
-        items={tableCandles}
-        wireframe={wireframe}
-        accentLights={BANQUET_CANDLE_LIGHTS}
-      />
+      <HurricaneCandleBatch items={tableCandles} wireframe={wireframe} />
 
       <instancedMesh
         ref={proxyInstRef}

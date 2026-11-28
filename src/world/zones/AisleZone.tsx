@@ -65,27 +65,6 @@ const AISLE_BUTTERFLY_AMP_Z: [number, number] = [1.4, 2.6];
 const AISLE_BUTTERFLY_HEIGHT: [number, number] = [0.92, 2.18];
 const AISLE_BUTTERFLY_SCALE: [number, number] = [1.08, 1.45];
 
-const AISLE_CANDLE_LIGHTS: {
-  position: [number, number, number];
-  dayIntensity: number;
-  nightIntensity: number;
-  distance: number;
-}[] = [
-  { position: [0, 1.4, 17.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 18 },
-  { position: [0, 1.4, -3.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 16 },
-  { position: [0, 1.4, -22.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 16 },
-];
-
-// 6 dedicated crisp pearl-white / soft cool-ice uplights keeping white & periwinkle flowers luminous & pure
-const AISLE_FLORAL_UPLIGHTS: [number, number, number][] = [
-  [-3.32, 0.96, 18.0],
-  [3.32, 0.96, 18.0],
-  [-3.32, 0.96, -2.5],
-  [3.32, 0.96, -2.5],
-  [-3.32, 0.96, -22.5],
-  [3.32, 0.96, -22.5],
-];
-
 let cachedSpotlightBeamTexture: THREE.CanvasTexture | null = null;
 function getSpotlightBeamTexture(): THREE.CanvasTexture {
   if (cachedSpotlightBeamTexture) return cachedSpotlightBeamTexture;
@@ -690,20 +669,8 @@ export function AisleZone({ wireframe }: ZoneProps) {
         </>
       )}
 
-      {/* Gentle Low-Angle Accent Lights Highlighting Both White-Blue Floral Clouds Without Washing Out Colors */}
-      {AISLE_FLORAL_UPLIGHTS.map((pos, idx) => (
-        <pointLight
-          key={`floral-uplight-${idx}`}
-          position={pos}
-          color={nightMode ? "#cfe0ff" : "#f4f8ff"}
-          intensity={nightMode ? 9.5 : 2.4}
-          distance={14.5}
-          decay={1.9}
-        />
-      ))}
-
       {/* Photorealistic Crystal Hurricane Pillar Candles with Warm Golden Glow Reflecting on White Mirror Floor */}
-      <HurricaneCandleBatch items={candles} wireframe={wireframe} accentLights={AISLE_CANDLE_LIGHTS} />
+      <HurricaneCandleBatch items={candles} wireframe={wireframe} />
 
       {/* 4 Warm Calacatta Marble & Brushed Champagne-Gold Love Story Portrait Pedestals */}
       {aisleMilestones.map((milestone, idx) => {

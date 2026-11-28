@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { playClickChime } from "@/audio/weddingSound";
@@ -12,7 +13,6 @@ import { HeartWeddingGiftBox } from "@/world/entrance/HeartWeddingGiftBox";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import {
   NightUplightBatch,
-  type NightAccentLightSpec,
   type NightUplightSpec,
 } from "@/world/materials/NightUplightBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
@@ -72,16 +72,10 @@ const ENTRANCE_NIGHT_UPLIGHTS: NightUplightSpec[] = [
   },
 ];
 
-// 4 Strategic Night-Only PBR Accent Lights illuminating the Entrance Hero Props & Dragon-Phoenix Gate
-const ENTRANCE_NIGHT_ACCENT_LIGHTS: NightAccentLightSpec[] = [
-  { position: [-4.75, 1.55, 2.38], nightIntensity: 13.5, distance: 7.8, color: "#ffe7be" },
-  { position: [3.95, 1.65, 1.96], nightIntensity: 11.0, distance: 6.2, color: "#ffe7be" },
-  { position: [-2.85, 2.55, 0.96], nightIntensity: 17.0, distance: 9.8, color: "#ffdfa3" },
-  { position: [2.85, 2.55, 0.96], nightIntensity: 17.0, distance: 9.8, color: "#ffdfa3" },
-];
-
 export function EntranceZone({ wireframe }: ZoneProps) {
-  const nightMode = useWeddingStore((s) => s.nightMode);
+  const welcomeMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const coupleMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const nightMixRef = useRef(0);
   const welcomeBoardUrl = useWeddingStore((s) => s.siteData.info.welcomeBoardImageUrl);
   const couplePortraitUrl = useWeddingStore((s) => s.siteData.info.couplePortraitUrl);
   const [welcomeTex, coupleTex] = useTexture([
@@ -96,6 +90,19 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       t.needsUpdate = true;
     });
   }, [welcomeTex, coupleTex]);
+
+  // Smooth zero-re-render night highlight on the Welcome Info Board & Wedding Portrait
+  useFrame((_, delta) => {
+    const targetNight = useWeddingStore.getState().nightMode ? 1 : 0;
+    const prev = nightMixRef.current;
+    if (Math.abs(targetNight - prev) > 0.0005) {
+      let next = prev + (targetNight - prev) * Math.min(1, delta * 2.4);
+      if (Math.abs(targetNight - next) < 0.001) next = targetNight;
+      nightMixRef.current = next;
+      if (welcomeMatRef.current) welcomeMatRef.current.emissiveIntensity = next * 0.62;
+      if (coupleMatRef.current) coupleMatRef.current.emissiveIntensity = next * 0.66;
+    }
+  });
 
   const {
     carraraMarbleMap,
@@ -246,10 +253,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         <mesh position={[0, 1.42, 0.032]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[0.98, 1.38]} />
           <meshStandardMaterial
+            ref={welcomeMatRef}
             map={welcomeTex}
             emissiveMap={welcomeTex}
             emissive="#fff3d6"
-            emissiveIntensity={nightMode ? 0.34 : 0.0}
+            emissiveIntensity={0.0}
             roughness={0.32}
             metalness={0.02}
           />
@@ -318,10 +326,11 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         <mesh position={[0, 1.86, 0.036]} raycast={NOOP_RAYCAST}>
           <planeGeometry args={[2.16, 1.32]} />
           <meshStandardMaterial
+            ref={coupleMatRef}
             map={coupleTex}
             emissiveMap={coupleTex}
             emissive="#fff3d6"
-            emissiveIntensity={nightMode ? 0.36 : 0.0}
+            emissiveIntensity={0.0}
             roughness={0.28}
             metalness={0.02}
           />
@@ -377,11 +386,10 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       {/* Night-Only Architectural Uplights highlighting Portrait, Info Board, Heart QR Gift Box & Dragon-Phoenix */}
       <NightUplightBatch
         items={ENTRANCE_NIGHT_UPLIGHTS}
-        accentLights={ENTRANCE_NIGHT_ACCENT_LIGHTS}
         wireframe={wireframe}
-        beamColor="#ffe1a8"
-        beamOpacity={0.25}
-        haloOpacity={0.75}
+        beamColor="#ffdc96"
+        beamOpacity={0.58}
+        haloOpacity={0.96}
       />
 
       <HotspotMarker3D

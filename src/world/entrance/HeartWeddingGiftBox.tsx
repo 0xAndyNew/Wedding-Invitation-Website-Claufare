@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { useWeddingStore } from "@/state/useWeddingStore";
+
+const DAY_HEART_EMISSIVE = new THREE.Color("#bae6fd");
+const NIGHT_HEART_EMISSIVE = new THREE.Color("#ffe19e");
 
 interface HeartWeddingGiftBoxProps {
   position?: [number, number, number];
@@ -1053,10 +1057,22 @@ export function HeartWeddingGiftBox({
       groupRef.current.rotation.z = Math.sin(t * 1.1) * 0.018;
     }
     if (bodyMatRef.current) {
+      const isNight = useWeddingStore.getState().nightMode;
+      bodyMatRef.current.emissive.lerp(
+        isNight ? NIGHT_HEART_EMISSIVE : DAY_HEART_EMISSIVE,
+        1 - Math.exp(-4 * delta),
+      );
+      const targetIntensity = isNight
+        ? hoveredRef.current
+          ? 0.56
+          : 0.4
+        : hoveredRef.current
+          ? 0.24
+          : 0.04;
       bodyMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
         bodyMatRef.current.emissiveIntensity,
-        hoveredRef.current ? 0.24 : 0.04,
-        8,
+        targetIntensity,
+        6,
         delta,
       );
     }
