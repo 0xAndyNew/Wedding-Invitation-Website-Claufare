@@ -20,6 +20,10 @@ const BOUNDS_X = 32.0;
 const BOUNDS_Z_MIN = -38.5;
 const BOUNDS_Z_MAX = 88.0;
 const LEVEL_PHI = Math.PI / 2;
+const MIN_PITCH_OFFSET = -0.78; // ~45° looking up at chandeliers & sky windows
+const MAX_PITCH_OFFSET = 1.25; // ~72° looking down at banquet dishes & chairs
+const MIN_PHI = 0.25;
+const MAX_PHI = Math.PI - 0.18;
 
 /**
  * Critically-damped 2nd-order spring (Unity SmoothDamp / Game Programming Gems 4).
@@ -83,7 +87,6 @@ function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
   liveTourState.freeTargetPos[0] += dxWorld;
   liveTourState.freeTargetPos[2] += dzWorld;
   clampHorizontalBounds(liveTourState.freeTargetPos);
-  liveTourState.targetPitchOffset = 0;
 
   const approxProgress = THREE.MathUtils.clamp(
     (61.5 - liveTourState.freeTargetPos[2]) / 89.3,
@@ -119,7 +122,7 @@ export function CameraRig() {
     let totalDragDist = 0;
     let prevPinchDist: number | null = null;
 
-    // Seamless transition from Spline / Focus into Free-Roam with ZERO angle or position jump!
+    // Seamless transition from Spline / Focus into Free-Roam preserving both horizontal & downward look angle!
     const enterFreeRoamSeamlessly = () => {
       if (!liveTourState.freeRoamActive) {
         liveTourState.freeTargetPos = [
@@ -127,13 +130,17 @@ export function CameraRig() {
           camera.position.y,
           camera.position.z,
         ];
-        // Lock current horizontal look direction and keep pitch level straight ahead
+        const preservedPitch = THREE.MathUtils.clamp(
+          currentPhi.current - LEVEL_PHI,
+          MIN_PITCH_OFFSET,
+          MAX_PITCH_OFFSET,
+        );
         liveTourState.freeBaseTheta = currentTheta.current;
         liveTourState.freeBasePhi = LEVEL_PHI;
         liveTourState.yawOffset = 0;
         liveTourState.targetYawOffset = 0;
-        liveTourState.pitchOffset = 0;
-        liveTourState.targetPitchOffset = 0;
+        liveTourState.pitchOffset = preservedPitch;
+        liveTourState.targetPitchOffset = preservedPitch;
         liveTourState.freeRoamActive = true;
       }
       liveTourState.manualFocusActive = false;
@@ -189,11 +196,12 @@ export function CameraRig() {
           // Steer view direction directly with horizontal drag (drag right turns right)
           liveTourState.targetYawOffset -= dx * 0.0022;
         } else {
+          // Consistent 360° grab-the-scene rotation: drag up pulls tabletop into view (pitch down)
           liveTourState.targetYawOffset += dx * 0.0023;
           liveTourState.targetPitchOffset = THREE.MathUtils.clamp(
-            liveTourState.targetPitchOffset + dy * 0.0018,
-            -0.55,
-            0.6,
+            liveTourState.targetPitchOffset - dy * 0.0024,
+            MIN_PITCH_OFFSET,
+            MAX_PITCH_OFFSET,
           );
         }
       }
@@ -259,7 +267,6 @@ export function CameraRig() {
       prevPinchDist = dist;
 
       enterFreeRoamSeamlessly();
-      liveTourState.targetPitchOffset = 0;
       const fwd = currentLookDir.current;
       const hLen = Math.hypot(fwd.x, fwd.z) || 1;
       const step = THREE.MathUtils.clamp(deltaPinch * 0.06, -1.8, 1.8);
@@ -319,12 +326,17 @@ export function CameraRig() {
             camera.position.y,
             camera.position.z,
           ];
+          const preservedPitch = THREE.MathUtils.clamp(
+            currentPhi.current - LEVEL_PHI,
+            MIN_PITCH_OFFSET,
+            MAX_PITCH_OFFSET,
+          );
           liveTourState.freeBaseTheta = currentTheta.current;
           liveTourState.freeBasePhi = LEVEL_PHI;
           liveTourState.yawOffset = 0;
           liveTourState.targetYawOffset = 0;
-          liveTourState.pitchOffset = 0;
-          liveTourState.targetPitchOffset = 0;
+          liveTourState.pitchOffset = preservedPitch;
+          liveTourState.targetPitchOffset = preservedPitch;
           liveTourState.freeRoamActive = true;
         }
         liveTourState.manualFocusActive = false;
@@ -377,9 +389,9 @@ export function CameraRig() {
       spherical.setFromVector3(tmpDir);
       desiredTheta = spherical.theta + liveTourState.targetYawOffset;
       desiredPhi = THREE.MathUtils.clamp(
-        Math.max(LEVEL_PHI, spherical.phi) + liveTourState.targetPitchOffset,
-        0.32,
-        Math.PI - 0.32,
+        spherical.phi + liveTourState.targetPitchOffset,
+        MIN_PHI,
+        MAX_PHI,
       );
       posSmoothTime = 0.34;
     } else if (liveTourState.freeRoamActive) {
@@ -391,8 +403,8 @@ export function CameraRig() {
       desiredTheta = liveTourState.freeBaseTheta + liveTourState.targetYawOffset;
       desiredPhi = THREE.MathUtils.clamp(
         liveTourState.freeBasePhi + liveTourState.targetPitchOffset,
-        0.32,
-        Math.PI - 0.32,
+        MIN_PHI,
+        MAX_PHI,
       );
       posSmoothTime = 0.26;
     } else {
@@ -408,8 +420,8 @@ export function CameraRig() {
       desiredTheta = spherical.theta + liveTourState.targetYawOffset;
       desiredPhi = THREE.MathUtils.clamp(
         LEVEL_PHI + liveTourState.targetPitchOffset,
-        0.32,
-        Math.PI - 0.32,
+        MIN_PHI,
+        MAX_PHI,
       );
       posSmoothTime = store.tourMode === "playing" ? 0.16 : 0.3;
     }

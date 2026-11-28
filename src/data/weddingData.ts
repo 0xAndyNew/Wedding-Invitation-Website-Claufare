@@ -2,13 +2,18 @@ import type {
   BanquetTableMeta,
   BankQrAccount,
   FeastCourse,
+  GalleryPhotoItem,
   GuestWish,
   InteractiveHotspot,
   LoveStoryMilestone,
+  MusicTrackItem,
+  NewsPost,
   StationMeta,
+  WeddingInfoSettings,
+  WeddingSiteData,
 } from "@/types/wedding";
 
-export const WEDDING_INFO = {
+export const WEDDING_INFO: WeddingInfoSettings = {
   monogram: "H & M",
   groomName: "Xuân Hiếu",
   groomFullName: "Nguyễn Xuân Hiếu",
@@ -19,10 +24,19 @@ export const WEDDING_INFO = {
   weddingDateDisplay: "Chủ Nhật • 11:00 • 20.12.2026",
   lunarDateDisplay: "Nhằm ngày 12 tháng 11 năm Bính Ngọ",
   weddingIsoDate: "2026-12-20T11:00:00+07:00",
+  stageDateBanner: "LỄ THÀNH HÔN  •  20 . 12 . 2026",
   venueName: "Trung Tâm Hội Nghị & Tiệc Cưới Crystal Sky",
   hallName: "Đại Sảnh Grand Sapphire — Quy Mô 36 Bàn Tiệc",
   venueAddress: "88 Đại Lộ Ánh Sáng, Quận Nam Từ Liêm, Hà Nội",
   googleMapsUrl: "https://maps.google.com/?q=21.0168,105.7845",
+  welcomeBoardImageUrl: "/assets/01b-welcome-sign-board.png",
+  couplePortraitUrl: "/assets/07-couple-portrait-sample.jpg",
+  stageLeftWingUrl: "/assets/05-mirror-aisle-and-stage.jpg",
+  stageRightWingUrl: "/assets/01-arch-gate-pastel-blue.jpg",
+  feastOverviewImageUrl: "/assets/04-feast-menu/00-feast-table-overview.jpg",
+  feastMenucardImageUrl: "/assets/04-feast-menu/00-wedding-menu-card.png",
+  musicAutoplay: true,
+  musicVolume: 0.65,
   schedule: [
     { time: "10:15", title: "Đón khách & Chụp hình lưu niệm tại Cổng Cưới Rồng Phượng — Lễ Tân Hôn" },
     { time: "11:00", title: "Nghi thức Lễ Thành Hôn, Rót Rượu & Cắt Bánh Cưới trên Đại Lễ Đường" },
@@ -368,9 +382,9 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     kind: "photo_gallery",
     label: "Album Ảnh Cưới Cặp Đôi",
     sublabel: "Click ngắm trọn bộ ảnh cưới & không gian lễ tiệc",
-    position: [-5.2, 2.2, 37.5],
-    cameraStandPos: [-2.4, 2.1, 42.2],
-    lookAtTarget: [-5.0, 1.65, 37.2],
+    position: [-5.75, 2.4, 37.82],
+    cameraStandPos: [-2.6, 2.05, 42.6],
+    lookAtTarget: [-5.65, 1.86, 37.82],
   },
   {
     id: "hs-gift-qr-box",
@@ -378,9 +392,9 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     kind: "gift_qr",
     label: "Hòm Phong Bì Mã QR",
     sublabel: "Click mở Mã QR Nhà Trai / Nhà Gái & Copy STK",
-    position: [3.8, 2.0, 37.5],
+    position: [3.95, 2.68, 37.45],
     cameraStandPos: [1.8, 2.05, 42.0],
-    lookAtTarget: [3.8, 1.35, 37.2],
+    lookAtTarget: [3.95, 1.6, 37.45],
   },
   {
     id: "hs-feast-overview",
@@ -389,8 +403,8 @@ export const HOTSPOTS: InteractiveHotspot[] = [
     label: "Hệ Thống 36 Bàn Mâm Cỗ",
     sublabel: "Lăn chuột tiến lại gần hoặc Click bất kỳ bàn nào để xem",
     position: [-7.2, 1.8, 26.0],
-    cameraStandPos: [-3.2, 2.4, 29.5],
-    lookAtTarget: [-7.2, 0.96, 26.0],
+    cameraStandPos: [-3.75, 1.88, 29.35],
+    lookAtTarget: [-7.2, 0.84, 26.0],
   },
   {
     id: "hs-love-story-aisle",
@@ -457,3 +471,94 @@ export const INITIAL_WISHES: GuestWish[] = [
     createdAt: "10 phút trước",
   },
 ];
+
+export const DEFAULT_NEWS_POSTS: NewsPost[] = [
+  {
+    id: 1,
+    title: "Dresscode & Tone Màu Chủ Đạo Của Buổi Lễ",
+    category: "Dresscode",
+    summary:
+      "Khuyến khích Quý khách diện trang phục tông Trắng Ngọc Trai, Xanh Dương Phấn hoặc Pastel thanh lịch.",
+    content:
+      "Để những khung hình kỷ niệm cùng Cô Dâu & Chú Rể tại Đại Sảnh Crystal Sky thêm đồng điệu và lung linh, gia đình khuyến khích Quý khách lựa chọn trang phục tông Trắng, Kem, Xanh Dương Phấn hoặc các gam màu Pastel nhẹ nhàng.",
+    imageUrl: "/assets/01-arch-gate-pastel-blue.jpg",
+    isPinned: true,
+    isPublished: true,
+    publishedAt: "20.12.2026",
+    sortOrder: 1,
+  },
+  {
+    id: 2,
+    title: "Hướng Dẫn Đỗ Xe & Đón Khách Tại Đại Sảnh Grand Sapphire",
+    category: "Thông báo đón khách",
+    summary:
+      "Hầm gửi xe miễn phí tại Cổng số 2 — Lễ tân đón khách và hướng dẫn bàn tiệc từ 10:15.",
+    content:
+      "Quý khách di chuyển bằng ô tô hoặc xe máy vui lòng vào Cổng số 2 của Trung Tâm Hội Nghị Crystal Sky. Đội ngũ lễ tân sẽ đón tiếp và dẫn Quý khách lên Đại Sảnh Grand Sapphire.",
+    imageUrl: "/assets/03-banquet-sky-clouds.jpg",
+    isPinned: false,
+    isPublished: true,
+    publishedAt: "20.12.2026",
+    sortOrder: 2,
+  },
+];
+
+export const DEFAULT_MUSIC_TRACKS: MusicTrackItem[] = [
+  {
+    id: 1,
+    name: "Dạ Khúc Pha Lê (Romantic Arpeggio)",
+    kind: "synth",
+    audioUrl: "",
+    synthPreset: "crystal",
+    isActive: true,
+    isDefault: true,
+    sortOrder: 1,
+  },
+  {
+    id: 2,
+    name: "Khúc Hôn Lễ (Canon in D)",
+    kind: "synth",
+    audioUrl: "",
+    synthPreset: "canon",
+    isActive: true,
+    isDefault: false,
+    sortOrder: 2,
+  },
+  {
+    id: 3,
+    name: "Trăm Năm Viên Mãn (Pastel Waltz)",
+    kind: "synth",
+    audioUrl: "",
+    synthPreset: "waltz",
+    isActive: true,
+    isDefault: false,
+    sortOrder: 3,
+  },
+];
+
+export const DEFAULT_WEDDING_SITE_DATA: WeddingSiteData = {
+  info: WEDDING_INFO,
+  bankQrAccounts: BANK_QR_ACCOUNTS,
+  galleryPhotos: GALLERY_PHOTOS.map((p, idx) => ({
+    id: idx + 1,
+    url: p.url,
+    caption: p.caption,
+    sortOrder: idx + 1,
+    isVisible: true,
+  })),
+  newsPosts: DEFAULT_NEWS_POSTS,
+  loveStoryMilestones: LOVE_STORY_MILESTONES,
+  feastCourses: FEAST_COURSES,
+  banquetTables: BANQUET_TABLES,
+  musicTracks: DEFAULT_MUSIC_TRACKS,
+  wishes: INITIAL_WISHES,
+};
+
+export function safeTextureUrl(url: string | undefined, fallback: string): string {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith("/") || trimmed.startsWith("data:") || trimmed.includes("vietqr.io")) {
+    return trimmed;
+  }
+  return fallback;
+}

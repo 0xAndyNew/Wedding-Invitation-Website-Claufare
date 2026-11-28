@@ -10,8 +10,9 @@ import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { applyOrganicTranslucency } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import { MODEL_ASSETS } from "@/world/modelAssets";
 
-const DRAGON_PHOENIX_GLB = "/models/dragon-phoenix-gate.glb?v=6";
+const DRAGON_PHOENIX_GLB = MODEL_ASSETS.DRAGON_PHOENIX_GATE;
 const NOOP_RAYCAST = () => null;
 const tmpScale = new THREE.Vector3(1, 1, 1);
 
@@ -190,15 +191,15 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     const leaves = extractGateMesh(gltf.scene, "RoyalLeaves");
 
     const dragonMat = dragon.material.clone();
-    // Low alphaTest (0.04) + MSAA alphaToCoverage preserves the 2.4px smooth alpha ramp -> zero white staircase!
-    dragonMat.alphaTest = 0.04;
+    // Centered true-contour alphaTest (0.46) + MSAA alphaToCoverage prevents mipmap edge halo dilation while keeping edges anti-aliased
+    dragonMat.alphaTest = 0.46;
     dragonMat.alphaToCoverage = true;
-    dragonMat.envMapIntensity = 1.05;
+    dragonMat.envMapIntensity = 0.88;
 
     const phoenixMat = phoenix.material.clone();
-    phoenixMat.alphaTest = 0.04;
+    phoenixMat.alphaTest = 0.46;
     phoenixMat.alphaToCoverage = true;
-    phoenixMat.envMapIntensity = 1.05;
+    phoenixMat.envMapIntensity = 0.88;
 
     const stemsMat = stems.material.clone();
     stemsMat.envMapIntensity = 0.62;
@@ -331,6 +332,7 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
   });
 
   const welcomeHs = HOTSPOTS.find((h) => h.id === "hs-welcome-arch")!;
+  const monogram = useWeddingStore((s) => s.siteData.info.monogram);
 
   const handleOpenWelcome = (e: { delta: number; stopPropagation: () => void }) => {
     if (e.delta > 6 || liveTourState.isDraggingLook) return;
@@ -404,7 +406,7 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
           anchorY="middle"
           position={[0, 0, 0.045]}
         >
-          H & M
+          {monogram}
         </Text>
         <Text
           fontSize={0.23}
@@ -414,7 +416,7 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
           position={[0, 0, -0.045]}
           rotation-y={Math.PI}
         >
-          H & M
+          {monogram}
         </Text>
       </group>
 

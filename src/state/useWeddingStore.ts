@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { INITIAL_WISHES, STATIONS } from "@/data/weddingData";
-import type { GuestWish, HotspotKind, StationId } from "@/types/wedding";
+import { DEFAULT_WEDDING_SITE_DATA, INITIAL_WISHES, STATIONS } from "@/data/weddingData";
+import type { GuestWish, HotspotKind, StationId, WeddingSiteData } from "@/types/wedding";
 
 export interface ActiveModalState {
   kind: HotspotKind;
@@ -67,8 +67,10 @@ interface WeddingStore {
   hoveredLabel: string | null;
   sparkleBurstCount: number;
   qualityTier: "high" | "balanced";
+  siteData: WeddingSiteData;
   wishes: GuestWish[];
 
+  hydrateSiteData: (data: WeddingSiteData) => void;
   enterWedding: () => void;
   togglePlayPause: () => void;
   setTourPlaying: (playing: boolean) => void;
@@ -84,6 +86,7 @@ interface WeddingStore {
   toggleWireframeMode: () => void;
   toggleNightMode: () => void;
   toggleSound: () => void;
+  setSoundEnabled: (enabled: boolean) => void;
   triggerSparkleBurst: () => void;
   setQualityTier: (tier: "high" | "balanced") => void;
   addGuestWish: (wish: GuestWish) => void;
@@ -95,12 +98,20 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   activeStation: "garden",
   wireframeMode: false,
   nightMode: false,
-  soundEnabled: true,
+  soundEnabled: false,
   activeModal: null,
   hoveredLabel: null,
   sparkleBurstCount: 0,
   qualityTier: "high",
+  siteData: DEFAULT_WEDDING_SITE_DATA,
   wishes: INITIAL_WISHES,
+
+  hydrateSiteData: (data) => {
+    set({
+      siteData: data,
+      wishes: data.wishes,
+    });
+  },
 
   enterWedding: () => {
     liveTourState.manualFocusActive = false;
@@ -214,14 +225,19 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   closeModal: (resumeTour = false) => {
     if (liveTourState.manualFocusActive) {
       const dx = liveTourState.focusLookAt[0] - liveTourState.focusCamPos[0];
+      const dy = liveTourState.focusLookAt[1] - liveTourState.focusCamPos[1];
       const dz = liveTourState.focusLookAt[2] - liveTourState.focusCamPos[2];
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const focusPhi = Math.acos(Math.max(-1, Math.min(1, dy / dist)));
+      const preservedPitch = Math.max(-0.78, Math.min(1.25, focusPhi - Math.PI / 2));
+
       liveTourState.freeTargetPos = [...liveTourState.focusCamPos];
       liveTourState.freeBaseTheta = Math.atan2(dx, dz);
       liveTourState.freeBasePhi = Math.PI / 2;
       liveTourState.yawOffset = 0;
       liveTourState.targetYawOffset = 0;
-      liveTourState.pitchOffset = 0;
-      liveTourState.targetPitchOffset = 0;
+      liveTourState.pitchOffset = preservedPitch;
+      liveTourState.targetPitchOffset = preservedPitch;
       liveTourState.freeRoamActive = !resumeTour;
       liveTourState.manualFocusActive = false;
     }
@@ -242,6 +258,8 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   toggleNightMode: () => set((s) => ({ nightMode: !s.nightMode })),
 
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
+
+  setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
 
   triggerSparkleBurst: () => set((s) => ({ sparkleBurstCount: s.sparkleBurstCount + 1 })),
 

@@ -184,18 +184,18 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     });
     // Welcome easel, Portrait pedestal, Reception QR table
     radials.push({ x: -3.75, y: 0.011, z: 37.25, sx: 1.6, sz: 1.4, opacityScale: 0.78 });
-    radials.push({ x: -5.6, y: 0.011, z: 37.75, sx: 1.65, sz: 1.5, opacityScale: 0.82 });
+    radials.push({ x: -5.75, y: 0.011, z: 37.82, sx: 1.85, sz: 1.55, opacityScale: 0.82 });
     radials.push({ x: 3.95, y: 0.011, z: 37.45, sx: 2.75, sz: 1.75, opacityScale: 0.92 });
 
-    // 4. Grand Banquet Hall: 36 Feast Tables + 216 Chairs + 12 Crystal Pillars + Wall Baseboards
+    // 4. Grand Banquet Hall: 36 Feast Tables + 288 White Chiavari Chairs + 12 Crystal Pillars + Wall Baseboards
     BANQUET_TABLES.forEach((table) => {
       const [tx, tz] = table.position;
-      radials.push({ x: tx, y: 0.008, z: tz, sx: 3.85, sz: 3.85, opacityScale: 0.92 });
-      for (let c = 0; c < 6; c++) {
-        const ang = (c * Math.PI) / 3 + 0.52;
-        const chX = tx + Math.cos(ang) * 1.88;
-        const chZ = tz + Math.sin(ang) * 1.88;
-        radials.push({ x: chX, y: 0.008, z: chZ, sx: 0.82, sz: 0.82, opacityScale: 0.78 });
+      radials.push({ x: tx, y: 0.008, z: tz, sx: 3.4, sz: 3.4, opacityScale: 0.94 });
+      for (let c = 0; c < 8; c++) {
+        const ang = (c * Math.PI) / 4 + 0.18;
+        const chX = tx + Math.cos(ang) * 1.66;
+        const chZ = tz + Math.sin(ang) * 1.66;
+        radials.push({ x: chX, y: 0.008, z: chZ, sx: 0.74, sz: 0.74, opacityScale: 0.56 });
       }
     });
 
@@ -209,9 +209,9 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     });
     strips.push({ x: 0, y: 0.007, z: -46.55, sx: 55.0, sz: 1.4, opacityScale: 0.75 });
 
-    // 5. Mirror Ceremony Aisle Hedges, Candles & Love Story Pedestals
-    [-3.58, 3.58].forEach((hx) => {
-      strips.push({ x: hx, y: 0.011, z: -13.0, sx: 41.5, sz: 1.38, rotY: Math.PI / 2, opacityScale: 0.74 });
+    // 5. White Mirror Ceremony Aisle Floral Clouds, Candles & Love Story Pedestals (softened for bright white floor)
+    [-3.68, 3.68].forEach((hx) => {
+      strips.push({ x: hx, y: 0.011, z: -13.0, sx: 41.5, sz: 1.48, rotY: Math.PI / 2, opacityScale: 0.42 });
     });
     LOVE_STORY_MILESTONES.forEach((m) => {
       radials.push({ x: m.position[0], y: 0.011, z: m.position[2], sx: 1.55, sz: 1.55, opacityScale: 0.85 });
@@ -232,12 +232,14 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     [-6.8, 6.8].forEach((tx) => {
       radials.push({ x: tx, y: deckY, z: STAGE_Z + 1.15, sx: 3.35, sz: 3.35, opacityScale: 0.92 });
     });
-    // Grand Piano (-12.0), Concert Harp (+12.0), Outer Urn Pedestals (±22.6), Center Altar (0)
-    radials.push({ x: -12.0, y: deckY, z: STAGE_Z + 0.85, sx: 3.4, sz: 3.2, opacityScale: 0.82 });
+    // Grand Piano 2-tier circular podium (-12.0), Concert Harp (+12.0), Outer Urn Pedestals (±22.6), Center Altar (0)
+    radials.push({ x: -12.0, y: deckY, z: STAGE_Z + 0.85, sx: 4.5, sz: 4.5, opacityScale: 0.86 });
     radials.push({ x: 12.0, y: deckY, z: STAGE_Z + 0.85, sx: 2.2, sz: 2.2, opacityScale: 0.85 });
     [-22.6, 22.6].forEach((ux) => {
-      radials.push({ x: ux, y: deckY, z: STAGE_Z + 0.6, sx: 2.4, sz: 2.4, opacityScale: 0.88 });
+      radials.push({ x: ux, y: deckY, z: STAGE_Z + 0.6, sx: 2.55, sz: 2.55, opacityScale: 0.9 });
     });
+    // Right Wing 3D Wishing Tree classical marble planter base AO
+    radials.push({ x: 14.8, y: deckY, z: STAGE_Z + 1.25, sx: 1.72, sz: 1.72, opacityScale: 0.88 });
     strips.push({ x: 0, y: deckY, z: STAGE_Z - 1.15, sx: 6.4, sz: 1.85, opacityScale: 0.85 });
     strips.push({ x: 0, y: deckY, z: STAGE_Z - 2.05, sx: 46.0, sz: 1.15, opacityScale: 0.78 });
     [-20.5, -14.6, -9.5, -4.1, 4.1, 9.5, 14.6, 20.5].forEach((cx) => {

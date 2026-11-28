@@ -12,20 +12,16 @@ import {
   Gift,
   Heart,
   MapPin,
+  Newspaper,
+  Pin,
   Sparkles,
   Utensils,
   X,
 } from "lucide-react";
 import { playCelebrationChime, playClickChime } from "@/audio/weddingSound";
-import {
-  BANK_QR_ACCOUNTS,
-  FEAST_COURSES,
-  GALLERY_PHOTOS,
-  LOVE_STORY_MILESTONES,
-  WEDDING_INFO,
-} from "@/data/weddingData";
 import { submitWishToGoogleSheets } from "@/integrations/googleSheetsRsvp";
 import { useWeddingStore } from "@/state/useWeddingStore";
+import type { GuestWish } from "@/types/wedding";
 
 export function HotspotModalManager() {
   const activeModal = useWeddingStore((s) => s.activeModal);
@@ -33,9 +29,11 @@ export function HotspotModalManager() {
   const openHotspotModal = useWeddingStore((s) => s.openHotspotModal);
   const soundEnabled = useWeddingStore((s) => s.soundEnabled);
   const triggerSparkleBurst = useWeddingStore((s) => s.triggerSparkleBurst);
+  const siteData = useWeddingStore((s) => s.siteData);
   const wishes = useWeddingStore((s) => s.wishes);
   const addGuestWish = useWeddingStore((s) => s.addGuestWish);
 
+  const [welcomeTab, setWelcomeTab] = useState<"schedule" | "news">("schedule");
   const [qrTab, setQrTab] = useState<"groom" | "bride">("groom");
   const [copiedAcc, setCopiedAcc] = useState<string | null>(null);
   const [galleryIdx, setGalleryIdx] = useState(0);
@@ -52,15 +50,25 @@ export function HotspotModalManager() {
 
   if (!activeModal) return null;
 
+  const {
+    info,
+    bankQrAccounts,
+    feastCourses,
+    galleryPhotos,
+    loveStoryMilestones,
+    newsPosts,
+  } = siteData;
+
   const selectedCourse =
-    FEAST_COURSES.find((c) => c.id === (activeModal.dishId ?? 1)) ?? FEAST_COURSES[0];
+    feastCourses.find((c) => c.id === (activeModal.dishId ?? 1)) ?? feastCourses[0];
 
   const selectedMilestone =
-    LOVE_STORY_MILESTONES.find((m) => m.id === (activeModal.milestoneId ?? "story-1")) ??
-    LOVE_STORY_MILESTONES[0];
+    loveStoryMilestones.find((m) => m.id === (activeModal.milestoneId ?? "story-1")) ??
+    loveStoryMilestones[0];
 
   const activeQrSide = activeModal.qrSide ?? qrTab;
-  const currentQr = BANK_QR_ACCOUNTS.find((a) => a.side === activeQrSide) ?? BANK_QR_ACCOUNTS[0];
+  const currentQr = bankQrAccounts.find((a) => a.side === activeQrSide) ?? bankQrAccounts[0];
+  const safeGalleryIdx = galleryPhotos.length > 0 ? galleryIdx % galleryPhotos.length : 0;
 
   const handleCopyAccount = async (acc: string) => {
     try {
@@ -77,17 +85,37 @@ export function HotspotModalManager() {
     e.preventDefault();
     if (!guestName.trim() || !wishText.trim()) return;
     setSubmitting(true);
-    const newWish = {
-      id: `wish-${Date.now()}`,
+
+    const payload = {
       guestName: guestName.trim(),
-      relation,
+      relation: relation.trim() || "Khách mời",
       attending,
       guestCount,
       message: wishText.trim(),
+    };
+
+    let savedWish: GuestWish = {
+      id: `wish-${Date.now()}`,
+      ...payload,
       createdAt: "Vừa xong",
     };
-    await submitWishToGoogleSheets(newWish);
-    addGuestWish(newWish);
+
+    try {
+      const res = await fetch("/api/wishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { ok?: boolean; wish?: GuestWish };
+      if (res.ok && json.ok && json.wish) {
+        savedWish = json.wish;
+      }
+    } catch {
+      // Fallback to local optimistic wish if offline
+    }
+
+    submitWishToGoogleSheets(savedWish, info.googleSheetsWebhookUrl).catch(() => {});
+    addGuestWish(savedWish);
     playCelebrationChime(soundEnabled);
     setSubmitting(false);
     setSubmitSuccess(true);
@@ -98,7 +126,7 @@ export function HotspotModalManager() {
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-30 flex select-text items-center justify-center bg-slate-900/35 p-3 backdrop-blur-sm sm:p-6"
       onClick={() => closeModal(false)}
     >
       <div
@@ -116,13 +144,13 @@ export function HotspotModalManager() {
         </button>
 
         {/* =============================================================== */}
-        {/* 1. WELCOME INFO & GOOGLE MAPS MODAL */}
+        {/* 1. WELCOME INFO, SCHEDULE & EVENT NEWS MODAL                    */}
         {/* =============================================================== */}
         {activeModal.kind === "welcome_info" && (
           <div className="grid gap-6 md:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-sky-100 bg-sky-50/50">
               <img
-                src="/assets/01b-welcome-sign-board.png"
+                src={info.welcomeBoardImageUrl}
                 alt="Bảng đón khách lễ thành hôn"
                 className="h-full w-full object-cover"
               />
@@ -135,51 +163,107 @@ export function HotspotModalManager() {
                   Trạm 1 • Cổng Vòm Hoa Đón Khách
                 </span>
                 <h2 className="mt-3 font-serif text-2xl font-bold text-[#1e3a5f] sm:text-3xl">
-                  Lễ Thành Hôn {WEDDING_INFO.groomName} &amp; {WEDDING_INFO.brideName}
+                  Lễ Thành Hôn {info.groomName} &amp; {info.brideName}
                 </h2>
                 <p className="mt-1 text-sm font-semibold text-sky-700">
-                  {WEDDING_INFO.weddingDateDisplay}
+                  {info.weddingDateDisplay}
                 </p>
-                <p className="text-xs italic text-slate-500">{WEDDING_INFO.lunarDateDisplay}</p>
+                <p className="text-xs italic text-slate-500">{info.lunarDateDisplay}</p>
 
-                <div className="mt-4 rounded-2xl border border-sky-100 bg-sky-50/70 p-4">
-                  <div className="flex items-start gap-2.5">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
-                    <div>
-                      <div className="text-sm font-bold text-[#1e3a5f]">
-                        {WEDDING_INFO.venueName}
-                      </div>
-                      <div className="text-xs font-medium text-sky-800">{WEDDING_INFO.hallName}</div>
-                      <div className="mt-0.5 text-xs text-slate-600">
-                        {WEDDING_INFO.venueAddress}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2.5">
-                  <div className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                    Lịch trình buổi lễ
-                  </div>
-                  {WEDDING_INFO.schedule.map((item) => (
-                    <div
-                      key={item.time}
-                      className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-2 shadow-2xs"
+                {newsPosts.length > 0 && (
+                  <div className="mt-3 inline-flex rounded-full border border-sky-200 bg-sky-50 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setWelcomeTab("schedule")}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        welcomeTab === "schedule"
+                          ? "bg-[#1e3a5f] text-white"
+                          : "text-[#1e3a5f] hover:bg-sky-100"
+                      }`}
                     >
-                      <span className="rounded-lg bg-sky-100 px-2.5 py-1 text-xs font-bold text-[#1e3a5f]">
-                        {item.time}
-                      </span>
-                      <span className="text-xs font-medium text-slate-700 sm:text-sm">
-                        {item.title}
-                      </span>
+                      Lịch trình &amp; Địa điểm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWelcomeTab("news")}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        welcomeTab === "news"
+                          ? "bg-[#1e3a5f] text-white"
+                          : "text-[#1e3a5f] hover:bg-sky-100"
+                      }`}
+                    >
+                      <Newspaper className="h-3 w-3" />
+                      Tin tức &amp; Lưu ý ({newsPosts.length})
+                    </button>
+                  </div>
+                )}
+
+                {welcomeTab === "schedule" || newsPosts.length === 0 ? (
+                  <>
+                    <div className="mt-4 rounded-2xl border border-sky-100 bg-sky-50/70 p-4">
+                      <div className="flex items-start gap-2.5">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                        <div>
+                          <div className="text-sm font-bold text-[#1e3a5f]">{info.venueName}</div>
+                          <div className="text-xs font-medium text-sky-800">{info.hallName}</div>
+                          <div className="mt-0.5 text-xs text-slate-600">{info.venueAddress}</div>
+                        </div>
+                      </div>
                     </div>
-                  ))}
-                </div>
+
+                    <div className="mt-4 space-y-2.5">
+                      <div className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                        Lịch trình buổi lễ
+                      </div>
+                      {info.schedule.map((item, idx) => (
+                        <div
+                          key={`${item.time}-${idx}`}
+                          className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-2 shadow-2xs"
+                        >
+                          <span className="rounded-lg bg-sky-100 px-2.5 py-1 text-xs font-bold text-[#1e3a5f]">
+                            {item.time}
+                          </span>
+                          <span className="text-xs font-medium text-slate-700 sm:text-sm">
+                            {item.title}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
+                    {newsPosts.map((post) => (
+                      <div
+                        key={post.id}
+                        className="rounded-2xl border border-sky-100 bg-sky-50/60 p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
+                            {post.isPinned && <Pin className="h-3 w-3 text-amber-600" />}
+                            {post.category}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{post.publishedAt}</span>
+                        </div>
+                        <h3 className="mt-1.5 text-sm font-bold text-[#1e3a5f]">{post.title}</h3>
+                        {post.imageUrl && (
+                          <img
+                            src={post.imageUrl}
+                            alt={post.title}
+                            className="mt-2 max-h-32 w-full rounded-xl object-cover"
+                          />
+                        )}
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                          {post.content || post.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <a
-                  href={WEDDING_INFO.googleMapsUrl}
+                  href={info.googleMapsUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1e3a5f] px-5 py-3 text-xs font-semibold text-white transition hover:bg-sky-800 sm:text-sm"
@@ -200,9 +284,9 @@ export function HotspotModalManager() {
         )}
 
         {/* =============================================================== */}
-        {/* 2. 3D GIFT BOX QR MODAL (HÒM PHONG BÌ MỪNG CƯỚI) */}
+        {/* 2. 3D GIFT BOX QR MODAL (HÒM PHONG BÌ MỪNG CƯỚI)                */}
         {/* =============================================================== */}
-        {activeModal.kind === "gift_qr" && (
+        {activeModal.kind === "gift_qr" && currentQr && (
           <div>
             <div className="text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3.5 py-1 text-xs font-semibold text-sky-800">
@@ -217,9 +301,8 @@ export function HotspotModalManager() {
               </p>
             </div>
 
-            {/* Switch Groom / Bride QR */}
             <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-2 rounded-full border border-sky-200 bg-sky-50/80 p-1.5">
-              {BANK_QR_ACCOUNTS.map((acc) => {
+              {bankQrAccounts.map((acc) => {
                 const active = activeQrSide === acc.side;
                 return (
                   <button
@@ -313,186 +396,194 @@ export function HotspotModalManager() {
         )}
 
         {/* =============================================================== */}
-        {/* 3. FEAST MENU & INDIVIDUAL DISH DETAIL MODAL (MÂM CỖ 8 MÓN) */}
+        {/* 3. FEAST MENU & INDIVIDUAL DISH DETAIL MODAL                    */}
         {/* =============================================================== */}
-        {(activeModal.kind === "feast_menu" || activeModal.kind === "feast_dish") && (
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-                  <Utensils className="h-3.5 w-3.5" />
-                  {activeModal.tableName
-                    ? `Đang xem: ${activeModal.tableName}`
-                    : "Trạm 2 • Hệ Thống Bàn Tiệc Hai Bên Sảnh"}
-                </span>
-                <h2 className="mt-1.5 font-serif text-2xl font-bold text-[#1e3a5f]">
-                  Thực Đơn Mâm Cỗ Cưới (6 Món Chính + Tráng Miệng + Đồ Uống)
-                </h2>
+        {(activeModal.kind === "feast_menu" || activeModal.kind === "feast_dish") &&
+          selectedCourse && (
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                    <Utensils className="h-3.5 w-3.5" />
+                    {activeModal.tableName
+                      ? `Đang xem: ${activeModal.tableName}`
+                      : "Trạm 2 • Hệ Thống Bàn Tiệc Hai Bên Sảnh"}
+                  </span>
+                  <h2 className="mt-1.5 font-serif text-2xl font-bold text-[#1e3a5f]">
+                    Thực Đơn Mâm Cỗ Cưới (6 Món Chính + Tráng Miệng + Đồ Uống)
+                  </h2>
+                </div>
+
+                <div className="flex gap-1.5 rounded-full border border-sky-200 bg-sky-50 p-1">
+                  {[
+                    { id: "dishes", label: "Chi Tiết Từng Món" },
+                    { id: "overview", label: "Toàn Cảnh Mâm Cỗ" },
+                    { id: "menucard", label: "Thiệp Thực Đơn" },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFeastViewTab(tab.id as typeof feastViewTab)}
+                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                        feastViewTab === tab.id
+                          ? "bg-[#1e3a5f] text-white"
+                          : "text-[#1e3a5f] hover:bg-sky-100"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex gap-1.5 rounded-full border border-sky-200 bg-sky-50 p-1">
-                {[
-                  { id: "dishes", label: "Chi Tiết Từng Món" },
-                  { id: "overview", label: "Toàn Cảnh Mâm Cỗ" },
-                  { id: "menucard", label: "Thiệp Thực Đơn" },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFeastViewTab(tab.id as typeof feastViewTab)}
-                    className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      feastViewTab === tab.id
-                        ? "bg-[#1e3a5f] text-white"
-                        : "text-[#1e3a5f] hover:bg-sky-100"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              {feastViewTab === "overview" && (
+                <div className="mt-4 overflow-hidden rounded-2xl border border-sky-200">
+                  <img
+                    src={info.feastOverviewImageUrl}
+                    alt="Toàn cảnh mâm cỗ cưới VIP"
+                    className="max-h-[56vh] w-full object-cover"
+                  />
+                </div>
+              )}
+
+              {feastViewTab === "menucard" && (
+                <div className="mt-4 flex justify-center">
+                  <img
+                    src={info.feastMenucardImageUrl}
+                    alt="Thiệp thực đơn tiệc cưới"
+                    className="max-h-[60vh] rounded-2xl border border-sky-200 object-contain shadow-sm"
+                  />
+                </div>
+              )}
+
+              {feastViewTab === "dishes" && (
+                <div className="mt-4">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    {feastCourses.map((dish) => {
+                      const active = selectedCourse.id === dish.id;
+                      return (
+                        <button
+                          key={dish.id}
+                          type="button"
+                          onClick={() => {
+                            playClickChime(soundEnabled);
+                            openHotspotModal({ kind: "feast_dish", dishId: dish.id });
+                          }}
+                          className={`cursor-pointer rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                            active
+                              ? "border-[#1e3a5f] bg-[#1e3a5f] text-white shadow-xs"
+                              : "border-sky-100 bg-sky-50/70 text-[#1e3a5f] hover:bg-sky-100"
+                          }`}
+                        >
+                          <div className="text-[10px] opacity-80">{dish.code}</div>
+                          <div className="truncate font-bold">{dish.name}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-4 grid items-center gap-5 rounded-2xl border border-sky-100 bg-sky-50/50 p-4 md:grid-cols-2">
+                    <div className="overflow-hidden rounded-xl border border-sky-200 bg-white">
+                      <img
+                        src={selectedCourse.imageUrl}
+                        alt={selectedCourse.name}
+                        className="aspect-16/10 w-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <span className="rounded-full bg-sky-200/70 px-3 py-1 text-[11px] font-bold text-[#1e3a5f]">
+                        {selectedCourse.code} • {selectedCourse.category}
+                      </span>
+                      <h3 className="mt-2 font-serif text-xl font-bold text-[#1e3a5f] sm:text-2xl">
+                        {selectedCourse.name}
+                      </h3>
+                      <p className="mt-1 text-xs font-semibold text-sky-700">
+                        {selectedCourse.subtitle}
+                      </p>
+                      <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                        {selectedCourse.description}
+                      </p>
+                      <ul className="mt-3 space-y-1">
+                        {selectedCourse.highlights.map((hl, idx) => (
+                          <li
+                            key={`${hl}-${idx}`}
+                            className="flex items-center gap-2 text-xs text-slate-700"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                            {hl}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-
-            {feastViewTab === "overview" && (
-              <div className="mt-4 overflow-hidden rounded-2xl border border-sky-200">
-                <img
-                  src="/assets/04-feast-menu/00-feast-table-overview.jpg"
-                  alt="Toàn cảnh mâm cỗ cưới VIP"
-                  className="max-h-[56vh] w-full object-cover"
-                />
-              </div>
-            )}
-
-            {feastViewTab === "menucard" && (
-              <div className="mt-4 flex justify-center">
-                <img
-                  src="/assets/04-feast-menu/00-wedding-menu-card.png"
-                  alt="Thiệp thực đơn tiệc cưới"
-                  className="max-h-[60vh] rounded-2xl border border-sky-200 object-contain shadow-sm"
-                />
-              </div>
-            )}
-
-            {feastViewTab === "dishes" && (
-              <div className="mt-4">
-                {/* 8 Dish Pills */}
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                  {FEAST_COURSES.map((dish) => {
-                    const active = selectedCourse.id === dish.id;
-                    return (
-                      <button
-                        key={dish.id}
-                        type="button"
-                        onClick={() => {
-                          playClickChime(soundEnabled);
-                          openHotspotModal({ kind: "feast_dish", dishId: dish.id });
-                        }}
-                        className={`cursor-pointer rounded-xl border px-2.5 py-2 text-left text-xs transition ${
-                          active
-                            ? "border-[#1e3a5f] bg-[#1e3a5f] text-white shadow-xs"
-                            : "border-sky-100 bg-sky-50/70 text-[#1e3a5f] hover:bg-sky-100"
-                        }`}
-                      >
-                        <div className="text-[10px] opacity-80">{dish.code}</div>
-                        <div className="truncate font-bold">{dish.name}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Selected Dish Hero Card */}
-                <div className="mt-4 grid items-center gap-5 rounded-2xl border border-sky-100 bg-sky-50/50 p-4 md:grid-cols-2">
-                  <div className="overflow-hidden rounded-xl border border-sky-200 bg-white">
-                    <img
-                      src={selectedCourse.imageUrl}
-                      alt={selectedCourse.name}
-                      className="aspect-16/10 w-full object-cover"
-                    />
-                  </div>
-                  <div>
-                    <span className="rounded-full bg-sky-200/70 px-3 py-1 text-[11px] font-bold text-[#1e3a5f]">
-                      {selectedCourse.code} • {selectedCourse.category}
-                    </span>
-                    <h3 className="mt-2 font-serif text-xl font-bold text-[#1e3a5f] sm:text-2xl">
-                      {selectedCourse.name}
-                    </h3>
-                    <p className="mt-1 text-xs font-semibold text-sky-700">
-                      {selectedCourse.subtitle}
-                    </p>
-                    <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                      {selectedCourse.description}
-                    </p>
-                    <ul className="mt-3 space-y-1">
-                      {selectedCourse.highlights.map((hl) => (
-                        <li key={hl} className="flex items-center gap-2 text-xs text-slate-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                          {hl}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+          )}
 
         {/* =============================================================== */}
-        {/* 4. PHOTO GALLERY LIGHTBOX MODAL */}
+        {/* 4. PHOTO GALLERY LIGHTBOX MODAL                                 */}
         {/* =============================================================== */}
-        {activeModal.kind === "photo_gallery" && (
+        {activeModal.kind === "photo_gallery" && galleryPhotos.length > 0 && (
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
               <Sparkles className="h-3.5 w-3.5" />
               Album Hình Ảnh Không Gian &amp; Cặp Đôi
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold text-[#1e3a5f]">
-              Bộ Sưu Tập Ảnh Cưới Xanh Dương Phấn &amp; Trắng Ngọc Trai
+              Bộ Sưu Tập Ảnh Cưới {info.groomName} &amp; {info.brideName}
             </h2>
 
             <div className="relative mt-4 overflow-hidden rounded-2xl border border-sky-200 bg-sky-50">
               <img
-                src={GALLERY_PHOTOS[galleryIdx].url}
-                alt={GALLERY_PHOTOS[galleryIdx].caption}
+                src={galleryPhotos[safeGalleryIdx].url}
+                alt={galleryPhotos[safeGalleryIdx].caption}
                 className="aspect-16/9 w-full object-cover"
               />
-              <button
-                type="button"
-                onClick={() =>
-                  setGalleryIdx((i) => (i - 1 + GALLERY_PHOTOS.length) % GALLERY_PHOTOS.length)
-                }
-                className="absolute top-1/2 left-3 -translate-y-1/2 cursor-pointer rounded-full bg-white/90 p-2 text-[#1e3a5f] shadow-md hover:bg-white"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setGalleryIdx((i) => (i + 1) % GALLERY_PHOTOS.length)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full bg-white/90 p-2 text-[#1e3a5f] shadow-md hover:bg-white"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
+              {galleryPhotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryIdx(
+                        (i) => (i - 1 + galleryPhotos.length) % galleryPhotos.length,
+                      )
+                    }
+                    className="absolute top-1/2 left-3 -translate-y-1/2 cursor-pointer rounded-full bg-white/90 p-2 text-[#1e3a5f] shadow-md hover:bg-white"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGalleryIdx((i) => (i + 1) % galleryPhotos.length)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full bg-white/90 p-2 text-[#1e3a5f] shadow-md hover:bg-white"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
             </div>
             <p className="mt-2.5 text-center text-xs font-medium text-slate-600 sm:text-sm">
-              {GALLERY_PHOTOS[galleryIdx].caption} ({galleryIdx + 1}/{GALLERY_PHOTOS.length})
+              {galleryPhotos[safeGalleryIdx].caption} ({safeGalleryIdx + 1}/{galleryPhotos.length})
             </p>
           </div>
         )}
 
         {/* =============================================================== */}
-        {/* 5. LOVE STORY TIMELINE MODAL (HÀNH LANG KỶ NIỆM) */}
+        {/* 5. LOVE STORY TIMELINE MODAL (HÀNH LANG KỶ NIỆM)                */}
         {/* =============================================================== */}
-        {activeModal.kind === "love_story" && (
+        {activeModal.kind === "love_story" && selectedMilestone && (
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
               <Heart className="h-3.5 w-3.5" />
               Trạm 3 • Hành Lang Chuyện Tình Yêu
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold text-[#1e3a5f]">
-              Chặng Đường Yêu Thương Của {WEDDING_INFO.groomName} &amp; {WEDDING_INFO.brideName}
+              Chặng Đường Yêu Thương Của {info.groomName} &amp; {info.brideName}
             </h2>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {LOVE_STORY_MILESTONES.map((ms) => (
+              {loveStoryMilestones.map((ms) => (
                 <button
                   key={ms.id}
                   type="button"
@@ -530,14 +621,14 @@ export function HotspotModalManager() {
         )}
 
         {/* =============================================================== */}
-        {/* 6. 5-TIER WEDDING CAKE MODAL */}
+        {/* 6. 5-TIER WEDDING CAKE MODAL                                    */}
         {/* =============================================================== */}
         {activeModal.kind === "wedding_cake" && (
           <div className="grid items-center gap-6 md:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-sky-200">
               <img
-                src={WEDDING_INFO.cakeStory.imageUrl}
-                alt={WEDDING_INFO.cakeStory.title}
+                src={info.cakeStory.imageUrl}
+                alt={info.cakeStory.title}
                 className="aspect-16/11 w-full object-cover"
               />
             </div>
@@ -547,13 +638,13 @@ export function HotspotModalManager() {
                 Trạm 4 • Nghi Thức Cắt Bánh &amp; Rót Champagne
               </span>
               <h2 className="mt-2 font-serif text-2xl font-bold text-[#1e3a5f]">
-                {WEDDING_INFO.cakeStory.title}
+                {info.cakeStory.title}
               </h2>
               <p className="mt-1 text-xs font-semibold text-sky-700">
-                {WEDDING_INFO.cakeStory.subtitle}
+                {info.cakeStory.subtitle}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                {WEDDING_INFO.cakeStory.description}
+                {info.cakeStory.description}
               </p>
 
               <div className="mt-5 flex flex-wrap gap-2.5">
@@ -581,14 +672,14 @@ export function HotspotModalManager() {
         )}
 
         {/* =============================================================== */}
-        {/* 6B. 5-TIER CRYSTAL CHAMPAGNE TOWER MODAL */}
+        {/* 6B. 5-TIER CRYSTAL CHAMPAGNE TOWER MODAL                        */}
         {/* =============================================================== */}
         {activeModal.kind === "champagne_tower" && (
           <div className="grid items-center gap-6 md:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-sky-200">
               <img
-                src={WEDDING_INFO.champagneStory.imageUrl}
-                alt={WEDDING_INFO.champagneStory.title}
+                src={info.champagneStory.imageUrl}
+                alt={info.champagneStory.title}
                 className="aspect-16/11 w-full object-cover"
               />
             </div>
@@ -598,13 +689,13 @@ export function HotspotModalManager() {
                 Trạm 4 • Tháp Rượu Champagne 55 Ly Pha Lê
               </span>
               <h2 className="mt-2 font-serif text-2xl font-bold text-[#1e3a5f]">
-                {WEDDING_INFO.champagneStory.title}
+                {info.champagneStory.title}
               </h2>
               <p className="mt-1 text-xs font-semibold text-sky-700">
-                {WEDDING_INFO.champagneStory.subtitle}
+                {info.champagneStory.subtitle}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                {WEDDING_INFO.champagneStory.description}
+                {info.champagneStory.description}
               </p>
 
               <div className="mt-5 flex flex-wrap gap-2.5">
@@ -632,7 +723,7 @@ export function HotspotModalManager() {
         )}
 
         {/* =============================================================== */}
-        {/* 7. COUPLE STAGE, PARENTS & GOOGLE SHEETS RSVP / GUESTBOOK MODAL */}
+        {/* 7. COUPLE STAGE, PARENTS & SQLITE RSVP / GUESTBOOK MODAL        */}
         {/* =============================================================== */}
         {activeModal.kind === "couple_stage" && (
           <div>
@@ -641,14 +732,13 @@ export function HotspotModalManager() {
               Trạm 4 • Sân Khấu Lễ Đường Chính
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold text-[#1e3a5f] sm:text-3xl">
-              {WEDDING_INFO.groomFullName} &amp; {WEDDING_INFO.brideFullName}
+              {info.groomFullName} &amp; {info.brideFullName}
             </h2>
 
-            {/* Couple Portrait & Two Families */}
             <div className="mt-4 grid gap-4 md:grid-cols-5">
               <div className="overflow-hidden rounded-2xl border border-sky-200 md:col-span-3">
                 <img
-                  src="/assets/07-couple-portrait-sample.jpg"
+                  src={info.couplePortraitUrl}
                   alt="Cô dâu chú rể trên lễ đường"
                   className="h-full w-full object-cover"
                 />
@@ -659,9 +749,9 @@ export function HotspotModalManager() {
                     Nhà Trai
                   </div>
                   <div className="mt-0.5 text-xs font-semibold text-[#1e3a5f]">
-                    {WEDDING_INFO.groomParents}
+                    {info.groomParents}
                   </div>
-                  <div className="text-xs text-slate-600">Chú Rể: {WEDDING_INFO.groomFullName}</div>
+                  <div className="text-xs text-slate-600">Chú Rể: {info.groomFullName}</div>
                 </div>
                 <div className="h-px bg-sky-200/70" />
                 <div>
@@ -669,21 +759,20 @@ export function HotspotModalManager() {
                     Nhà Gái
                   </div>
                   <div className="mt-0.5 text-xs font-semibold text-[#1e3a5f]">
-                    {WEDDING_INFO.brideParents}
+                    {info.brideParents}
                   </div>
-                  <div className="text-xs text-slate-600">Cô Dâu: {WEDDING_INFO.brideFullName}</div>
+                  <div className="text-xs text-slate-600">Cô Dâu: {info.brideFullName}</div>
                 </div>
               </div>
             </div>
 
-            {/* Guestbook & RSVP Form (Google Sheets Ready) */}
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               <form
                 onSubmit={handleWishSubmit}
                 className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs"
               >
                 <div className="text-sm font-bold text-[#1e3a5f]">
-                  💌 Gửi Lời Chúc &amp; Xác Nhận Tham Dự (Google Sheets)
+                  💌 Gửi Lời Chúc &amp; Xác Nhận Tham Dự
                 </div>
 
                 <input
@@ -746,12 +835,11 @@ export function HotspotModalManager() {
 
                 {submitSuccess && (
                   <p className="text-center text-xs font-semibold text-emerald-600">
-                    ✓ Cảm ơn bạn! Lời chúc đã được ghi nhận vào Sổ Lưu Bút.
+                    ✓ Cảm ơn bạn! Lời chúc đã được lưu vào Sổ Lưu Bút &amp; Cây Chúc Phúc 3D.
                   </p>
                 )}
               </form>
 
-              {/* Live Wishes Feed */}
               <div className="max-h-72 space-y-2.5 overflow-y-auto rounded-2xl border border-sky-100 bg-sky-50/50 p-4">
                 <div className="text-xs font-bold tracking-wider text-sky-800 uppercase">
                   Sổ Lưu Bút Chúc Phúc ({wishes.length})

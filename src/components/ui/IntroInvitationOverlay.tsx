@@ -2,20 +2,25 @@
 
 import { Gift, Play, Sparkles } from "lucide-react";
 import { playCelebrationChime, syncAmbientMusic } from "@/audio/weddingSound";
-import { WEDDING_INFO } from "@/data/weddingData";
 import { useWeddingStore } from "@/state/useWeddingStore";
 
 export function IntroInvitationOverlay() {
   const hasEntered = useWeddingStore((s) => s.hasEntered);
   const soundEnabled = useWeddingStore((s) => s.soundEnabled);
+  const info = useWeddingStore((s) => s.siteData.info);
   const enterWedding = useWeddingStore((s) => s.enterWedding);
+  const setSoundEnabled = useWeddingStore((s) => s.setSoundEnabled);
   const openHotspotModal = useWeddingStore((s) => s.openHotspotModal);
 
   if (hasEntered) return null;
 
   const handleStartTour = () => {
-    playCelebrationChime(soundEnabled);
-    if (soundEnabled) {
+    const shouldEnableMusic = soundEnabled || info.musicAutoplay;
+    if (shouldEnableMusic && !soundEnabled) {
+      setSoundEnabled(true);
+    }
+    playCelebrationChime(shouldEnableMusic);
+    if (shouldEnableMusic) {
       syncAmbientMusic(true);
     }
     enterWedding();
@@ -41,23 +46,23 @@ export function IntroInvitationOverlay() {
           </div>
 
           <div className="mx-auto my-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-200 bg-sky-50/80 font-serif text-xl font-bold italic text-[#1e3a5f]">
-            {WEDDING_INFO.monogram}
+            {info.monogram}
           </div>
 
           <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#1e3a5f] sm:text-5xl">
-            {WEDDING_INFO.groomName} <span className="font-normal text-sky-400">&amp;</span>{" "}
-            {WEDDING_INFO.brideName}
+            {info.groomName} <span className="font-normal text-sky-400">&amp;</span>{" "}
+            {info.brideName}
           </h1>
 
           <p className="mt-3 text-sm font-semibold tracking-wider text-sky-800 sm:text-base">
-            {WEDDING_INFO.weddingDateDisplay}
+            {info.weddingDateDisplay}
           </p>
-          <p className="mt-0.5 text-xs italic text-slate-500">{WEDDING_INFO.lunarDateDisplay}</p>
+          <p className="mt-0.5 text-xs italic text-slate-500">{info.lunarDateDisplay}</p>
 
           <div className="mx-auto my-5 h-px w-44 bg-gradient-to-r from-transparent via-sky-300 to-transparent" />
 
-          <p className="text-sm font-medium text-[#1e3a5f]">{WEDDING_INFO.venueName}</p>
-          <p className="text-xs text-slate-500">{WEDDING_INFO.hallName}</p>
+          <p className="text-sm font-medium text-[#1e3a5f]">{info.venueName}</p>
+          <p className="text-xs text-slate-500">{info.hallName}</p>
 
           <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
             Mời Quý khách bước vào không gian tiệc cưới 3D từ{" "}

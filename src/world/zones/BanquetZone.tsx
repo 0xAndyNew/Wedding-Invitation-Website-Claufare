@@ -11,11 +11,38 @@ import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
 import { CrystalChandelierRig } from "@/world/CrystalChandelierRig";
 import {
+  buildPhotorealDishTextureSet,
+  FEAST_DISH_CROP_SPECS,
+} from "@/world/materials/feastDishTextures";
+import {
   type FloralPlacement,
   LushCeilingCloudBatch,
   LushFloralBatch,
 } from "@/world/materials/LushFloralBatch";
+import {
+  applyCrystalGlassShader,
+  applyOrganicTranslucency,
+} from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
+import { useTableCenterpieceGLB } from "@/world/materials/useBotanicalGLB";
+import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import {
+  CHAIR_RADIUS,
+  createBanquetChairGeometries,
+  createCrystalTrumpetVaseGeometries,
+  createDrapedTableclothGeometry,
+  createFeastBanquetDishesGeometries,
+  createLazySusanGeometries,
+  createLazySusanPropsGeometries,
+  createPlaceSettingGeometries,
+  FEAST_PLATTER_SLOTS,
+  LAZY_SUSAN_TOP_Y,
+  PLACE_RADIUS,
+  SEAT_ANGLE_OFFSET,
+  SEATS_PER_TABLE,
+  TABLE_HEIGHT,
+  VASE_HEIGHT,
+} from "@/world/zones/banquetTableGeometry";
 
 interface ZoneProps {
   wireframe: boolean;
@@ -31,7 +58,6 @@ const CLOUD_CLUSTER_POSITIONS: [number, number, number][] = [
 ];
 
 // 14 Grand Sparkling Warm Crystal Chandeliers centered directly beneath the Coffered Ceiling Medallions
-// (Center coffer z = 1.4 holds the hero GrandCrystalChandelier)
 const HALL_CHANDELIERS: [number, number, number][] = [
   [0, 11.2, 28.6],
   [-17.8, 11.1, 28.6],
@@ -59,90 +85,101 @@ const FLORAL_CRYSTAL_PILLARS: [number, number][] = [
 ];
 
 const TABLE_COUNT = BANQUET_TABLES.length;
-const TOTAL_CHAIRS = TABLE_COUNT * 6;
-const TOTAL_SETTINGS = TABLE_COUNT * 8;
-const TOTAL_PLATES = TABLE_COUNT * 8;
-const TOTAL_VOTIVES = TABLE_COUNT * 3;
+const TOTAL_SEATS = TABLE_COUNT * SEATS_PER_TABLE;
+const TOTAL_WINES = TABLE_COUNT * 2;
 const PILLAR_COUNT = FLORAL_CRYSTAL_PILLARS.length;
 
 const NOOP_RAYCAST = () => null;
-
-function resolveClickedCourse(localX: number, localZ: number): FeastCourse | null {
-  const dist = Math.hypot(localX, localZ);
-  if (dist <= 0.25) {
-    return FEAST_COURSES.find((c) => c.angleRad < 0) ?? null;
-  }
-  if (dist >= 0.38 && dist <= 0.88) {
-    let hitAngle = Math.atan2(localZ, localX);
-    if (hitAngle < 0) hitAngle += Math.PI * 2;
-    let bestCourse: FeastCourse | null = null;
-    let bestDiff = 0.48;
-    for (const c of FEAST_COURSES) {
-      if (c.angleRad < 0) continue;
-      let diff = Math.abs(hitAngle - c.angleRad);
-      if (diff > Math.PI) diff = Math.PI * 2 - diff;
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        bestCourse = c;
-      }
-    }
-    return bestCourse;
-  }
-  return null;
-}
+const DISH_IMAGE_URLS = FEAST_DISH_CROP_SPECS.map((s) => s.imageUrl);
 
 export function BanquetZone({ wireframe }: ZoneProps) {
-  const dishTextures = useTexture(FEAST_COURSES.map((c) => c.imageUrl));
-
-  useEffect(() => {
-    dishTextures.forEach((t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      t.needsUpdate = true;
-    });
-  }, [dishTextures]);
-
   const {
     carraraMarbleMap,
     carraraNormalMap,
     carraraRoughnessMap,
-    pleatedSilkMap,
-    pleatedSilkNormalMap,
     metalRoughnessMap,
     metalNormalMap,
+    porcelainPlateMap,
+    wineLabelMap,
+    tableNumberSignMap,
+    tableMenuCardMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const tableBodyInstRef = useRef<THREE.InstancedMesh>(null);
-  const turntableInstRef = useRef<THREE.InstancedMesh>(null);
-  const centerpieceStemInstRef = useRef<THREE.InstancedMesh>(null);
-  const floorRingInstRef = useRef<THREE.InstancedMesh>(null);
-  const chairSeatInstRef = useRef<THREE.InstancedMesh>(null);
-  const chairBackInstRef = useRef<THREE.InstancedMesh>(null);
-  const chairBowInstRef = useRef<THREE.InstancedMesh>(null);
-  const chargerInstRef = useRef<THREE.InstancedMesh>(null);
-  const napkinInstRef = useRef<THREE.InstancedMesh>(null);
-  const gobletInstRef = useRef<THREE.InstancedMesh>(null);
-  const votiveInstRef = useRef<THREE.InstancedMesh>(null);
-  const plateInstRef = useRef<THREE.InstancedMesh>(null);
-  const dishCourseRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const centerpiece = useTableCenterpieceGLB();
+  const rawDishTextures = useTexture(DISH_IMAGE_URLS);
 
+  const dishTextureSets = useMemo(
+    () =>
+      FEAST_DISH_CROP_SPECS.map((spec, idx) =>
+        buildPhotorealDishTextureSet(rawDishTextures[idx], spec),
+      ),
+    [rawDishTextures],
+  );
+
+  useEffect(() => {
+    return () => {
+      dishTextureSets.forEach((set) => {
+        set.colorMap.dispose();
+        set.bumpMap.dispose();
+        set.roughnessMap.dispose();
+      });
+    };
+  }, [dishTextureSets]);
+
+  // Tablecloth, Lazy Susan & Crystal Trumpet Vase
+  const tableclothInstRef = useRef<THREE.InstancedMesh>(null);
+  const swivelBaseInstRef = useRef<THREE.InstancedMesh>(null);
+  const turntableGlassInstRef = useRef<THREE.InstancedMesh>(null);
+  const turntableRimInstRef = useRef<THREE.InstancedMesh>(null);
+  const vaseGlassInstRef = useRef<THREE.InstancedMesh>(null);
+  const vaseWaterInstRef = useRef<THREE.InstancedMesh>(null);
+
+  // Centerpiece White Rose / Ivy / Gold Leaf / Vase Stems
+  const cpRosesInstRef = useRef<THREE.InstancedMesh>(null);
+  const cpIvyInstRef = useRef<THREE.InstancedMesh>(null);
+  const cpGoldLeavesInstRef = useRef<THREE.InstancedMesh>(null);
+  const cpStemsInstRef = useRef<THREE.InstancedMesh>(null);
+
+  // Lazy Susan Center Props (2 Wine Bottles + Foil, Porcelain Pitchers/Cruets, Table Sign)
+  const wineBottleInstRef = useRef<THREE.InstancedMesh>(null);
+  const wineLabelInstRef = useRef<THREE.InstancedMesh>(null);
+  const wineFoilInstRef = useRef<THREE.InstancedMesh>(null);
+  const cruetSetInstRef = useRef<THREE.InstancedMesh>(null);
+  const tableSignStandInstRef = useRef<THREE.InstancedMesh>(null);
+  const tableSignFaceInstRef = useRef<THREE.InstancedMesh>(null);
+
+  // 7 Life-Sized Photorealistic 3D Feast Dishes on all 36 Lazy Susans
+  const feastPorcelainInstRef = useRef<THREE.InstancedMesh>(null);
+  const feastSilverTrimInstRef = useRef<THREE.InstancedMesh>(null);
+  const feastDishInstRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+
+  // 288 White Lacquered Chiavari Chairs with Pastel Sky-Blue Chiffon Drape (8 per table)
+  const chairFrameInstRef = useRef<THREE.InstancedMesh>(null);
+  const chairCushionInstRef = useRef<THREE.InstancedMesh>(null);
+  const chairDrapeInstRef = useRef<THREE.InstancedMesh>(null);
+
+  // 288 Complete Luxury Guest Place Settings (8 per table, 1 wine glass per seat)
+  const chargerInstRef = useRef<THREE.InstancedMesh>(null);
+  const porcelainPlateInstRef = useRef<THREE.InstancedMesh>(null);
+  const menuCardInstRef = useRef<THREE.InstancedMesh>(null);
+  const fanNapkinInstRef = useRef<THREE.InstancedMesh>(null);
+  const cutlerySilverInstRef = useRef<THREE.InstancedMesh>(null);
+  const porcelainSidesInstRef = useRef<THREE.InstancedMesh>(null);
+  const chopsticksInstRef = useRef<THREE.InstancedMesh>(null);
+  const stemwareInstRef = useRef<THREE.InstancedMesh>(null);
+  const wineLiquidRedInstRef = useRef<THREE.InstancedMesh>(null);
+
+  // Ballroom Crystal Pillars, Hanging Floral Clouds & Hover/Click Collider
   const pillarShaftInstRef = useRef<THREE.InstancedMesh>(null);
   const pillarBaseInstRef = useRef<THREE.InstancedMesh>(null);
   const cloudCordInstRef = useRef<THREE.InstancedMesh>(null);
   const proxyInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const hoverRingRef = useRef<THREE.Mesh>(null);
   const lastLabelRef = useRef<string | null>(null);
   const lastHoverMsRef = useRef(0);
 
-  const { hallBouquets, ceilingClouds } = useMemo(() => {
+  const { pillarBouquets, ceilingClouds } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
-    BANQUET_TABLES.forEach((t, idx) => {
-      const [tx, tz] = t.position;
-      // Elevated lush pastel centerpiece perched atop the tall 0.78m crystal trumpet vase
-      bouquets.push({ x: tx, y: 1.82, z: tz, s: 0.56, ry: idx * 0.9 });
-    });
-
     FLORAL_CRYSTAL_PILLARS.forEach(([px, pz], idx) => {
       bouquets.push({ x: px, y: 0.48, z: pz, s: 0.62, ry: idx * 0.7 });
       bouquets.push({ x: px, y: 4.82, z: pz, s: 0.78, ry: idx * 1.3 });
@@ -156,143 +193,296 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       ry: idx * 0.85,
     }));
 
-    return { hallBouquets: bouquets, ceilingClouds: clouds };
+    return { pillarBouquets: bouquets, ceilingClouds: clouds };
   }, []);
 
   const geo = useMemo(() => {
-    const ring = new THREE.RingGeometry(1.52, 1.66, 28);
-    ring.rotateX(-Math.PI / 2);
-    const dishCircle = new THREE.CircleGeometry(0.178, 18);
-    dishCircle.rotateX(-Math.PI / 2);
+    const tablecloth = createDrapedTableclothGeometry();
+    const lazySusan = createLazySusanGeometries();
+    const vase = createCrystalTrumpetVaseGeometries();
+    const chair = createBanquetChairGeometries();
+    const place = createPlaceSettingGeometries();
+    const centerProps = createLazySusanPropsGeometries();
+    const feastDishes = createFeastBanquetDishesGeometries();
 
     return {
-      tableBody: new THREE.CylinderGeometry(1.48, 1.58, 0.92, 28),
-      turntable: new THREE.CylinderGeometry(0.96, 0.96, 0.026, 28),
-      centerStem: new THREE.CylinderGeometry(0.068, 0.042, 0.78, 12),
-      votiveCandle: new THREE.CylinderGeometry(0.036, 0.032, 0.14, 10),
-      floorRing: ring,
-      chargerPlate: new THREE.CylinderGeometry(0.125, 0.115, 0.014, 12),
-      napkin: new THREE.BoxGeometry(0.13, 0.018, 0.092),
-      goblet: new THREE.CylinderGeometry(0.036, 0.024, 0.145, 10),
-      chairSeat: new THREE.CylinderGeometry(0.205, 0.195, 0.46, 12),
-      chairBack: new THREE.BoxGeometry(0.35, 0.56, 0.032),
-      chairBow: new THREE.BoxGeometry(0.18, 0.46, 0.026),
-      plate: new THREE.CylinderGeometry(0.198, 0.172, 0.038, 16),
-      dishCircle,
+      tablecloth,
+      swivelBase: lazySusan.swivelBase,
+      turntableGlass: lazySusan.glass,
+      turntableRim: lazySusan.rim,
+      vaseGlass: vase.vase,
+      vaseWater: vase.water,
+      chairFrame: chair.chairFrame,
+      chairCushion: chair.chairCushion,
+      chairDrape: chair.chairDrape,
+      charger: place.charger,
+      porcelainPlate: place.porcelainPlate,
+      menuCard: place.menuCard,
+      fanNapkin: place.fanNapkin,
+      cutlerySilver: place.cutlerySilver,
+      porcelainSides: place.porcelainSides,
+      chopsticks: place.chopsticks,
+      stemware: place.stemware,
+      wineLiquidRed: place.wineLiquidRed,
+      wineBottle: centerProps.wineBottle,
+      wineLabel: centerProps.wineLabel,
+      wineFoil: centerProps.wineFoil,
+      cruetSet: centerProps.cruetSet,
+      tableSignStand: centerProps.tableSignStand,
+      tableSignFace: centerProps.tableSignFace,
+      feastPorcelain: feastDishes.feastPorcelain,
+      feastSilverTrim: feastDishes.feastSilverTrim,
+      dishReliefGeos: feastDishes.dishReliefGeos,
       pillarBase: new THREE.BoxGeometry(0.64, 0.44, 0.64),
       pillarShaft: new THREE.CylinderGeometry(0.095, 0.135, 4.25, 16),
       cloudCord: new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6),
-      proxyCollider: new THREE.CylinderGeometry(1.56, 1.56, 1.05, 10),
+      proxyCollider: new THREE.CylinderGeometry(1.42, 1.42, 0.95, 12),
     };
   }, []);
 
   useEffect(() => {
+    return () => {
+      Object.values(geo).forEach((v) => {
+        if (Array.isArray(v)) {
+          v.forEach((item) => item.geometry.dispose());
+        } else {
+          v.dispose();
+        }
+      });
+    };
+  }, [geo]);
+
+  // Fresnel Crystal Glass Materials + Centerpiece PBR Materials
+  const customMats = useMemo(() => {
+    const lazySusanGlassMat = new THREE.MeshPhysicalMaterial({
+      color: "#ebe3cc",
+      roughness: 0.04,
+      metalness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.35,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    applyCrystalGlassShader(lazySusanGlassMat, {
+      centerOpacity: 0.24,
+      edgeOpacity: 0.88,
+      fresnelPower: 2.0,
+      edgeTint: "#70664d",
+      edgeTintStrength: 0.56,
+      cacheKeySuffix: "lazy-susan-v2",
+    });
+
+    const vaseGlassMat = new THREE.MeshPhysicalMaterial({
+      color: "#f4faf8",
+      roughness: 0.02,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.6,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    });
+    applyCrystalGlassShader(vaseGlassMat, {
+      centerOpacity: 0.15,
+      edgeOpacity: 0.86,
+      fresnelPower: 1.8,
+      edgeTint: "#5a6e82",
+      edgeTintStrength: 0.62,
+      cacheKeySuffix: "crystal-vase-v2",
+    });
+
+    const stemwareGlassMat = new THREE.MeshPhysicalMaterial({
+      color: "#eef4fa",
+      roughness: 0.02,
+      metalness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.75,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    applyCrystalGlassShader(stemwareGlassMat, {
+      centerOpacity: 0.17,
+      edgeOpacity: 0.9,
+      fresnelPower: 1.7,
+      edgeTint: "#4a5f73",
+      edgeTintStrength: 0.7,
+      cacheKeySuffix: "crystal-stemware-v2",
+    });
+
+    const roseMat = centerpiece.whiteRoses.material.clone();
+    roseMat.side = THREE.DoubleSide;
+    roseMat.envMapIntensity = 0.85;
+    applyOrganicTranslucency(roseMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.64,
+      translucencyStrength: 0.45,
+      tintColor: "#fffcf5",
+      innerOcclusionStrength: 0.1,
+      cacheKeySuffix: "table-white-roses-v2",
+    });
+
+    const ivyMat = centerpiece.ivyLeaves.material.clone();
+    ivyMat.side = THREE.DoubleSide;
+    ivyMat.envMapIntensity = 0.72;
+    applyOrganicTranslucency(ivyMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.52,
+      translucencyStrength: 0.38,
+      tintColor: "#dcf5a6",
+      innerOcclusionStrength: 0.12,
+      cacheKeySuffix: "table-ivy-leaves-v2",
+    });
+
+    const goldLeafMat = centerpiece.goldLeaves.material.clone();
+    goldLeafMat.side = THREE.DoubleSide;
+    goldLeafMat.envMapIntensity = 1.65;
+
+    const stemMat = centerpiece.vaseStems.material.clone();
+    stemMat.envMapIntensity = 0.6;
+
+    return {
+      lazySusanGlassMat,
+      vaseGlassMat,
+      stemwareGlassMat,
+      roseMat,
+      ivyMat,
+      goldLeafMat,
+      stemMat,
+    };
+  }, [centerpiece]);
+
+  useEffect(() => {
+    Object.values(customMats).forEach((m) => {
+      m.wireframe = wireframe;
+    });
+  }, [customMats, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(customMats).forEach((m) => m.dispose());
+    };
+  }, [customMats]);
+
+  useEffect(() => {
     const dummy = new THREE.Object3D();
-    let chairIdx = 0;
-    let settingIdx = 0;
-    let plateIdx = 0;
-    let votiveIdx = 0;
+    let seatIdx = 0;
+    let wineIdx = 0;
 
     BANQUET_TABLES.forEach((table, tIdx) => {
       const [tx, tz] = table.position;
+      const tableYaw = table.side === "left" ? 0.55 : -0.55;
+      const sinY = Math.sin(tableYaw);
+      const cosY = Math.cos(tableYaw);
+      const placeCenterProp = (lx: number, ly: number, lz: number, ryLocal = 0) => {
+        const wx = tx + lx * cosY + lz * sinY;
+        const wz = tz - lx * sinY + lz * cosY;
+        dummy.position.set(wx, ly, wz);
+        dummy.rotation.set(0, tableYaw + ryLocal, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+      };
 
-      dummy.position.set(tx, 0.46, tz);
+      // 1. Tablecloth (rotation 0 so baked 8 plate AO pools match place settings!), Lazy Susan & Vase
+      dummy.position.set(tx, 0, tz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      tableBodyInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      tableclothInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      swivelBaseInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      turntableGlassInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      turntableRimInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
 
-      dummy.position.set(tx, 0.935, tz);
+      dummy.position.set(tx, LAZY_SUSAN_TOP_Y, tz);
       dummy.updateMatrix();
-      turntableInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      vaseGlassInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      vaseWaterInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
 
-      dummy.position.set(tx, 1.35, tz);
+      // Fuller 1.22x Centerpiece Bouquet seated atop the 0.72m Crystal Trumpet Vase
+      dummy.position.set(tx, LAZY_SUSAN_TOP_Y + VASE_HEIGHT - 0.01, tz);
+      dummy.rotation.set(0, tIdx * 1.15, 0);
+      dummy.scale.set(1.22, 1.18, 1.22);
       dummy.updateMatrix();
-      centerpieceStemInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
-
-      // 3 warm glowing votive candle glasses clustered around each table centerpiece
-      for (let v = 0; v < 3; v++) {
-        const va = (v * Math.PI * 2) / 3 + tIdx * 0.45;
-        dummy.position.set(tx + Math.cos(va) * 0.3, 1.015, tz + Math.sin(va) * 0.3);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 0.85 + (v % 3) * 0.25, 1);
-        dummy.updateMatrix();
-        votiveInstRef.current?.setMatrixAt(votiveIdx++, dummy.matrix);
-      }
+      cpRosesInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      cpIvyInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      cpGoldLeavesInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      cpStemsInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
       dummy.scale.set(1, 1, 1);
 
-      dummy.position.set(tx, 0.014, tz);
+      // 2. 7 Life-Sized Photorealistic 3D Feast Dishes on Lazy Susan
+      dummy.position.set(tx, LAZY_SUSAN_TOP_Y, tz);
+      dummy.rotation.set(0, tableYaw, 0);
+      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      floorRingInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      feastPorcelainInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      feastSilverTrimInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      feastDishInstRefs.current.forEach((dishInst) => {
+        dishInst?.setMatrixAt(tIdx, dummy.matrix);
+      });
 
-      dummy.position.set(tx, 0.52, tz);
+      // 2b. Two Tall Bordeaux Wine Bottles, Porcelain Pitchers & Gold Table Sign in clear inner ring around vase
+      [
+        { x: -0.18, z: 0.11, ry: 0.24 },
+        { x: -0.09, z: 0.19, ry: 0.12 },
+      ].forEach((b) => {
+        placeCenterProp(b.x, LAZY_SUSAN_TOP_Y, b.z, b.ry);
+        wineBottleInstRef.current?.setMatrixAt(wineIdx, dummy.matrix);
+        wineLabelInstRef.current?.setMatrixAt(wineIdx, dummy.matrix);
+        wineFoilInstRef.current?.setMatrixAt(wineIdx, dummy.matrix);
+        wineIdx++;
+      });
+
+      placeCenterProp(0.185, LAZY_SUSAN_TOP_Y, 0.085, -0.35);
+      cruetSetInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+
+      placeCenterProp(0.16, LAZY_SUSAN_TOP_Y, -0.165, 0.25);
+      tableSignStandInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+      tableSignFaceInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
+
+      // 3. Click/Hover Collider
+      dummy.position.set(tx, 0.48, tz);
+      dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       proxyInstRef.current?.setMatrixAt(tIdx, dummy.matrix);
 
-      for (let c = 0; c < 6; c++) {
-        const ang = (c * Math.PI) / 3 + 0.52;
+      // 4. 8 Larger Ergonomic Banquet Chairs & Full Luxury Place Settings
+      for (let s = 0; s < SEATS_PER_TABLE; s++) {
+        const ang = (s * Math.PI * 2) / SEATS_PER_TABLE + SEAT_ANGLE_OFFSET;
         const cosA = Math.cos(ang);
         const sinA = Math.sin(ang);
-        const chX = tx + cosA * 1.88;
-        const chZ = tz + sinA * 1.88;
-        const rotY = -ang + Math.PI / 2;
+        const rotY = Math.PI / 2 - ang;
 
-        dummy.position.set(chX, 0.23, chZ);
+        const chX = tx + cosA * CHAIR_RADIUS;
+        const chZ = tz + sinA * CHAIR_RADIUS;
+        dummy.position.set(chX, 0, chZ);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        chairFrameInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        chairCushionInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        chairDrapeInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+
+        const px = tx + cosA * PLACE_RADIUS;
+        const pz = tz + sinA * PLACE_RADIUS;
+        dummy.position.set(px, TABLE_HEIGHT, pz);
         dummy.rotation.set(0, rotY, 0);
         dummy.updateMatrix();
-        chairSeatInstRef.current?.setMatrixAt(chairIdx, dummy.matrix);
+        chargerInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        porcelainPlateInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        menuCardInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        fanNapkinInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        cutlerySilverInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        porcelainSidesInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        chopsticksInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        stemwareInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
+        wineLiquidRedInstRef.current?.setMatrixAt(seatIdx, dummy.matrix);
 
-        // Place backrest & flowing sash on the outward side of the chair facing the table
-        dummy.position.set(chX + cosA * 0.18, 0.68, chZ + sinA * 0.18);
-        dummy.updateMatrix();
-        chairBackInstRef.current?.setMatrixAt(chairIdx, dummy.matrix);
-
-        dummy.position.set(chX + cosA * 0.212, 0.58, chZ + sinA * 0.212);
-        dummy.updateMatrix();
-        chairBowInstRef.current?.setMatrixAt(chairIdx, dummy.matrix);
-        chairIdx++;
+        seatIdx++;
       }
-
-      for (let s = 0; s < 8; s++) {
-        const ang = (s * Math.PI) / 4 + 0.2;
-        const px = tx + Math.cos(ang) * 1.22;
-        const pz = tz + Math.sin(ang) * 1.22;
-
-        dummy.position.set(px, 0.93, pz);
-        dummy.rotation.set(0, -ang, 0);
-        dummy.updateMatrix();
-        chargerInstRef.current?.setMatrixAt(settingIdx, dummy.matrix);
-
-        dummy.position.set(px, 0.946, pz);
-        dummy.updateMatrix();
-        napkinInstRef.current?.setMatrixAt(settingIdx, dummy.matrix);
-
-        const gx = tx + Math.cos(ang + 0.16) * 1.09;
-        const gz = tz + Math.sin(ang + 0.16) * 1.09;
-        dummy.position.set(gx, 0.995, gz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        gobletInstRef.current?.setMatrixAt(settingIdx, dummy.matrix);
-
-        settingIdx++;
-      }
-
-      FEAST_COURSES.forEach((course, cIdx) => {
-        const isCenter = course.angleRad < 0;
-        const dx = isCenter ? 0 : Math.cos(course.angleRad) * 0.64;
-        const dz = isCenter ? 0 : Math.sin(course.angleRad) * 0.64;
-
-        dummy.position.set(tx + dx, 0.965, tz + dz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(isCenter ? 1.22 : 1, isCenter ? 2.2 : 1, isCenter ? 1.22 : 1);
-        dummy.updateMatrix();
-        plateInstRef.current?.setMatrixAt(plateIdx++, dummy.matrix);
-
-        dummy.position.set(tx + dx, isCenter ? 1.012 : 0.986, tz + dz);
-        dummy.scale.set(isCenter ? 1.2 : 1, 1, isCenter ? 1.2 : 1);
-        dummy.updateMatrix();
-        dishCourseRefs.current[cIdx]?.setMatrixAt(tIdx, dummy.matrix);
-      });
     });
 
     FLORAL_CRYSTAL_PILLARS.forEach(([lx, lz], idx) => {
@@ -319,23 +509,41 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     dummy.scale.set(1, 1, 1);
 
     const allInst = [
-      tableBodyInstRef.current,
-      turntableInstRef.current,
-      centerpieceStemInstRef.current,
-      votiveInstRef.current,
-      floorRingInstRef.current,
-      chairSeatInstRef.current,
-      chairBackInstRef.current,
-      chairBowInstRef.current,
+      tableclothInstRef.current,
+      swivelBaseInstRef.current,
+      turntableGlassInstRef.current,
+      turntableRimInstRef.current,
+      vaseGlassInstRef.current,
+      vaseWaterInstRef.current,
+      cpRosesInstRef.current,
+      cpIvyInstRef.current,
+      cpGoldLeavesInstRef.current,
+      cpStemsInstRef.current,
+      wineBottleInstRef.current,
+      wineLabelInstRef.current,
+      wineFoilInstRef.current,
+      cruetSetInstRef.current,
+      tableSignStandInstRef.current,
+      tableSignFaceInstRef.current,
+      feastPorcelainInstRef.current,
+      feastSilverTrimInstRef.current,
+      ...feastDishInstRefs.current,
+      chairFrameInstRef.current,
+      chairCushionInstRef.current,
+      chairDrapeInstRef.current,
       chargerInstRef.current,
-      napkinInstRef.current,
-      gobletInstRef.current,
-      plateInstRef.current,
+      porcelainPlateInstRef.current,
+      menuCardInstRef.current,
+      fanNapkinInstRef.current,
+      cutlerySilverInstRef.current,
+      porcelainSidesInstRef.current,
+      chopsticksInstRef.current,
+      stemwareInstRef.current,
+      wineLiquidRedInstRef.current,
       pillarBaseInstRef.current,
       pillarShaftInstRef.current,
       cloudCordInstRef.current,
       proxyInstRef.current,
-      ...dishCourseRefs.current,
     ];
     allInst.forEach((inst) => {
       if (inst) {
@@ -345,24 +553,57 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     });
   }, []);
 
+  const resolveClickedCourse = (table: BanquetTableMeta, hitPoint: THREE.Vector3): FeastCourse | null => {
+    const [tx, tz] = table.position;
+    const dx = hitPoint.x - tx;
+    const dz = hitPoint.z - tz;
+    const tableYaw = table.side === "left" ? 0.55 : -0.55;
+    const cosY = Math.cos(tableYaw);
+    const sinY = Math.sin(tableYaw);
+    // Inverse rotateY(tableYaw) from world offset to table-local (lx, lz)
+    const lx = dx * cosY - dz * sinY;
+    const lz = dx * sinY + dz * cosY;
+
+    let bestCourseId: number | null = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < FEAST_PLATTER_SLOTS.length; i++) {
+      const slot = FEAST_PLATTER_SLOTS[i];
+      const sx = Math.cos(slot.angle) * slot.radius;
+      const sz = Math.sin(slot.angle) * slot.radius;
+      const d = Math.hypot(lx - sx, lz - sz);
+      if (d <= slot.hitRadius && d < bestDist) {
+        bestDist = d;
+        bestCourseId = slot.courseId;
+      }
+    }
+    if (bestCourseId === null) {
+      // Check wine bottles cluster -> Course 8 (Rượu Vang & Champagne)
+      if (Math.hypot(lx + 0.135, lz - 0.15) <= 0.14) {
+        bestCourseId = 8;
+      }
+    }
+    if (bestCourseId === null) return null;
+    const courses = useWeddingStore.getState().siteData.feastCourses;
+    return (
+      courses.find((c) => c.id === bestCourseId) ??
+      FEAST_COURSES.find((c) => c.id === bestCourseId) ??
+      null
+    );
+  };
+
   const updateHoverUi = (e: ThreeEvent<PointerEvent>) => {
     if (liveTourState.isDraggingLook || e.instanceId === undefined) return;
     const now = performance.now();
     if (now - lastHoverMsRef.current < 45) return;
     lastHoverMsRef.current = now;
 
-    const table: BanquetTableMeta | undefined = BANQUET_TABLES[e.instanceId];
+    const tables = useWeddingStore.getState().siteData.banquetTables;
+    const table: BanquetTableMeta | undefined = tables[e.instanceId] ?? BANQUET_TABLES[e.instanceId];
     if (!table) return;
-    const [tx, tz] = table.position;
-    if (hoverRingRef.current) {
-      hoverRingRef.current.visible = true;
-      hoverRingRef.current.position.set(tx, 0.022, tz);
-    }
-    const course = resolveClickedCourse(e.point.x - tx, e.point.z - tz);
+    const course = resolveClickedCourse(table, e.point);
     const nextLabel = course
-      ? `${table.name} • ${course.code}: ${course.name} (Click xem món)`
-      : `${table.name} • ${table.guestGroup} (Click xem Mâm Cỗ 8 Món)`;
-
+      ? `${course.code} • ${course.name} (${table.name})`
+      : `${table.name} • ${table.guestGroup} (Click xem Thực Đơn 8 Món)`;
     if (lastLabelRef.current !== nextLabel) {
       lastLabelRef.current = nextLabel;
       useWeddingStore.getState().setHoveredLabel(nextLabel);
@@ -371,9 +612,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
   };
 
   const clearHoverUi = () => {
-    if (hoverRingRef.current) {
-      hoverRingRef.current.visible = false;
-    }
     if (lastLabelRef.current !== null) {
       lastLabelRef.current = null;
       useWeddingStore.getState().setHoveredLabel(null);
@@ -383,228 +621,481 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   const handleTableClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 6 || liveTourState.isDraggingLook || e.instanceId === undefined) return;
-    const table = BANQUET_TABLES[e.instanceId];
+    const tables = useWeddingStore.getState().siteData.banquetTables;
+    const table = tables[e.instanceId] ?? BANQUET_TABLES[e.instanceId];
     if (!table) return;
     e.stopPropagation();
+    clearHoverUi();
     const store = useWeddingStore.getState();
     playClickChime(store.soundEnabled);
 
     const [tx, tz] = table.position;
     const fullTableTitle = `${table.name} • ${table.guestGroup}`;
-    const standOffset = table.side === "left" ? 3.5 : -3.5;
-    const cameraStandPos: [number, number, number] = [tx + standOffset, 2.45, tz + 3.4];
+    const standOffset = table.side === "left" ? 3.45 : -3.45;
+    const cameraStandPos: [number, number, number] = [tx + standOffset, 1.88, tz + 3.35];
+    const course = resolveClickedCourse(table, e.point);
 
-    const course = resolveClickedCourse(e.point.x - tx, e.point.z - tz);
-    if (course) {
-      store.openHotspotModal(
-        { kind: "feast_dish", dishId: course.id, tableName: fullTableTitle },
-        { standPos: cameraStandPos, lookAt: [tx, 0.96, tz] },
-      );
-    } else {
-      store.openHotspotModal(
-        { kind: "feast_menu", tableName: fullTableTitle },
-        { standPos: cameraStandPos, lookAt: [tx, 0.96, tz] },
-      );
-    }
+    store.openHotspotModal(
+      course
+        ? { kind: "feast_dish", dishId: course.id, tableName: fullTableTitle }
+        : { kind: "feast_menu", tableName: fullTableTitle },
+      { standPos: cameraStandPos, lookAt: [tx, 0.84, tz] },
+    );
   };
 
-  const vipLeft = BANQUET_TABLES[0];
-  const vipRight = BANQUET_TABLES[1];
+  const dynamicTables = useWeddingStore((s) => s.siteData.banquetTables);
+  const vipLeft = dynamicTables[0] ?? BANQUET_TABLES[0];
+  const vipRight = dynamicTables[1] ?? BANQUET_TABLES[1];
 
   return (
     <group>
-      {/* 36 Warm Ivory Pleated Damask Silk Banquet Tables */}
+      {/* 1. 36 Luminous Liquid-Silk Satin Draped Tablecloths with Deep Scalloped Waves */}
       <instancedMesh
-        ref={tableBodyInstRef}
-        args={[geo.tableBody, undefined, TABLE_COUNT]}
+        ref={tableclothInstRef}
+        args={[geo.tablecloth, undefined, TABLE_COUNT]}
         frustumCulled={false}
+        castShadow
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial
-          map={pleatedSilkMap}
-          normalMap={pleatedSilkNormalMap}
-          normalScale={[0.42, 0.42]}
-          color="#faf6ee"
-          roughness={0.5}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      {/* Clear Tempered Lazy-Susan Glass Turntables */}
-      <instancedMesh
-        ref={turntableInstRef}
-        args={[geo.turntable, undefined, TABLE_COUNT]}
-        frustumCulled={false}
-        receiveShadow
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#f7fafc"
-          roughness={0.04}
+        <meshPhysicalMaterial
+          color="#fcfaf7"
+          roughness={0.3}
           metalness={0.0}
-          envMapIntensity={1.5}
-          transparent
-          opacity={0.76}
-        />
-      </instancedMesh>
-      {/* Tall Clear Crystal Glass Centerpiece Trumpet Vases */}
-      <instancedMesh
-        ref={centerpieceStemInstRef}
-        args={[geo.centerStem, undefined, TABLE_COUNT]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fffdf8"
-          roughness={0.04}
-          metalness={0.05}
-          envMapIntensity={1.85}
-          transparent
-          opacity={0.62}
-        />
-      </instancedMesh>
-      {/* 108 Warm Glowing Table Votive Candles */}
-      <instancedMesh
-        ref={votiveInstRef}
-        args={[geo.votiveCandle, undefined, TOTAL_VOTIVES]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fff4d2"
-          emissive="#ffcf6e"
-          emissiveIntensity={1.45}
-          roughness={0.22}
-          toneMapped={false}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={floorRingInstRef}
-        args={[geo.floorRing, undefined, TABLE_COUNT]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#dfc07a"
-          metalness={0.94}
-          roughness={0.92}
-          roughnessMap={metalRoughnessMap}
-          transparent
-          opacity={0.34}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
-
-      {/* 216 Refined Champagne-Ivory Chiavari Chairs & Flowing Sheer Ivory Sashes */}
-      <instancedMesh
-        ref={chairSeatInstRef}
-        args={[geo.chairSeat, undefined, TOTAL_CHAIRS]}
-        frustumCulled={false}
-        receiveShadow
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          map={pleatedSilkMap}
-          normalMap={pleatedSilkNormalMap}
-          normalScale={[0.28, 0.28]}
-          color="#f6f1e6"
-          roughness={0.46}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={chairBackInstRef}
-        args={[geo.chairBack, undefined, TOTAL_CHAIRS]}
-        frustumCulled={false}
-        receiveShadow
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#e8decb"
-          metalness={0.42}
-          roughness={0.34}
+          clearcoat={0.22}
+          clearcoatRoughness={0.32}
+          sheen={1.0}
+          sheenRoughness={0.24}
+          sheenColor="#ffffff"
           envMapIntensity={1.35}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+
+      {/* 2. Brushed Champagne Swivel Pedestal, Fresnel Tempered Glass Lazy Susan & Gold Rim */}
+      <instancedMesh
+        ref={swivelBaseInstRef}
+        args={[geo.swivelBase, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#dfc17a"
+          metalness={0.92}
+          roughness={0.28}
+          envMapIntensity={1.55}
           wireframe={wireframe}
         />
       </instancedMesh>
       <instancedMesh
-        ref={chairBowInstRef}
-        args={[geo.chairBow, undefined, TOTAL_CHAIRS]}
+        ref={turntableGlassInstRef}
+        args={[geo.turntableGlass, customMats.lazySusanGlassMat, TABLE_COUNT]}
         frustumCulled={false}
         receiveShadow
         raycast={NOOP_RAYCAST}
+      />
+      <instancedMesh
+        ref={turntableRimInstRef}
+        args={[geo.turntableRim, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
-          color="#faf6ee"
-          roughness={0.36}
-          metalness={0.0}
+          color="#e2be70"
+          metalness={0.95}
+          roughness={0.24}
+          roughnessMap={metalRoughnessMap}
+          normalMap={metalNormalMap}
+          envMapIntensity={1.65}
+          wireframe={wireframe}
         />
       </instancedMesh>
 
-      {/* 288 Champagne-Gold Charger Plates, Warm Ivory Napkins, Crystal Goblets & Bone-China Plates */}
+      {/* 3. Tall 0.72m Fluted Fresnel Crystal Trumpet Vases & Internal Water Column */}
       <instancedMesh
-        ref={chargerInstRef}
-        args={[geo.chargerPlate, undefined, TOTAL_SETTINGS]}
+        ref={vaseWaterInstRef}
+        args={[geo.vaseWater, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#e2efea"
+          roughness={0.05}
+          metalness={0.0}
+          envMapIntensity={1.6}
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={vaseGlassInstRef}
+        args={[geo.vaseGlass, customMats.vaseGlassMat, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      />
+
+      {/* 4. Fuller 1.22x White-Ivory Rose, Baby's Breath, Cascading Ivy & Gold-Leaf Centerpiece GLB */}
+      <instancedMesh
+        ref={cpStemsInstRef}
+        args={[centerpiece.vaseStems.geometry, customMats.stemMat, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      />
+      <instancedMesh
+        ref={cpIvyInstRef}
+        args={[centerpiece.ivyLeaves.geometry, customMats.ivyMat, TABLE_COUNT]}
+        frustumCulled={false}
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      />
+      <instancedMesh
+        ref={cpRosesInstRef}
+        args={[centerpiece.whiteRoses.geometry, customMats.roseMat, TABLE_COUNT]}
+        frustumCulled={false}
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      />
+      <instancedMesh
+        ref={cpGoldLeavesInstRef}
+        args={[centerpiece.goldLeaves.geometry, customMats.goldLeafMat, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      />
+
+      {/* 5. 72 Tall Bordeaux Wine Bottles + Foil + Labels, 36 Porcelain Pitchers & 36 Table Signs */}
+      <instancedMesh
+        ref={wineBottleInstRef}
+        args={[geo.wineBottle, undefined, TOTAL_WINES]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#13261b"
+          roughness={0.12}
+          metalness={0.14}
+          envMapIntensity={2.0}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={wineLabelInstRef}
+        args={[geo.wineLabel, undefined, TOTAL_WINES]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          map={wineLabelMap}
+          roughness={0.42}
+          metalness={0.15}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={wineFoilInstRef}
+        args={[geo.wineFoil, undefined, TOTAL_WINES]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#dfc076"
+          metalness={0.92}
+          roughness={0.28}
+          envMapIntensity={1.6}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={cruetSetInstRef}
+        args={[geo.cruetSet, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#fbf8f1"
+          roughness={0.14}
+          metalness={0.02}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={tableSignStandInstRef}
+        args={[geo.tableSignStand, undefined, TABLE_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
           color="#e2be70"
           metalness={0.94}
-          roughness={0.86}
-          roughnessMap={metalRoughnessMap}
-          normalMap={metalNormalMap}
-          envMapIntensity={1.45}
+          roughness={0.26}
+          envMapIntensity={1.65}
+          vertexColors
+          wireframe={wireframe}
         />
       </instancedMesh>
       <instancedMesh
-        ref={napkinInstRef}
-        args={[geo.napkin, undefined, TOTAL_SETTINGS]}
+        ref={tableSignFaceInstRef}
+        args={[geo.tableSignFace, undefined, TABLE_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#f3ece0" roughness={0.54} />
+        <meshStandardMaterial map={tableNumberSignMap} roughness={0.36} wireframe={wireframe} />
+      </instancedMesh>
+
+      {/* 5b. 7 Life-Sized Photorealistic 3D Feast Dishes on all 36 Lazy Susans (real photography + bump/roughness + 3D relief) */}
+      <instancedMesh
+        ref={feastPorcelainInstRef}
+        args={[geo.feastPorcelain, undefined, TABLE_COUNT]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#ffffff"
+          roughness={0.12}
+          metalness={0.01}
+          clearcoat={0.82}
+          clearcoatRoughness={0.1}
+          envMapIntensity={1.35}
+          vertexColors
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh
-        ref={gobletInstRef}
-        args={[geo.goblet, undefined, TOTAL_SETTINGS]}
+        ref={feastSilverTrimInstRef}
+        args={[geo.feastSilverTrim, undefined, TABLE_COUNT]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
-          color="#fffdf8"
-          roughness={0.03}
-          metalness={0.0}
+          color="#e8edf2"
+          metalness={0.94}
+          roughness={0.18}
           envMapIntensity={1.7}
-          transparent
-          opacity={0.5}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      {geo.dishReliefGeos.map((item, idx) => {
+        const texSet = dishTextureSets[idx];
+        return (
+          <instancedMesh
+            key={item.courseId}
+            ref={(el) => {
+              feastDishInstRefs.current[idx] = el;
+            }}
+            args={[item.geometry, undefined, TABLE_COUNT]}
+            frustumCulled={false}
+            castShadow
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          >
+            <meshStandardMaterial
+              map={texSet.colorMap}
+              bumpMap={texSet.bumpMap}
+              bumpScale={texSet.bumpScale}
+              roughnessMap={texSet.roughnessMap}
+              roughness={1.0}
+              metalness={0.02}
+              envMapIntensity={1.15}
+              wireframe={wireframe}
+            />
+          </instancedMesh>
+        );
+      })}
+
+      {/* 6. 288 White Lacquered Chiavari Chairs with Solid Ivory Cushion & Whisper-Soft Pastel Blue Chiffon */}
+      <instancedMesh
+        ref={chairFrameInstRef}
+        args={[geo.chairFrame, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#fcfbf8"
+          roughness={0.22}
+          metalness={0.04}
+          clearcoat={0.6}
+          clearcoatRoughness={0.16}
+          envMapIntensity={1.25}
+          vertexColors
+          wireframe={wireframe}
         />
       </instancedMesh>
       <instancedMesh
-        ref={plateInstRef}
-        args={[geo.plate, undefined, TOTAL_PLATES]}
+        ref={chairCushionInstRef}
+        args={[geo.chairCushion, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#f7f2e8"
+          roughness={0.54}
+          metalness={0.0}
+          sheen={0.78}
+          sheenRoughness={0.46}
+          sheenColor="#ffffff"
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={chairDrapeInstRef}
+        args={[geo.chairDrape, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#cfe7fb"
+          roughness={0.46}
+          metalness={0.01}
+          sheen={0.85}
+          sheenRoughness={0.42}
+          sheenColor="#f7fbff"
+          envMapIntensity={0.98}
+          side={THREE.DoubleSide}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+
+      {/* 7. 288 Complete Luxury Guest Place Settings with Baked AO & 3-Glass Fresnel Stemware */}
+      <instancedMesh
+        ref={chargerInstRef}
+        args={[geo.charger, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#e0bc6c"
+          metalness={0.93}
+          roughness={0.26}
+          roughnessMap={metalRoughnessMap}
+          normalMap={metalNormalMap}
+          envMapIntensity={1.55}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={porcelainPlateInstRef}
+        args={[geo.porcelainPlate, undefined, TOTAL_SEATS]}
         frustumCulled={false}
         receiveShadow
         raycast={NOOP_RAYCAST}
       >
-        <meshStandardMaterial color="#faf7f0" roughness={0.12} />
+        <meshStandardMaterial
+          map={porcelainPlateMap}
+          roughness={0.13}
+          metalness={0.02}
+          envMapIntensity={1.25}
+          vertexColors
+          wireframe={wireframe}
+        />
       </instancedMesh>
+      <instancedMesh
+        ref={menuCardInstRef}
+        args={[geo.menuCard, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial map={tableMenuCardMap} roughness={0.48} metalness={0.0} wireframe={wireframe} />
+      </instancedMesh>
+      <instancedMesh
+        ref={fanNapkinInstRef}
+        args={[geo.fanNapkin, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#faf6ee"
+          roughness={0.54}
+          metalness={0.0}
+          sheen={0.78}
+          sheenRoughness={0.48}
+          sheenColor="#ffffff"
+          side={THREE.DoubleSide}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={cutlerySilverInstRef}
+        args={[geo.cutlerySilver, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#e8edf2"
+          metalness={0.96}
+          roughness={0.16}
+          envMapIntensity={1.75}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={porcelainSidesInstRef}
+        args={[geo.porcelainSides, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#fcfaf5"
+          roughness={0.14}
+          metalness={0.02}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={chopsticksInstRef}
+        args={[geo.chopsticks, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial
+          color="#f2e6cc"
+          roughness={0.34}
+          metalness={0.05}
+          vertexColors
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={wineLiquidRedInstRef}
+        args={[geo.wineLiquidRed, undefined, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshPhysicalMaterial
+          color="#4f0a17"
+          roughness={0.08}
+          metalness={0.05}
+          clearcoat={1.0}
+          clearcoatRoughness={0.04}
+          envMapIntensity={1.6}
+          wireframe={wireframe}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={stemwareInstRef}
+        args={[geo.stemware, customMats.stemwareGlassMat, TOTAL_SEATS]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      />
 
-      {FEAST_COURSES.map((course, cIdx) => (
-        <instancedMesh
-          key={course.id}
-          ref={(el) => {
-            dishCourseRefs.current[cIdx] = el;
-          }}
-          args={[geo.dishCircle, undefined, TABLE_COUNT]}
-          frustumCulled={false}
-          raycast={NOOP_RAYCAST}
-        >
-          <meshStandardMaterial map={dishTextures[cIdx]} roughness={0.28} metalness={0.02} />
-        </instancedMesh>
-      ))}
-
-      {/* 12 Slender Crystal Floral Pillars */}
+      {/* 8. 12 Slender Crystal Floral Pillars */}
       <instancedMesh
         ref={pillarBaseInstRef}
         args={[geo.pillarBase, undefined, PILLAR_COUNT]}
@@ -639,7 +1130,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         />
       </instancedMesh>
 
-      {/* 14 Grand Sparkling Warm Champagne Crystal Ballroom Chandeliers */}
+      {/* 9. 14 Grand Sparkling Warm Champagne Crystal Ballroom Chandeliers */}
       {HALL_CHANDELIERS.map(([cx, cy, cz], idx) => (
         <group key={idx} position={[cx, cy, cz]}>
           <mesh position={[0, 1.32, 0]} raycast={NOOP_RAYCAST}>
@@ -697,10 +1188,9 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         </group>
       ))}
 
-      {/* Sparkling crystal drops on every chandelier + Grand Clear Crystal Chandelier at the hall center */}
       <CrystalChandelierRig chandeliers={HALL_CHANDELIERS} wireframe={wireframe} />
 
-      {/* PBR Lit 36 Table Centerpieces, 12 Pillar Plumes & 20 Hanging Floral Baskets with Gold Cords */}
+      {/* 10. 12 Pillar Floral Plumes & 20 Hanging Floral Baskets with Gold Cords */}
       <instancedMesh
         ref={cloudCordInstRef}
         args={[geo.cloudCord, undefined, CLOUD_CLUSTER_POSITIONS.length]}
@@ -709,13 +1199,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       >
         <meshStandardMaterial color="#e2be70" metalness={0.94} roughness={0.35} envMapIntensity={1.5} />
       </instancedMesh>
-      <LushFloralBatch items={hallBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
+      <LushFloralBatch items={pillarBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
-
-      <mesh ref={hoverRingRef} visible={false} rotation-x={-Math.PI / 2} raycast={NOOP_RAYCAST}>
-        <ringGeometry args={[1.5, 1.94, 36]} />
-        <meshBasicMaterial color="#38bdf8" transparent opacity={0.9} side={THREE.DoubleSide} />
-      </mesh>
 
       <instancedMesh
         ref={proxyInstRef}
@@ -741,8 +1226,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           useWeddingStore.getState().openHotspotModal(
             { kind: "feast_menu", tableName: `${vipLeft.name} • ${vipLeft.guestGroup}` },
             {
-              standPos: [vipLeft.position[0] + 3.5, 2.45, vipLeft.position[1] + 3.4],
-              lookAt: [vipLeft.position[0], 0.96, vipLeft.position[1]],
+              standPos: [vipLeft.position[0] + 3.45, 1.88, vipLeft.position[1] + 3.35],
+              lookAt: [vipLeft.position[0], 0.84, vipLeft.position[1]],
             },
           )
         }
@@ -757,8 +1242,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           useWeddingStore.getState().openHotspotModal(
             { kind: "feast_menu", tableName: `${vipRight.name} • ${vipRight.guestGroup}` },
             {
-              standPos: [vipRight.position[0] - 3.5, 2.45, vipRight.position[1] + 3.4],
-              lookAt: [vipRight.position[0], 0.96, vipRight.position[1]],
+              standPos: [vipRight.position[0] - 3.45, 1.88, vipRight.position[1] + 3.35],
+              lookAt: [vipRight.position[0], 0.84, vipRight.position[1]],
             },
           )
         }

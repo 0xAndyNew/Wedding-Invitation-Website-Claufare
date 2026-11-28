@@ -3,12 +3,19 @@
 import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { MODEL_ASSETS } from "@/world/modelAssets";
 
-const TREE_A_GLB = "/models/blossom-tree-a.glb?v=11";
-const TREE_B_GLB = "/models/blossom-tree-b.glb?v=11";
-const CLUMP_A_GLB = "/models/floral-clump-a.glb?v=12";
-const CLUMP_B_GLB = "/models/floral-clump-b.glb?v=12";
-const CEILING_CLOUD_GLB = "/models/ceiling-floral-cloud.glb?v=10";
+const TREE_A_GLB = MODEL_ASSETS.TREE_A;
+const TREE_B_GLB = MODEL_ASSETS.TREE_B;
+const CLUMP_A_GLB = MODEL_ASSETS.CLUMP_A;
+const CLUMP_B_GLB = MODEL_ASSETS.CLUMP_B;
+const FRENCH_ROSE_GLB = MODEL_ASSETS.FRENCH_ROSE;
+const AISLE_CLOUD_GLB = MODEL_ASSETS.AISLE_CLOUD;
+const AISLE_CROWN_GLB = MODEL_ASSETS.AISLE_CROWN;
+const CEILING_CLOUD_GLB = MODEL_ASSETS.CEILING_CLOUD;
+const TABLE_CENTERPIECE_GLB = MODEL_ASSETS.TABLE_CENTERPIECE;
+const STAGE_WISTERIA_TREE_GLB = MODEL_ASSETS.STAGE_WISTERIA_TREE;
+const WISHING_TREE_GLB = MODEL_ASSETS.WISHING_TREE;
 
 export interface ExtractedGLBMesh {
   geometry: THREE.BufferGeometry;
@@ -36,6 +43,26 @@ export interface CeilingCloudGLBAsset {
   roses: ExtractedGLBMesh;
   leaves: ExtractedGLBMesh;
   garlands: ExtractedGLBMesh;
+}
+
+export interface TableCenterpieceGLBAsset {
+  whiteRoses: ExtractedGLBMesh;
+  ivyLeaves: ExtractedGLBMesh;
+  goldLeaves: ExtractedGLBMesh;
+  vaseStems: ExtractedGLBMesh;
+}
+
+export interface WishingCardAnchor {
+  pos: [number, number, number];
+  rotY: number;
+}
+
+export interface StageTreeGLBAsset {
+  wood: ExtractedGLBMesh;
+  cloud: ExtractedGLBMesh;
+  canopy: ExtractedGLBMesh;
+  leaves: ExtractedGLBMesh;
+  cardAnchors?: WishingCardAnchor[];
 }
 
 function extractNamedMesh(root: THREE.Object3D, meshName: string): ExtractedGLBMesh {
@@ -112,10 +139,16 @@ export function useBotanicalTreeGLBs(): {
 export function useBotanicalFloralGLBs(): {
   clumpA: FloralClumpGLBAsset;
   clumpB: FloralClumpGLBAsset;
+  frenchRose: FloralClumpGLBAsset;
+  aisleCloud: FloralClumpGLBAsset;
+  aisleCrown: FloralClumpGLBAsset;
   ceilingCloud: CeilingCloudGLBAsset;
 } {
   const gltfClumpA = useGLTF(CLUMP_A_GLB);
   const gltfClumpB = useGLTF(CLUMP_B_GLB);
+  const gltfFrenchRose = useGLTF(FRENCH_ROSE_GLB);
+  const gltfAisleCloud = useGLTF(AISLE_CLOUD_GLB);
+  const gltfAisleCrown = useGLTF(AISLE_CROWN_GLB);
   const gltfCloud = useGLTF(CEILING_CLOUD_GLB);
 
   return useMemo(
@@ -130,18 +163,98 @@ export function useBotanicalFloralGLBs(): {
         roses: extractNamedMesh(gltfClumpB.scene, "Roses"),
         leaves: extractNamedMesh(gltfClumpB.scene, "Leaves"),
       },
+      frenchRose: {
+        stems: extractNamedMesh(gltfFrenchRose.scene, "Stems"),
+        roses: extractNamedMesh(gltfFrenchRose.scene, "Roses"),
+        leaves: extractNamedMesh(gltfFrenchRose.scene, "Leaves"),
+      },
+      aisleCloud: {
+        stems: extractNamedMesh(gltfAisleCloud.scene, "Stems"),
+        roses: extractNamedMesh(gltfAisleCloud.scene, "Roses"),
+        leaves: extractNamedMesh(gltfAisleCloud.scene, "Leaves"),
+      },
+      aisleCrown: {
+        stems: extractNamedMesh(gltfAisleCrown.scene, "Stems"),
+        roses: extractNamedMesh(gltfAisleCrown.scene, "Roses"),
+        leaves: extractNamedMesh(gltfAisleCrown.scene, "Leaves"),
+      },
       ceilingCloud: {
         roses: extractNamedMesh(gltfCloud.scene, "CloudRoses"),
         leaves: extractNamedMesh(gltfCloud.scene, "CloudLeaves"),
         garlands: extractNamedMesh(gltfCloud.scene, "CloudGarlands"),
       },
     }),
-    [gltfClumpA.scene, gltfClumpB.scene, gltfCloud.scene],
+    [
+      gltfClumpA.scene,
+      gltfClumpB.scene,
+      gltfFrenchRose.scene,
+      gltfAisleCloud.scene,
+      gltfAisleCrown.scene,
+      gltfCloud.scene,
+    ],
   );
+}
+
+/**
+ * Loads the luxury white-ivory rose, baby's breath, cascading ivy & gold-leaf
+ * banquet table centerpiece `.glb` (with embedded PBR textures & internal vase stems).
+ */
+export function useTableCenterpieceGLB(): TableCenterpieceGLBAsset {
+  const gltf = useGLTF(TABLE_CENTERPIECE_GLB);
+
+  return useMemo(
+    () => ({
+      whiteRoses: extractNamedMesh(gltf.scene, "WhiteRoses"),
+      ivyLeaves: extractNamedMesh(gltf.scene, "IvyLeaves"),
+      goldLeaves: extractNamedMesh(gltf.scene, "GoldLeaves"),
+      vaseStems: extractNamedMesh(gltf.scene, "VaseStems"),
+    }),
+    [gltf.scene],
+  );
+}
+
+/**
+ * Loads the photorealistic bleached-wood Stage Corner Wisteria/Blossom Tree
+ * and Right-Wing 3D Wishing Tree `.glb` models (with embedded 1K PBR bark,
+ * macro blossom/hydrangea/wisteria atlas, and sculpted 3D flowers & leaves).
+ */
+export function useStageTreeGLBs(): {
+  wisteriaTree: StageTreeGLBAsset;
+  wishingTree: StageTreeGLBAsset;
+} {
+  const gltfWisteria = useGLTF(STAGE_WISTERIA_TREE_GLB);
+  const gltfWishing = useGLTF(WISHING_TREE_GLB);
+
+  return useMemo(() => {
+    const rawAnchors = gltfWishing.scene.userData?.cardAnchors;
+    const cardAnchors = Array.isArray(rawAnchors) ? (rawAnchors as WishingCardAnchor[]) : undefined;
+
+    return {
+      wisteriaTree: {
+        wood: extractNamedMesh(gltfWisteria.scene, "Wood"),
+        cloud: extractNamedMesh(gltfWisteria.scene, "Cloud"),
+        canopy: extractNamedMesh(gltfWisteria.scene, "Canopy"),
+        leaves: extractNamedMesh(gltfWisteria.scene, "Leaves"),
+      },
+      wishingTree: {
+        wood: extractNamedMesh(gltfWishing.scene, "Wood"),
+        cloud: extractNamedMesh(gltfWishing.scene, "Cloud"),
+        canopy: extractNamedMesh(gltfWishing.scene, "Canopy"),
+        leaves: extractNamedMesh(gltfWishing.scene, "Leaves"),
+        cardAnchors,
+      },
+    };
+  }, [gltfWisteria.scene, gltfWishing.scene]);
 }
 
 useGLTF.preload(TREE_A_GLB);
 useGLTF.preload(TREE_B_GLB);
 useGLTF.preload(CLUMP_A_GLB);
 useGLTF.preload(CLUMP_B_GLB);
+useGLTF.preload(FRENCH_ROSE_GLB);
+useGLTF.preload(AISLE_CLOUD_GLB);
+useGLTF.preload(AISLE_CROWN_GLB);
 useGLTF.preload(CEILING_CLOUD_GLB);
+useGLTF.preload(TABLE_CENTERPIECE_GLB);
+useGLTF.preload(STAGE_WISTERIA_TREE_GLB);
+useGLTF.preload(WISHING_TREE_GLB);

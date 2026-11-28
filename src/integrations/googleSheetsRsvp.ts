@@ -8,10 +8,13 @@ export interface SubmitRsvpResult {
 
 /**
  * Sends guest wishes & RSVP attendance directly to a free Google Sheets Apps Script Web App URL
- * if configured in `NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL`, while always succeeding locally for instant UI feedback.
+ * if configured in SQLite or `NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL`.
  */
-export async function submitWishToGoogleSheets(wish: GuestWish): Promise<SubmitRsvpResult> {
-  const endpoint = WEDDING_INFO.googleSheetsWebhookUrl.trim();
+export async function submitWishToGoogleSheets(
+  wish: GuestWish,
+  customWebhookUrl?: string,
+): Promise<SubmitRsvpResult> {
+  const endpoint = (customWebhookUrl ?? WEDDING_INFO.googleSheetsWebhookUrl).trim();
   if (!endpoint) {
     return { ok: true, savedToCloud: false };
   }

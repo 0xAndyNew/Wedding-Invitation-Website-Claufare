@@ -14,8 +14,8 @@ export interface FloralPlacement {
   s: number;
   ry?: number;
   rz?: number;
-  /** Explicitly choose pure 3D Rose bush (`clumpA`) or pure 3D Hydrangea bush (`clumpB`). Defaults to alternating even/odd. */
-  variant?: "rose" | "hydrangea";
+  /** Explicitly choose pure 3D Rose bush (`clumpA`), pure 3D Hydrangea bush (`clumpB`), French Rose (`frenchRose`), low white-blue aisle cloud (`aisleCloud`), or tall plumed aisle crown (`aisleCrown`). Defaults to alternating rose/hydrangea. */
+  variant?: "rose" | "hydrangea" | "french-rose" | "aisle-cloud" | "aisle-crown";
 }
 
 interface BatchProps {
@@ -57,18 +57,47 @@ export function LushFloralBatch({
   const rosesBInstRef = useRef<THREE.InstancedMesh>(null);
   const leavesBInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { clumpA, clumpB } = useBotanicalFloralGLBs();
+  const stemsFInstRef = useRef<THREE.InstancedMesh>(null);
+  const rosesFInstRef = useRef<THREE.InstancedMesh>(null);
+  const leavesFInstRef = useRef<THREE.InstancedMesh>(null);
+
+  const stemsACInstRef = useRef<THREE.InstancedMesh>(null);
+  const rosesACInstRef = useRef<THREE.InstancedMesh>(null);
+  const leavesACInstRef = useRef<THREE.InstancedMesh>(null);
+
+  const stemsARInstRef = useRef<THREE.InstancedMesh>(null);
+  const rosesARInstRef = useRef<THREE.InstancedMesh>(null);
+  const leavesARInstRef = useRef<THREE.InstancedMesh>(null);
+
+  const { clumpA, clumpB, frenchRose, aisleCloud, aisleCrown } = useBotanicalFloralGLBs();
   const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const { groupA, groupB } = useMemo(() => {
+  const { groupA, groupB, groupFrench, groupAisleCloud, groupAisleCrown } = useMemo(() => {
     const a: { item: FloralPlacement; origIdx: number }[] = [];
     const b: { item: FloralPlacement; origIdx: number }[] = [];
+    const f: { item: FloralPlacement; origIdx: number }[] = [];
+    const ac: { item: FloralPlacement; origIdx: number }[] = [];
+    const ar: { item: FloralPlacement; origIdx: number }[] = [];
     items.forEach((item, idx) => {
-      const isHydra = item.variant ? item.variant === "hydrangea" : idx % 2 === 1;
-      if (!isHydra) a.push({ item, origIdx: idx });
-      else b.push({ item, origIdx: idx });
+      if (item.variant === "french-rose") {
+        f.push({ item, origIdx: idx });
+      } else if (item.variant === "aisle-cloud") {
+        ac.push({ item, origIdx: idx });
+      } else if (item.variant === "aisle-crown") {
+        ar.push({ item, origIdx: idx });
+      } else {
+        const isHydra = item.variant ? item.variant === "hydrangea" : idx % 2 === 1;
+        if (!isHydra) a.push({ item, origIdx: idx });
+        else b.push({ item, origIdx: idx });
+      }
     });
-    return { groupA: a, groupB: b };
+    return {
+      groupA: a,
+      groupB: b,
+      groupFrench: f,
+      groupAisleCloud: ac,
+      groupAisleCrown: ar,
+    };
   }, [items]);
 
   const { stemsMat, rosesMat, leavesMat } = useMemo(() => {
@@ -206,7 +235,10 @@ export function LushFloralBatch({
 
     populate(groupA, stemsAInstRef.current, rosesAInstRef.current, leavesAInstRef.current);
     populate(groupB, stemsBInstRef.current, rosesBInstRef.current, leavesBInstRef.current);
-  }, [groupA, groupB, clumpA, clumpB]);
+    populate(groupFrench, stemsFInstRef.current, rosesFInstRef.current, leavesFInstRef.current);
+    populate(groupAisleCloud, stemsACInstRef.current, rosesACInstRef.current, leavesACInstRef.current);
+    populate(groupAisleCrown, stemsARInstRef.current, rosesARInstRef.current, leavesARInstRef.current);
+  }, [groupA, groupB, groupFrench, groupAisleCloud, groupAisleCrown, clumpA, clumpB, frenchRose, aisleCloud, aisleCrown]);
 
   if (items.length === 0) return null;
 
@@ -257,6 +289,84 @@ export function LushFloralBatch({
           <instancedMesh
             ref={leavesBInstRef}
             args={[clumpB.leaves.geometry, leavesMat, groupB.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
+
+      {groupFrench.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsFInstRef}
+            args={[frenchRose.stems.geometry, stemsMat, groupFrench.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={rosesFInstRef}
+            args={[frenchRose.roses.geometry, rosesMat, groupFrench.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={leavesFInstRef}
+            args={[frenchRose.leaves.geometry, leavesMat, groupFrench.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
+
+      {groupAisleCloud.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsACInstRef}
+            args={[aisleCloud.stems.geometry, stemsMat, groupAisleCloud.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={rosesACInstRef}
+            args={[aisleCloud.roses.geometry, rosesMat, groupAisleCloud.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={leavesACInstRef}
+            args={[aisleCloud.leaves.geometry, leavesMat, groupAisleCloud.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
+
+      {groupAisleCrown.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsARInstRef}
+            args={[aisleCrown.stems.geometry, stemsMat, groupAisleCrown.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={rosesARInstRef}
+            args={[aisleCrown.roses.geometry, rosesMat, groupAisleCrown.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={leavesARInstRef}
+            args={[aisleCrown.leaves.geometry, leavesMat, groupAisleCrown.length]}
             castShadow={castShadows}
             receiveShadow
             raycast={NOOP_RAYCAST}

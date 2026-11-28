@@ -5,11 +5,19 @@ import { useFrame } from "@react-three/fiber";
 import { Text, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { playCelebrationChime, playClickChime } from "@/audio/weddingSound";
-import { HOTSPOTS } from "@/data/weddingData";
+import { HOTSPOTS, safeTextureUrl } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
+import {
+  HurricaneCandleBatch,
+  type HurricaneCandlePlacement,
+} from "@/world/materials/HurricaneCandleBatch";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
+import { applyBotanicalWindAndSSS } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
+import { getGardenSoilPBR } from "@/world/materials/treePlanterSystem";
+import { useStageTreeGLBs, type WishingCardAnchor } from "@/world/materials/useBotanicalGLB";
+import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
 
 const STAGE_DECK_Y = 1.36;
 const NOOP_RAYCAST = () => null;
@@ -28,260 +36,358 @@ const ARCH_BAYS = [
 
 interface StageDecorAndStationsProps {
   wireframe: boolean;
-  pianoPulse: number;
 }
 
-interface StepCandleSpec {
-  x: number;
-  y: number;
-  z: number;
-  standH: number;
-  waxH: number;
-  glassH: number;
-}
+const STAGE_STEP_CANDLE_LIGHTS: {
+  position: [number, number, number];
+  dayIntensity: number;
+  nightIntensity: number;
+  distance: number;
+}[] = [
+  { position: [-13.5, 1.85, 4.8], dayIntensity: 4.0, nightIntensity: 14.0, distance: 15 },
+  { position: [13.5, 1.85, 4.8], dayIntensity: 4.0, nightIntensity: 14.0, distance: 15 },
+];
 
-function hash01(i: number, salt: number) {
-  const v = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
-  return v - Math.floor(v);
+/**
+ * Classical molded Carrara marble urn planter (`LatheGeometry`) with stepped plinth,
+ * tapered classical dado wall, sculpted bullnose lip, and inner recessed retaining wall.
+ */
+function createStageUrnPlanterGeometry(outerR: number, height: number, radialSegs = 40): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(outerR * 0.86, 0.0),
+    new THREE.Vector2(outerR * 0.86, height * 0.075),
+    new THREE.Vector2(outerR * 0.81, height * 0.115),
+    new THREE.Vector2(outerR * 0.76, height * 0.16),
+    new THREE.Vector2(outerR * 0.88, height * 0.78),
+    new THREE.Vector2(outerR * 0.95, height * 0.87),
+    new THREE.Vector2(outerR * 1.0, height * 0.94),
+    new THREE.Vector2(outerR * 0.99, height * 0.99),
+    new THREE.Vector2(outerR * 0.93, height),
+    new THREE.Vector2(outerR * 0.86, height * 0.975),
+    new THREE.Vector2(outerR * 0.84, height * 0.78),
+  ];
+  const geo = new THREE.LatheGeometry(pts, radialSegs);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * 2.2, uv.getY(i) * 0.85);
+  }
+  uv.needsUpdate = true;
+  geo.setAttribute("uv1", uv.clone());
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
 }
 
 /**
- * Tall Symmetric White & Pastel-Blue Wisteria/Blossom Trees framing both outer corners of the 48m stage.
- * Uses InstancedMesh for blossoms & draping pastel-blue wisteria strands so FPS stays ultra-smooth.
+ * Gently mounded organic loamy soil bed seated inside a stage marble planter,
+ * with subtle vertex AO near the stone inner wall and trunk collar.
+ */
+function createStageSoilMoundGeometry(innerR: number, edgeY: number, centerY: number, radialSegs = 28, rings = 6): THREE.BufferGeometry {
+  const outerR = innerR + 0.015;
+  const positions: number[] = [0, centerY, 0];
+  const uvs: number[] = [0.5, 0.5];
+  const colors: number[] = [0.78, 0.77, 0.76];
+  const indices: number[] = [];
+
+  for (let ri = 1; ri <= rings; ri++) {
+    const frac = ri / rings;
+    const r = outerR * frac;
+    const bell = 1 - frac * frac * (3 - 2 * frac);
+    const baseY = edgeY + (centerY - edgeY) * bell;
+    const wallAo = frac > 0.78 ? THREE.MathUtils.lerp(1.0, 0.72, (frac - 0.78) / 0.22) : 1.0;
+    const trunkAo = frac < 0.4 ? THREE.MathUtils.lerp(0.78, 1.0, frac / 0.4) : 1.0;
+    const shade = wallAo * trunkAo;
+
+    for (let si = 0; si < radialSegs; si++) {
+      const ang = (si / radialSegs) * Math.PI * 2;
+      const x = Math.cos(ang) * r;
+      const z = Math.sin(ang) * r;
+      const bump = Math.sin(ang * 3 + r * 5) * 0.006 * (1 - frac * frac);
+      positions.push(x, baseY + bump, z);
+      uvs.push(0.5 + x / (outerR * 2), 0.5 + z / (outerR * 2));
+      colors.push(shade, shade, shade);
+    }
+  }
+
+  for (let si = 0; si < radialSegs; si++) {
+    const next = (si + 1) % radialSegs;
+    indices.push(0, 1 + next, 1 + si);
+  }
+  for (let ri = 1; ri < rings; ri++) {
+    const ringStart = 1 + (ri - 1) * radialSegs;
+    const nextRingStart = 1 + ri * radialSegs;
+    for (let si = 0; si < radialSegs; si++) {
+      const next = (si + 1) % radialSegs;
+      indices.push(
+        ringStart + si,
+        ringStart + next,
+        nextRingStart + next,
+        ringStart + si,
+        nextRingStart + next,
+        nextRingStart + si,
+      );
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute("uv1", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+const cachedCardTextures: { ivory?: THREE.CanvasTexture; blue?: THREE.CanvasTexture } = {};
+function getWishingCardTexture(isBlue: boolean): THREE.CanvasTexture {
+  const key = isBlue ? "blue" : "ivory";
+  if (cachedCardTextures[key]) return cachedCardTextures[key]!;
+
+  const w = 160;
+  const h = 224;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+
+  // Fine cotton stationery base gradient
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  if (isBlue) {
+    bg.addColorStop(0, "#f2f8ff");
+    bg.addColorStop(1, "#d9ecff");
+  } else {
+    bg.addColorStop(0, "#fffdf8");
+    bg.addColorStop(1, "#f7efe0");
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle gold-foil double stationery border
+  ctx.strokeStyle = "#d4af59";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+  ctx.strokeStyle = "rgba(212, 175, 89, 0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
+
+  // Top gold eyelet ring
+  ctx.beginPath();
+  ctx.arc(w / 2, 26, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#e6c778";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(w / 2, 26, 2.8, 0, Math.PI * 2);
+  ctx.fillStyle = "#5c4a24";
+  ctx.fill();
+
+  // Miniature embossed heart crest
+  ctx.fillStyle = isBlue ? "#60a5fa" : "#d4af59";
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 62);
+  ctx.bezierCurveTo(w / 2 + 12, 50, w / 2 + 16, 38, w / 2 + 7, 38);
+  ctx.bezierCurveTo(w / 2 + 2, 38, w / 2, 43, w / 2, 45);
+  ctx.bezierCurveTo(w / 2, 43, w / 2 - 2, 38, w / 2 - 7, 38);
+  ctx.bezierCurveTo(w / 2 - 16, 38, w / 2 - 12, 50, w / 2, 62);
+  ctx.fill();
+
+  // Delicate faux cursive wish lines
+  ctx.strokeStyle = isBlue ? "rgba(56, 98, 148, 0.42)" : "rgba(122, 94, 48, 0.38)";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  const lineYs = [86, 106, 126, 146, 168];
+  const lineLens = [92, 104, 86, 98, 62];
+  lineYs.forEach((ly, idx) => {
+    const half = lineLens[idx] / 2;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - half, ly);
+    ctx.quadraticCurveTo(w / 2 - half * 0.3, ly - 3, w / 2, ly);
+    ctx.quadraticCurveTo(w / 2 + half * 0.35, ly + 3, w / 2 + half, ly - 1);
+    ctx.stroke();
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  cachedCardTextures[key] = tex;
+  return tex;
+}
+
+/**
+ * Photorealistic Tall Symmetric White & Pastel-Blue Wisteria/Blossom Trees framing both
+ * outer corners of the 48m stage (`stage-wisteria-tree.glb`):
+ *  - Natural bleached/whitewashed 1K PBR bark with organic multi-level connected limbs & roots
+ *  - Macro photographic white cherry blossoms, pastel-blue hydrangeas, ~15–20% fresh spring green leaves,
+ *    and crossed 3D weeping wisteria racemes with gentle indoor breeze & sunlit petal SSS
  */
 function StageCornerBlossomTrees({ wireframe }: { wireframe: boolean }) {
-  const blossomInstRef = useRef<THREE.InstancedMesh>(null);
-  const wisteriaInstRef = useRef<THREE.InstancedMesh>(null);
+  const { wisteriaTree } = useStageTreeGLBs();
   const { carraraMarbleMap, carraraNormalMap, carraraRoughnessMap, metalRoughnessMap, metalNormalMap } =
     useMemo(() => getWeddingProceduralTextures(), []);
+  const gardenSoilPBR = useMemo(() => getGardenSoilPBR(), []);
+  const windTimeUniform = useMemo(() => ({ value: 0 }), []);
 
-  const { branches, blossoms, wisteriaStrands, geo } = useMemo(() => {
-    const branchList: {
-      treeX: number;
-      pos: [number, number, number];
-      rot: [number, number, number];
-      rTop: number;
-      rBot: number;
-      len: number;
-    }[] = [];
-    const blossomList: { x: number; y: number; z: number; s: number; color: string }[] = [];
-    const strandList: { x: number; y: number; z: number; sx: number; sy: number; color: string }[] = [];
+  const { urnGeo, soilGeo } = useMemo(
+    () => ({
+      urnGeo: createStageUrnPlanterGeometry(0.86, 0.88, 40),
+      soilGeo: createStageSoilMoundGeometry(0.73, 0.78, 0.83, 28, 6),
+    }),
+    [],
+  );
 
-    const palette = ["#ffffff", "#f7fbff", "#e2f2ff", "#cde7ff", "#f8f4ec", "#b8ddfc"];
-
-    [-22.6, 22.6].forEach((treeX, tIdx) => {
-      const inward = treeX < 0 ? 1 : -1;
-      const baseY = STAGE_DECK_Y + 0.92;
-      const baseZ = 0.6;
-
-      // 6 graceful arching boughs fanning slightly inward to frame the sunlit window & stage
-      const boughAngles = [
-        { yaw: inward * 0.2, tilt: 0.42, len: 2.85, yOff: 2.55 },
-        { yaw: inward * 0.78, tilt: 0.52, len: 2.65, yOff: 2.35 },
-        { yaw: inward * -0.55, tilt: 0.48, len: 2.35, yOff: 2.45 },
-        { yaw: inward * 1.35, tilt: 0.56, len: 2.4, yOff: 2.2 },
-        { yaw: inward * -1.25, tilt: 0.45, len: 2.1, yOff: 2.6 },
-        { yaw: inward * 0.12, tilt: 0.24, len: 2.55, yOff: 2.95 },
-      ];
-
-      boughAngles.forEach((b, bIdx) => {
-        const dx = Math.cos(b.yaw) * Math.sin(b.tilt) * (b.len * 0.5) * inward;
-        const dy = Math.cos(b.tilt) * (b.len * 0.5);
-        const dz = Math.sin(b.yaw) * Math.sin(b.tilt) * (b.len * 0.5);
-
-        branchList.push({
-          treeX,
-          pos: [dx, b.yOff + dy, dz],
-          rot: [dz * 0.35, 0, -dx * 0.38],
-          rTop: 0.045,
-          rBot: 0.11,
-          len: b.len,
-        });
-
-        // Canopy blossom puffs along each bough tip
-        const tipX = treeX + dx * 1.95;
-        const tipY = baseY + b.yOff + dy * 1.92;
-        const tipZ = baseZ + dz * 1.95;
-
-        for (let k = 0; k < 16; k++) {
-          const seed = tIdx * 300 + bIdx * 31 + k;
-          const a1 = hash01(seed, 1) * Math.PI * 2;
-          const rad = 0.28 + hash01(seed, 2) * 1.05;
-          const ySpread = (hash01(seed, 3) - 0.35) * 0.85;
-          const bx = tipX + Math.cos(a1) * rad;
-          const by = tipY + ySpread;
-          const bz = tipZ + Math.sin(a1) * rad * 0.85;
-          blossomList.push({
-            x: bx,
-            y: by,
-            z: bz,
-            s: 0.28 + hash01(seed, 4) * 0.26,
-            color: palette[seed % palette.length],
-          });
-
-          // Delicate hanging pastel-blue & ivory wisteria strands draping beneath the canopy
-          if (k % 3 === 0) {
-            const strandLen = 0.65 + hash01(seed, 5) * 0.95;
-            strandList.push({
-              x: bx,
-              y: by - strandLen * 0.55,
-              z: bz,
-              sx: 0.075 + hash01(seed, 6) * 0.045,
-              sy: strandLen,
-              color: k % 2 === 0 ? "#d9eeff" : "#fffdf8",
-            });
-          }
-        }
-      });
-
-      // Crown cap blossoms
-      for (let c = 0; c < 18; c++) {
-        const seed = tIdx * 500 + c * 17;
-        const a = (c / 18) * Math.PI * 2;
-        const r = 0.35 + hash01(seed, 7) * 1.35;
-        blossomList.push({
-          x: treeX + Math.cos(a) * r + inward * 0.35,
-          y: baseY + 4.95 + (hash01(seed, 8) - 0.4) * 0.72,
-          z: baseZ + Math.sin(a) * r * 0.8,
-          s: 0.34 + hash01(seed, 9) * 0.24,
-          color: palette[(seed + 2) % palette.length],
-        });
-      }
+  const { woodMat, cloudMat, canopyMat, leafMat } = useMemo(() => {
+    const wMat = wisteriaTree.wood.material.clone();
+    wMat.envMapIntensity = 0.75;
+    applyBotanicalWindAndSSS(wMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.022,
+      clusterFlutterAmp: 0.0,
+      tipFlutterAmp: 0.0,
+      enableSSS: false,
+      cacheKeySuffix: "stage-wisteria-bark-v1",
     });
 
-    return {
-      branches: branchList,
-      blossoms: blossomList,
-      wisteriaStrands: strandList,
-      geo: {
-        blossom: new THREE.IcosahedronGeometry(1, 1),
-        strand: new THREE.ConeGeometry(1, 1, 7),
-      },
-    };
-  }, []);
+    const clMat = wisteriaTree.cloud.material.clone();
+    clMat.alphaTest = 0.44;
+    clMat.side = THREE.DoubleSide;
+    clMat.envMapIntensity = 0.82;
+    applyBotanicalWindAndSSS(clMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.022,
+      clusterFlutterAmp: 0.015,
+      tipFlutterAmp: 0.008,
+      enableSSS: true,
+      wrapAmount: 0.65,
+      translucencyStrength: 0.46,
+      tintColor: "#fffdf6",
+      innerOcclusionStrength: 0.12,
+      cacheKeySuffix: "stage-wisteria-cloud-v2",
+    });
+
+    const cMat = wisteriaTree.canopy.material.clone();
+    cMat.side = THREE.DoubleSide;
+    cMat.envMapIntensity = 0.84;
+    applyBotanicalWindAndSSS(cMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.022,
+      clusterFlutterAmp: 0.016,
+      tipFlutterAmp: 0.009,
+      enableSSS: true,
+      wrapAmount: 0.66,
+      translucencyStrength: 0.48,
+      tintColor: "#fffcf0",
+      innerOcclusionStrength: 0.11,
+      cacheKeySuffix: "stage-wisteria-blossom-v2",
+    });
+
+    const lMat = wisteriaTree.leaves.material.clone();
+    lMat.side = THREE.DoubleSide;
+    lMat.envMapIntensity = 0.78;
+    applyBotanicalWindAndSSS(lMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.022,
+      clusterFlutterAmp: 0.018,
+      tipFlutterAmp: 0.01,
+      enableSSS: true,
+      wrapAmount: 0.58,
+      translucencyStrength: 0.48,
+      tintColor: "#c9f28b",
+      innerOcclusionStrength: 0.13,
+      cacheKeySuffix: "stage-wisteria-leaf-v2",
+    });
+
+    return { woodMat: wMat, cloudMat: clMat, canopyMat: cMat, leafMat: lMat };
+  }, [
+    wisteriaTree.wood.material,
+    wisteriaTree.cloud.material,
+    wisteriaTree.canopy.material,
+    wisteriaTree.leaves.material,
+    windTimeUniform,
+  ]);
+
+  useEffect(() => {
+    woodMat.wireframe = wireframe;
+    cloudMat.wireframe = wireframe;
+    canopyMat.wireframe = wireframe;
+    leafMat.wireframe = wireframe;
+  }, [woodMat, cloudMat, canopyMat, leafMat, wireframe]);
 
   useEffect(() => {
     return () => {
-      geo.blossom.dispose();
-      geo.strand.dispose();
+      urnGeo.dispose();
+      soilGeo.dispose();
+      woodMat.dispose();
+      cloudMat.dispose();
+      canopyMat.dispose();
+      leafMat.dispose();
     };
-  }, [geo]);
+  }, [urnGeo, soilGeo, woodMat, cloudMat, canopyMat, leafMat]);
 
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
+  useFrame((_, delta) => {
+    windTimeUniform.value += Math.min(delta, 0.05);
+  });
 
-    blossoms.forEach((b, idx) => {
-      dummy.position.set(b.x, b.y, b.z);
-      dummy.rotation.set(idx * 0.3, idx * 0.5, 0);
-      dummy.scale.set(b.s * 1.15, b.s * 0.82, b.s * 1.15);
-      dummy.updateMatrix();
-      blossomInstRef.current?.setMatrixAt(idx, dummy.matrix);
-      blossomInstRef.current?.setColorAt(idx, color.set(b.color));
-    });
-
-    wisteriaStrands.forEach((w, idx) => {
-      dummy.position.set(w.x, w.y, w.z);
-      dummy.rotation.set(Math.PI, idx * 0.6, 0);
-      dummy.scale.set(w.sx, w.sy, w.sx);
-      dummy.updateMatrix();
-      wisteriaInstRef.current?.setMatrixAt(idx, dummy.matrix);
-      wisteriaInstRef.current?.setColorAt(idx, color.set(w.color));
-    });
-
-    [blossomInstRef.current, wisteriaInstRef.current].forEach((inst) => {
-      if (inst) {
-        inst.instanceMatrix.needsUpdate = true;
-        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-        inst.computeBoundingSphere();
-      }
-    });
-  }, [blossoms, wisteriaStrands]);
+  const cornerSpecs: { tx: number; rotY: number; scale: [number, number, number] }[] = [
+    { tx: -22.6, rotY: 0.22, scale: [0.91, 1.0, 0.91] },
+    { tx: 22.6, rotY: Math.PI - 0.26, scale: [0.9, 0.99, 0.9] },
+  ];
 
   return (
     <group>
-      {[-22.6, 22.6].map((tx, tIdx) => (
+      {cornerSpecs.map(({ tx, rotY, scale }) => (
         <group key={tx} position={[tx, STAGE_DECK_Y, 0.6]}>
-          {/* Tall Sculpted Carrara Marble Planter + Champagne-Gold Collar */}
-          <mesh position={[0, 0.46, 0]} receiveShadow raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.82, 0.68, 0.92, 24]} />
+          {/* Classical Molded Carrara Marble Urn Planter + Brushed Champagne-Gold Collar */}
+          <mesh geometry={urnGeo} receiveShadow raycast={NOOP_RAYCAST}>
             <meshStandardMaterial
               map={carraraMarbleMap}
               normalMap={carraraNormalMap}
               roughnessMap={carraraRoughnessMap}
               color="#f8f4ec"
-              roughness={0.78}
+              roughness={0.72}
               wireframe={wireframe}
             />
           </mesh>
-          <mesh position={[0, 0.92, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
-            <torusGeometry args={[0.82, 0.04, 10, 32]} />
+          <mesh position={[0, 0.85, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
+            <torusGeometry args={[0.855, 0.026, 12, 40]} />
             <meshStandardMaterial
               color="#e2be70"
               metalness={0.95}
-              roughness={0.45}
+              roughness={0.4}
               roughnessMap={metalRoughnessMap}
               normalMap={metalNormalMap}
               envMapIntensity={1.55}
+              wireframe={wireframe}
+            />
+          </mesh>
+          {/* Recessed Rich Loamy Garden Soil Mound */}
+          <mesh geometry={soilGeo} receiveShadow raycast={NOOP_RAYCAST}>
+            <meshStandardMaterial
+              map={gardenSoilPBR.map}
+              normalMap={gardenSoilPBR.normalMap}
+              roughnessMap={gardenSoilPBR.roughnessMap}
+              aoMap={gardenSoilPBR.aoMap}
+              aoMapIntensity={0.65}
+              vertexColors
+              roughness={1.0}
+              wireframe={wireframe}
             />
           </mesh>
 
-          {/* Sculptural Ivory-Pearl Tree Trunk */}
-          <mesh position={[0, 2.35, 0]} receiveShadow raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.14, 0.25, 2.95, 14]} />
-            <meshStandardMaterial color="#f0e8dc" roughness={0.62} metalness={0.04} wireframe={wireframe} />
-          </mesh>
-
-          {/* Arching Ivory Branches */}
-          {branches
-            .filter((br) => br.treeX === tx)
-            .map((br, bIdx) => (
-              <mesh
-                key={`${tIdx}-${bIdx}`}
-                position={[br.pos[0], br.pos[1] + 0.92, br.pos[2]]}
-                rotation={br.rot}
-                raycast={NOOP_RAYCAST}
-              >
-                <cylinderGeometry args={[br.rTop, br.rBot, br.len, 10]} />
-                <meshStandardMaterial color="#f2ebe0" roughness={0.58} wireframe={wireframe} />
-              </mesh>
-            ))}
+          {/* Photorealistic Bleached-Wood Wisteria & White-Blue Blossom Tree */}
+          <group position={[0, 0.82, 0]} rotation-y={rotY} scale={scale}>
+            <mesh geometry={wisteriaTree.wood.geometry} material={woodMat} receiveShadow raycast={NOOP_RAYCAST} />
+            <mesh geometry={wisteriaTree.cloud.geometry} material={cloudMat} raycast={NOOP_RAYCAST} />
+            <mesh geometry={wisteriaTree.canopy.geometry} material={canopyMat} raycast={NOOP_RAYCAST} />
+            <mesh geometry={wisteriaTree.leaves.geometry} material={leafMat} raycast={NOOP_RAYCAST} />
+          </group>
         </group>
       ))}
-
-      {/* Instanced Soft White & Baby-Blue Blossoms */}
-      <instancedMesh
-        ref={blossomInstRef}
-        args={[geo.blossom, undefined, blossoms.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive="#dff0ff"
-          emissiveIntensity={0.14}
-          roughness={0.42}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
-
-      {/* Instanced Draping Pastel-Blue & Ivory Wisteria Strands */}
-      <instancedMesh
-        ref={wisteriaInstRef}
-        args={[geo.strand, undefined, wisteriaStrands.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive="#cce8ff"
-          emissiveIntensity={0.22}
-          roughness={0.35}
-          transparent
-          opacity={0.92}
-          wireframe={wireframe}
-        />
-      </instancedMesh>
     </group>
   );
 }
@@ -373,19 +479,12 @@ function ArchFairyLightCurtain({ wireframe }: { wireframe: boolean }) {
 }
 
 /**
- * Symmetric low floral clusters + crystal hurricane candles stepping down both ends of the 4-tier stage stairs.
+ * Symmetric low floral clusters + photorealistic crystal hurricane candles stepping down both ends of the 4-tier stage stairs.
  */
 function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
-  const standInstRef = useRef<THREE.InstancedMesh>(null);
-  const waxInstRef = useRef<THREE.InstancedMesh>(null);
-  const flameInstRef = useRef<THREE.InstancedMesh>(null);
-  const glassInstRef = useRef<THREE.InstancedMesh>(null);
-
-  const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
-
-  const { stepBouquets, stepCandles, geo, glowGeo } = useMemo(() => {
+  const { stepBouquets, stepCandles } = useMemo(() => {
     const bouquets: FloralPlacement[] = [];
-    const candles: StepCandleSpec[] = [];
+    const candles: HurricaneCandlePlacement[] = [];
 
     // 4 stair tiers: top deck to bottom floor
     const tiers = [
@@ -397,7 +496,7 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
 
     [-1, 1].forEach((side) => {
       tiers.forEach((tier, tIdx) => {
-        // Outer stair-end floral + crystal candle pair
+        // Outer stair-end floral + staggered crystal hurricane candle pair sitting directly on marble tread
         const ox = side * tier.outerX;
         bouquets.push({
           x: ox,
@@ -407,8 +506,8 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
           ry: side * 0.8 + tIdx * 1.1,
         });
         candles.push(
-          { x: ox - side * 0.52, y: tier.y, z: tier.z + 0.08, standH: 0.18, waxH: 0.3, glassH: 0.44 },
-          { x: ox - side * 0.78, y: tier.y, z: tier.z - 0.1, standH: 0.08, waxH: 0.22, glassH: 0.34 },
+          { x: ox - side * 0.52, y: tier.y, z: tier.z + 0.08, glassR: 0.085, glassH: 0.42, waxH: 0.31 },
+          { x: ox - side * 0.78, y: tier.y, z: tier.z - 0.1, glassR: 0.075, glassH: 0.28, waxH: 0.2 },
         );
 
         // Inner stair-edge accent flanking the center round podium
@@ -422,235 +521,32 @@ function StageStepEdgeAccents({ wireframe }: { wireframe: boolean }) {
             ry: tIdx * 1.4,
           });
         }
+        const innerTall = tIdx % 2 === 1;
         candles.push({
           x: ix + side * 0.48,
           y: tier.y,
           z: tier.z + 0.12,
-          standH: 0.14 + (tIdx % 2) * 0.12,
-          waxH: 0.26,
-          glassH: 0.4,
+          glassR: innerTall ? 0.084 : 0.078,
+          glassH: innerTall ? 0.41 : 0.33,
+          waxH: innerTall ? 0.3 : 0.24,
         });
       });
     });
 
-    const glowPts = new Float32Array(candles.length * 3);
-    candles.forEach((c, idx) => {
-      glowPts[idx * 3] = c.x;
-      glowPts[idx * 3 + 1] = c.y + c.standH + c.waxH + 0.05;
-      glowPts[idx * 3 + 2] = c.z;
-    });
-    const gGeo = new THREE.BufferGeometry();
-    gGeo.setAttribute("position", new THREE.BufferAttribute(glowPts, 3));
-    gGeo.computeBoundingSphere();
-
     return {
       stepBouquets: bouquets,
       stepCandles: candles,
-      glowGeo: gGeo,
-      geo: {
-        stand: new THREE.CylinderGeometry(0.075, 0.095, 1.0, 12),
-        wax: new THREE.CylinderGeometry(0.052, 0.052, 1.0, 10),
-        flame: new THREE.ConeGeometry(0.024, 0.08, 8),
-        glass: new THREE.CylinderGeometry(0.09, 0.09, 1.0, 14, 1, true),
-      },
     };
   }, []);
-
-  useEffect(() => {
-    return () => {
-      geo.stand.dispose();
-      geo.wax.dispose();
-      geo.flame.dispose();
-      geo.glass.dispose();
-      glowGeo.dispose();
-    };
-  }, [geo, glowGeo]);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    stepCandles.forEach((c, idx) => {
-      dummy.rotation.set(0, 0, 0);
-
-      dummy.position.set(c.x, c.y + c.standH / 2, c.z);
-      dummy.scale.set(1, c.standH, 1);
-      dummy.updateMatrix();
-      standInstRef.current?.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(c.x, c.y + c.standH + c.waxH / 2, c.z);
-      dummy.scale.set(1, c.waxH, 1);
-      dummy.updateMatrix();
-      waxInstRef.current?.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(c.x, c.y + c.standH + c.waxH + 0.045, c.z);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      flameInstRef.current?.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(c.x, c.y + c.standH + c.glassH / 2, c.z);
-      dummy.scale.set(1, c.glassH, 1);
-      dummy.updateMatrix();
-      glassInstRef.current?.setMatrixAt(idx, dummy.matrix);
-    });
-
-    [standInstRef.current, waxInstRef.current, flameInstRef.current, glassInstRef.current].forEach((inst) => {
-      if (inst) {
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-      }
-    });
-  }, [stepCandles]);
 
   return (
     <group>
       <LushFloralBatch items={stepBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
-
-      <instancedMesh
-        ref={standInstRef}
-        args={[geo.stand, undefined, stepCandles.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#e2be70" metalness={0.94} roughness={0.35} envMapIntensity={1.6} />
-      </instancedMesh>
-
-      <instancedMesh
-        ref={waxInstRef}
-        args={[geo.wax, undefined, stepCandles.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#fff7e2" emissive="#ffd275" emissiveIntensity={1.0} roughness={0.32} />
-      </instancedMesh>
-
-      <instancedMesh
-        ref={flameInstRef}
-        args={[geo.flame, undefined, stepCandles.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fff7da"
-          emissive="#ffca57"
-          emissiveIntensity={2.5}
-          roughness={0.1}
-          toneMapped={false}
-        />
-      </instancedMesh>
-
-      <instancedMesh
-        ref={glassInstRef}
-        args={[geo.glass, undefined, stepCandles.length]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial
-          color="#fffdf8"
-          transparent
-          opacity={0.34}
-          roughness={0.04}
-          side={THREE.DoubleSide}
-          depthWrite={false}
-        />
-      </instancedMesh>
-
-      {!wireframe && (
-        <points geometry={glowGeo} frustumCulled={false} raycast={NOOP_RAYCAST}>
-          <pointsMaterial
-            map={sparkleGlowMap}
-            color="#ffe099"
-            size={0.5}
-            transparent
-            opacity={0.76}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-            sizeAttenuation
-            toneMapped={false}
-          />
-        </points>
-      )}
-    </group>
-  );
-}
-
-/**
- * Floating 3D golden & baby-blue musical notes drifting gently above the White Grand Piano.
- */
-function PianoFloatingNotes({ pianoPulse }: { pianoPulse: number }) {
-  const groupRef = useRef<THREE.Group>(null);
-  const soundEnabled = useWeddingStore((s) => s.soundEnabled);
-  const burstTimerRef = useRef(0);
-
-  useEffect(() => {
-    if (pianoPulse > 0) {
-      burstTimerRef.current = 1.0;
-    }
-  }, [pianoPulse]);
-
-  useFrame((state, delta) => {
-    if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
-    burstTimerRef.current = Math.max(0, burstTimerRef.current - delta * 0.25);
-    const speedBoost = 1 + burstTimerRef.current * 1.4;
-    const active = soundEnabled || burstTimerRef.current > 0.02;
-
-    groupRef.current.visible = active;
-    if (!active) return;
-
-    groupRef.current.children.forEach((child, idx) => {
-      const cycle = (t * 0.42 * speedBoost + idx * 0.14) % 1;
-      child.position.y = 1.45 + cycle * 2.4;
-      child.position.x = Math.sin(t * 1.4 + idx * 1.7) * 0.58;
-      child.position.z = Math.cos(t * 1.1 + idx * 1.3) * 0.35;
-      child.rotation.y = t * 0.9 + idx;
-      const scaleFade = Math.sin(cycle * Math.PI);
-      child.scale.setScalar(0.55 + scaleFade * 0.55);
-    });
-  });
-
-  return (
-    <group ref={groupRef} position={[-12.0, STAGE_DECK_Y, 0.85]}>
-      {Array.from({ length: 7 }).map((_, idx) => {
-        const isBlue = idx % 2 === 1;
-        const noteColor = isBlue ? "#93c5fd" : "#e8c474";
-        const emissive = isBlue ? "#60a5fa" : "#f5c451";
-        return (
-          <group key={idx}>
-            {/* Note Head */}
-            <mesh position={[0, 0, 0]} rotation-z={0.35} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.09, 10, 10]} />
-              <meshStandardMaterial
-                color={noteColor}
-                emissive={emissive}
-                emissiveIntensity={0.85}
-                metalness={0.65}
-                roughness={0.22}
-              />
-            </mesh>
-            {/* Note Stem */}
-            <mesh position={[0.075, 0.18, 0]} raycast={NOOP_RAYCAST}>
-              <cylinderGeometry args={[0.014, 0.014, 0.36, 8]} />
-              <meshStandardMaterial
-                color={noteColor}
-                emissive={emissive}
-                emissiveIntensity={0.75}
-                metalness={0.7}
-                roughness={0.25}
-              />
-            </mesh>
-            {/* Note Flag */}
-            <mesh position={[0.145, 0.31, 0]} rotation-z={-0.55} raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[0.16, 0.045, 0.024]} />
-              <meshStandardMaterial
-                color={noteColor}
-                emissive={emissive}
-                emissiveIntensity={0.75}
-                metalness={0.7}
-                roughness={0.25}
-              />
-            </mesh>
-          </group>
-        );
-      })}
+      <HurricaneCandleBatch
+        items={stepCandles}
+        wireframe={wireframe}
+        accentLights={STAGE_STEP_CANDLE_LIGHTS}
+      />
     </group>
   );
 }
@@ -659,9 +555,11 @@ function PianoFloatingNotes({ pianoPulse }: { pianoPulse: number }) {
  * Left Wing Interactive Gallery & Love Story Easels flanking the left panorama screen.
  */
 function LeftWingGalleryEasels() {
+  const firstGalleryUrl = useWeddingStore((s) => s.siteData.galleryPhotos[0]?.url);
+  const firstStoryUrl = useWeddingStore((s) => s.siteData.loveStoryMilestones[0]?.imageUrl);
   const [albumTex, storyTex] = useTexture([
-    "/assets/07-couple-portrait-sample.jpg",
-    "/assets/05-mirror-aisle-and-stage.jpg",
+    safeTextureUrl(firstGalleryUrl, "/assets/07-couple-portrait-sample.jpg"),
+    safeTextureUrl(firstStoryUrl, "/assets/05-mirror-aisle-and-stage.jpg"),
   ]);
 
   useEffect(() => {
@@ -777,36 +675,146 @@ function LeftWingGalleryEasels() {
 }
 
 /**
- * Right Wing 3D Wishing Tree — dynamically hangs ivory & baby-blue blessing cards
- * for every wish in `useWeddingStore.wishes` (auto-updates when guests submit a new wish!).
+ * Photorealistic Right Wing 3D Wishing Tree (`wishing-tree.glb`) — bleached natural 1K wood bark,
+ * pure white & pastel-blue blossoms with minimal leaves, dynamically hanging gold-bordered cotton
+ * stationery blessing cards pinned directly to real branch coordinates!
  */
 function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
   const wishes = useWeddingStore((s) => s.wishes);
   const cardsGroupRef = useRef<THREE.Group>(null);
   const coupleHs = HOTSPOTS.find((h) => h.id === "hs-couple-stage")!;
+  const { wishingTree } = useStageTreeGLBs();
   const { carraraMarbleMap, carraraNormalMap, carraraRoughnessMap, metalRoughnessMap, metalNormalMap } =
     useMemo(() => getWeddingProceduralTextures(), []);
+  const gardenSoilPBR = useMemo(() => getGardenSoilPBR(), []);
+  const windTimeUniform = useMemo(() => ({ value: 0 }), []);
 
-  // Deterministic hanging anchor slots on the Wishing Tree branches
-  const cardSlots = useMemo(() => {
-    const slots: { pos: [number, number, number]; rotY: number }[] = [];
+  const { urnGeo, soilGeo, ivoryCardTex, blueCardTex } = useMemo(
+    () => ({
+      urnGeo: createStageUrnPlanterGeometry(0.62, 0.68, 36),
+      soilGeo: createStageSoilMoundGeometry(0.52, 0.6, 0.64, 24, 5),
+      ivoryCardTex: getWishingCardTexture(false),
+      blueCardTex: getWishingCardTexture(true),
+    }),
+    [],
+  );
+
+  const { woodMat, cloudMat, canopyMat, leafMat } = useMemo(() => {
+    const wMat = wishingTree.wood.material.clone();
+    wMat.envMapIntensity = 0.78;
+    applyBotanicalWindAndSSS(wMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.016,
+      clusterFlutterAmp: 0.0,
+      tipFlutterAmp: 0.0,
+      enableSSS: false,
+      cacheKeySuffix: "stage-wishing-bark-v1",
+    });
+
+    const clMat = wishingTree.cloud.material.clone();
+    clMat.alphaTest = 0.44;
+    clMat.side = THREE.DoubleSide;
+    clMat.envMapIntensity = 0.84;
+    applyBotanicalWindAndSSS(clMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.016,
+      clusterFlutterAmp: 0.012,
+      tipFlutterAmp: 0.007,
+      enableSSS: true,
+      wrapAmount: 0.68,
+      translucencyStrength: 0.48,
+      tintColor: "#fffdf6",
+      innerOcclusionStrength: 0.1,
+      cacheKeySuffix: "stage-wishing-cloud-v2",
+    });
+
+    const cMat = wishingTree.canopy.material.clone();
+    cMat.side = THREE.DoubleSide;
+    cMat.envMapIntensity = 0.86;
+    applyBotanicalWindAndSSS(cMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.016,
+      clusterFlutterAmp: 0.013,
+      tipFlutterAmp: 0.008,
+      enableSSS: true,
+      wrapAmount: 0.68,
+      translucencyStrength: 0.5,
+      tintColor: "#fffcf0",
+      innerOcclusionStrength: 0.09,
+      cacheKeySuffix: "stage-wishing-blossom-v2",
+    });
+
+    const lMat = wishingTree.leaves.material.clone();
+    lMat.side = THREE.DoubleSide;
+    lMat.envMapIntensity = 0.78;
+    applyBotanicalWindAndSSS(lMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      timeUniform: windTimeUniform,
+      boughSwayAmp: 0.016,
+      clusterFlutterAmp: 0.014,
+      tipFlutterAmp: 0.008,
+      enableSSS: true,
+      wrapAmount: 0.58,
+      translucencyStrength: 0.48,
+      tintColor: "#c9f28b",
+      innerOcclusionStrength: 0.12,
+      cacheKeySuffix: "stage-wishing-leaf-v2",
+    });
+
+    return { woodMat: wMat, cloudMat: clMat, canopyMat: cMat, leafMat: lMat };
+  }, [
+    wishingTree.wood.material,
+    wishingTree.cloud.material,
+    wishingTree.canopy.material,
+    wishingTree.leaves.material,
+    windTimeUniform,
+  ]);
+
+  useEffect(() => {
+    woodMat.wireframe = wireframe;
+    cloudMat.wireframe = wireframe;
+    canopyMat.wireframe = wireframe;
+    leafMat.wireframe = wireframe;
+  }, [woodMat, cloudMat, canopyMat, leafMat, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      urnGeo.dispose();
+      soilGeo.dispose();
+      woodMat.dispose();
+      cloudMat.dispose();
+      canopyMat.dispose();
+      leafMat.dispose();
+    };
+  }, [urnGeo, soilGeo, woodMat, cloudMat, canopyMat, leafMat]);
+
+  // Exact branch-mounted hanging anchor slots exported from `wishing-tree.glb`
+  const cardSlots = useMemo<WishingCardAnchor[]>(() => {
+    if (wishingTree.cardAnchors && wishingTree.cardAnchors.length > 0) {
+      return wishingTree.cardAnchors;
+    }
+    const fallback: WishingCardAnchor[] = [];
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2 + (i % 2) * 0.25;
-      const r = 0.62 + (i % 3) * 0.28;
-      const y = 1.95 + (i % 4) * 0.28;
-      slots.push({
+      const r = 0.55 + (i % 3) * 0.22;
+      const y = 1.38 + (i % 4) * 0.18;
+      fallback.push({
         pos: [Math.cos(a) * r, y, Math.sin(a) * r],
         rotY: -a + Math.PI / 2,
       });
     }
-    return slots;
-  }, []);
+    return fallback;
+  }, [wishingTree.cardAnchors]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    windTimeUniform.value += Math.min(delta, 0.05);
     if (!cardsGroupRef.current) return;
     const t = state.clock.elapsedTime;
     cardsGroupRef.current.children.forEach((child, idx) => {
-      child.rotation.z = Math.sin(t * 1.4 + idx * 0.9) * 0.09;
+      child.rotation.z = Math.sin(t * 1.35 + idx * 0.9) * 0.075;
     });
   });
 
@@ -846,92 +854,83 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {/* Marble Planter & Gold Trim */}
-      <mesh position={[0, 0.34, 0]} receiveShadow raycast={NOOP_RAYCAST}>
-        <cylinderGeometry args={[0.58, 0.48, 0.68, 22]} />
+      {/* Classical Molded Carrara Marble Planter + Champagne-Gold Collar + Soil Mound */}
+      <mesh geometry={urnGeo} receiveShadow raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           map={carraraMarbleMap}
           normalMap={carraraNormalMap}
           roughnessMap={carraraRoughnessMap}
           color="#faf6ee"
-          roughness={0.78}
+          roughness={0.72}
           wireframe={wireframe}
         />
       </mesh>
-      <mesh position={[0, 0.68, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
-        <torusGeometry args={[0.58, 0.03, 10, 28]} />
+      <mesh position={[0, 0.655, 0]} rotation-x={Math.PI / 2} raycast={NOOP_RAYCAST}>
+        <torusGeometry args={[0.618, 0.02, 10, 36]} />
         <meshStandardMaterial
           color="#e2be70"
           metalness={0.95}
-          roughness={0.42}
+          roughness={0.4}
           roughnessMap={metalRoughnessMap}
           normalMap={metalNormalMap}
+          envMapIntensity={1.55}
+          wireframe={wireframe}
         />
       </mesh>
-
-      {/* Sculptural White-Ivory Trunk & Branches */}
-      <mesh position={[0, 1.48, 0]} raycast={NOOP_RAYCAST}>
-        <cylinderGeometry args={[0.08, 0.14, 1.85, 12]} />
-        <meshStandardMaterial color="#f5efe6" roughness={0.5} wireframe={wireframe} />
-      </mesh>
-      {[0, 1, 2, 3, 4, 5].map((bIdx) => {
-        const ang = (bIdx / 6) * Math.PI * 2;
-        return (
-          <group key={bIdx} position={[0, 2.25, 0]} rotation={[0, ang, 0]}>
-            <mesh position={[0.42, 0.38, 0]} rotation-z={-0.78} raycast={NOOP_RAYCAST}>
-              <cylinderGeometry args={[0.025, 0.055, 1.25, 8]} />
-              <meshStandardMaterial color="#f5efe6" roughness={0.5} wireframe={wireframe} />
-            </mesh>
-            {/* Delicate White/Baby-Blue Canopy Blossom Accent */}
-            <mesh position={[0.85, 0.82, 0]} raycast={NOOP_RAYCAST}>
-              <icosahedronGeometry args={[0.32, 1]} />
-              <meshStandardMaterial
-                color={bIdx % 2 === 0 ? "#ffffff" : "#dceeff"}
-                emissive="#cce8ff"
-                emissiveIntensity={0.2}
-                roughness={0.38}
-                wireframe={wireframe}
-              />
-            </mesh>
-          </group>
-        );
-      })}
-      <mesh position={[0, 3.15, 0]} raycast={NOOP_RAYCAST}>
-        <icosahedronGeometry args={[0.42, 1]} />
+      <mesh geometry={soilGeo} receiveShadow raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
-          color="#ffffff"
-          emissive="#e6f3ff"
-          emissiveIntensity={0.22}
-          roughness={0.38}
+          map={gardenSoilPBR.map}
+          normalMap={gardenSoilPBR.normalMap}
+          roughnessMap={gardenSoilPBR.roughnessMap}
+          aoMap={gardenSoilPBR.aoMap}
+          aoMapIntensity={0.65}
+          vertexColors
+          roughness={1.0}
           wireframe={wireframe}
         />
       </mesh>
 
-      {/* Reactive Hanging Blessing Cards (auto-updates when guests submit wishes!) */}
-      <group ref={cardsGroupRef}>
-        {wishes.slice(0, cardSlots.length).map((wish, idx) => {
-          const slot = cardSlots[idx];
-          const isBlue = idx % 2 === 1;
-          return (
-            <group key={wish.id} position={slot.pos} rotation-y={slot.rotY}>
-              {/* Gold Ribbon String */}
-              <mesh position={[0, 0.16, 0]} raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[0.005, 0.005, 0.32, 6]} />
-                <meshStandardMaterial color="#e2be70" metalness={0.95} roughness={0.3} />
-              </mesh>
-              {/* Hanging Blessing Card */}
-              <mesh position={[0, -0.06, 0]} raycast={NOOP_RAYCAST}>
-                <boxGeometry args={[0.17, 0.24, 0.012]} />
-                <meshStandardMaterial
-                  color={isBlue ? "#dbeeff" : "#fffbf2"}
-                  emissive={isBlue ? "#93c5fd" : "#fde68a"}
-                  emissiveIntensity={0.22}
-                  roughness={0.35}
-                />
-              </mesh>
-            </group>
-          );
-        })}
+      {/* Photorealistic Bleached-Wood White & Pastel-Blue Wishing Tree + Exact Branch-Mounted Cards */}
+      <group position={[0, 0.63, 0]}>
+        <mesh geometry={wishingTree.wood.geometry} material={woodMat} receiveShadow raycast={NOOP_RAYCAST} />
+        <mesh geometry={wishingTree.cloud.geometry} material={cloudMat} raycast={NOOP_RAYCAST} />
+        <mesh geometry={wishingTree.canopy.geometry} material={canopyMat} raycast={NOOP_RAYCAST} />
+        <mesh geometry={wishingTree.leaves.geometry} material={leafMat} raycast={NOOP_RAYCAST} />
+
+        {/* Reactive Hanging Blessing Cards pivoting directly from exact wooden branch knots */}
+        <group ref={cardsGroupRef}>
+          {wishes.slice(0, cardSlots.length).map((wish, idx) => {
+            const slot = cardSlots[idx];
+            const isBlue = idx % 2 === 1;
+            const ribbonLen = 0.2 + (idx % 3) * 0.055;
+            return (
+              <group key={wish.id} position={slot.pos} rotation-y={slot.rotY}>
+                {/* Gold Knot Clasp directly on branch */}
+                <mesh position={[0, 0, 0]} raycast={NOOP_RAYCAST}>
+                  <torusGeometry args={[0.011, 0.003, 6, 12]} />
+                  <meshStandardMaterial color="#e2be70" metalness={0.95} roughness={0.28} />
+                </mesh>
+                {/* Fine Champagne-Gold Ribbon String hanging down from knot */}
+                <mesh position={[0, -ribbonLen * 0.5, 0]} raycast={NOOP_RAYCAST}>
+                  <cylinderGeometry args={[0.003, 0.003, ribbonLen, 6]} />
+                  <meshStandardMaterial color="#e2be70" metalness={0.95} roughness={0.3} />
+                </mesh>
+                {/* Fine Cotton Stationery Blessing Card with Gold Foil Border */}
+                <mesh position={[0, -ribbonLen - 0.11, 0]} raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.155, 0.22, 0.006]} />
+                  <meshStandardMaterial
+                    map={isBlue ? blueCardTex : ivoryCardTex}
+                    color="#ffffff"
+                    emissive={isBlue ? "#bae6fd" : "#fef3c7"}
+                    emissiveIntensity={0.12}
+                    roughness={0.48}
+                    metalness={0.04}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
       </group>
 
       <HotspotMarker3D
@@ -951,7 +950,10 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
  */
 function RightWingMiniQrTable({ wireframe }: { wireframe: boolean }) {
   const heartRef = useRef<THREE.Group>(null);
-  const qrTex = useTexture("/assets/02b-qr-nha-trai.png");
+  const groomQrUrl = useWeddingStore(
+    (s) => s.siteData.bankQrAccounts.find((a) => a.side === "groom")?.qrImageUrl,
+  );
+  const qrTex = useTexture(safeTextureUrl(groomQrUrl, "/assets/02b-qr-nha-trai.png"));
   const giftHs = HOTSPOTS.find((h) => h.id === "hs-gift-qr-box")!;
 
   useEffect(() => {
@@ -1106,13 +1108,12 @@ function RightWingMiniQrTable({ wireframe }: { wireframe: boolean }) {
   );
 }
 
-export function StageDecorAndStations({ wireframe, pianoPulse }: StageDecorAndStationsProps) {
+export function StageDecorAndStations({ wireframe }: StageDecorAndStationsProps) {
   return (
     <group>
       <StageCornerBlossomTrees wireframe={wireframe} />
       <ArchFairyLightCurtain wireframe={wireframe} />
       <StageStepEdgeAccents wireframe={wireframe} />
-      <PianoFloatingNotes pianoPulse={pianoPulse} />
       <LeftWingGalleryEasels />
       <RightWingWishingTree wireframe={wireframe} />
       <RightWingMiniQrTable wireframe={wireframe} />

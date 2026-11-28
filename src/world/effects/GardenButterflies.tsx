@@ -9,6 +9,15 @@ interface GardenButterfliesProps {
   baseY: number;
   qualityTier: "high" | "balanced";
   wireframe?: boolean;
+  perBedHigh?: number;
+  perBedBalanced?: number;
+  spreadX?: number;
+  spreadZ?: number;
+  ampXRange?: [number, number];
+  ampZRange?: [number, number];
+  heightRange?: [number, number];
+  scaleRange?: [number, number];
+  seed?: number;
 }
 
 interface ButterflyFlightSpec {
@@ -267,33 +276,46 @@ export function GardenButterflies({
   baseY,
   qualityTier,
   wireframe = false,
+  perBedHigh = 16,
+  perBedBalanced = 9,
+  spreadX = 2.6,
+  spreadZ = 2.2,
+  ampXRange = [1.55, 3.5],
+  ampZRange = [1.35, 3.0],
+  heightRange = [0.72, 1.85],
+  scaleRange = [1.25, 1.72],
+  seed = 20261126,
 }: GardenButterfliesProps) {
   const instRef = useRef<THREE.InstancedMesh>(null);
   const flapTimeUniform = useMemo(() => ({ value: 0 }), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  const perBed = qualityTier === "high" ? 16 : 9;
+  const perBed = qualityTier === "high" ? perBedHigh : perBedBalanced;
 
   const { flights, geo, mat } = useMemo(() => {
-    const rand = mulberry32(20261126);
+    const rand = mulberry32(seed);
     const list: ButterflyFlightSpec[] = [];
+    const [ampXMin, ampXMax] = ampXRange;
+    const [ampZMin, ampZMax] = ampZRange;
+    const [hMin, hMax] = heightRange;
+    const [sMin, sMax] = scaleRange;
 
     beds.forEach(([bx, bz], bIdx) => {
       for (let i = 0; i < perBed; i++) {
         list.push({
-          bedX: bx + (rand() - 0.5) * 2.6,
-          bedZ: bz + (rand() - 0.5) * 2.2,
-          ampX: 1.55 + rand() * 1.95,
-          ampZ: 1.35 + rand() * 1.65,
+          bedX: bx + (rand() - 0.5) * spreadX,
+          bedZ: bz + (rand() - 0.5) * spreadZ,
+          ampX: ampXMin + rand() * (ampXMax - ampXMin),
+          ampZ: ampZMin + rand() * (ampZMax - ampZMin),
           freqX: 0.24 + rand() * 0.2,
           freqZ: 0.31 + rand() * 0.22,
           phaseX: rand() * Math.PI * 2,
           phaseZ: rand() * Math.PI * 2,
-          baseH: baseY + 0.72 + rand() * 1.13,
+          baseH: baseY + hMin + rand() * (hMax - hMin),
           ampY: 0.24 + rand() * 0.28,
           freqY: 0.75 + rand() * 0.55,
           phaseY: rand() * Math.PI * 2,
-          scale: 1.25 + rand() * 0.47,
+          scale: sMin + rand() * (sMax - sMin),
           flapPhase: rand() * Math.PI * 2,
           flapSpeed: 10.5 + rand() * 4.5,
           colorHex: BUTTERFLY_COLORS[(bIdx * 3 + i) % BUTTERFLY_COLORS.length],
@@ -357,7 +379,19 @@ export function GardenButterflies({
     };
 
     return { flights: list, geo: bGeo, mat: bMat };
-  }, [beds, baseY, perBed, flapTimeUniform]);
+  }, [
+    beds,
+    baseY,
+    perBed,
+    spreadX,
+    spreadZ,
+    ampXRange,
+    ampZRange,
+    heightRange,
+    scaleRange,
+    seed,
+    flapTimeUniform,
+  ]);
 
   useEffect(() => {
     mat.wireframe = wireframe;

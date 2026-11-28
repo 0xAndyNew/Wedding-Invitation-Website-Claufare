@@ -11,6 +11,9 @@ export interface WeddingProceduralTextures {
   carraraTileRunnerMap: THREE.CanvasTexture;
   carraraRunnerNormalMap: THREE.CanvasTexture;
   carraraRunnerRoughnessMap: THREE.CanvasTexture;
+  whiteAisleRunnerMap: THREE.CanvasTexture;
+  whiteAisleRunnerNormalMap: THREE.CanvasTexture;
+  whiteAisleRunnerRoughnessMap: THREE.CanvasTexture;
   pleatedSilkMap: THREE.CanvasTexture;
   pleatedSilkNormalMap: THREE.CanvasTexture;
   mistCloudMap: THREE.CanvasTexture;
@@ -35,6 +38,12 @@ export interface WeddingProceduralTextures {
   galleryAlphaRightMap: THREE.CanvasTexture;
   extSideAlphaPlusX: THREE.CanvasTexture;
   extSideAlphaMinusX: THREE.CanvasTexture;
+  porcelainPlateMap: THREE.CanvasTexture;
+  tableDamaskMap: THREE.CanvasTexture;
+  tableDamaskNormalMap: THREE.CanvasTexture;
+  wineLabelMap: THREE.CanvasTexture;
+  tableNumberSignMap: THREE.CanvasTexture;
+  tableMenuCardMap: THREE.CanvasTexture;
 }
 
 let cachedTextures: WeddingProceduralTextures | null = null;
@@ -346,6 +355,105 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const carraraRunnerRoughnessMap = carraraRoughnessMap.clone();
   carraraRunnerRoughnessMap.needsUpdate = true;
   carraraRunnerRoughnessMap.repeat.set(1, 10);
+
+  // =========================================================================
+  // 1b. PURE GLOSSY PEARL-WHITE MIRROR AISLE RUNWAY PBR (256x256)
+  //     Dedicated crisp luminous white catwalk (keeps outdoor garden marble untouched!)
+  // =========================================================================
+  const wSize = 256;
+  const whiteRunnerCanvas = document.createElement("canvas");
+  whiteRunnerCanvas.width = wSize;
+  whiteRunnerCanvas.height = wSize;
+  const wrCtx = whiteRunnerCanvas.getContext("2d")!;
+
+  const whiteRunnerHeightCanvas = document.createElement("canvas");
+  whiteRunnerHeightCanvas.width = wSize;
+  whiteRunnerHeightCanvas.height = wSize;
+  const wrhCtx = whiteRunnerHeightCanvas.getContext("2d")!;
+
+  const whiteRunnerRoughCanvas = document.createElement("canvas");
+  whiteRunnerRoughCanvas.width = wSize;
+  whiteRunnerRoughCanvas.height = wSize;
+  const wrrCtx = whiteRunnerRoughCanvas.getContext("2d")!;
+
+  const wrImg = wrCtx.createImageData(wSize, wSize);
+  const wrhImg = wrhCtx.createImageData(wSize, wSize);
+  const wrrImg = wrrCtx.createImageData(wSize, wSize);
+  const wNoise = createPeriodicNoise2D(20261128);
+
+  const wPanelsX = 2;
+  const wPanelsY = 2;
+
+  for (let py = 0; py < wSize; py++) {
+    const v = py / wSize;
+    const localV = (v * wPanelsY) % 1;
+    for (let px = 0; px < wSize; px++) {
+      const u = px / wSize;
+      const localU = (u * wPanelsX) % 1;
+
+      // Ultra-delicate cool pearl-white alabaster sheen (zero cream/brown veins!)
+      const mist = wNoise.fbm(u, v, 3, 3, 3);
+      const whisperVein = Math.pow(
+        Math.max(0, 1.0 - Math.abs(Math.sin((u * 1.5 + v * 1.0) * Math.PI * 2 + mist * 2.4)) * 3.8),
+        3.5,
+      );
+
+      let r = 252 - mist * 3.5 - whisperVein * 6;
+      let g = 253 - mist * 3.0 - whisperVein * 5;
+      let b = 255 - mist * 2.0 - whisperVein * 2.5;
+
+      // Hairline silver-pearl rectified mirror-panel seam (1.1px)
+      const edgeU = Math.min(localU, 1 - localU) * (wSize / wPanelsX);
+      const edgeV = Math.min(localV, 1 - localV) * (wSize / wPanelsY);
+      const minEdge = Math.min(edgeU, edgeV);
+      const seam = minEdge < 1.1 ? 1.0 - minEdge / 1.1 : 0.0;
+
+      if (seam > 0) {
+        r = r * (1 - seam * 0.14) + 220 * (seam * 0.14);
+        g = g * (1 - seam * 0.12) + 226 * (seam * 0.12);
+        b = b * (1 - seam * 0.1) + 236 * (seam * 0.1);
+      }
+
+      const hVal = Math.round(244 - whisperVein * 4 - seam * 54);
+      const roughVal = Math.round(Math.min(255, 14 + mist * 7 + whisperVein * 8 + seam * 58));
+
+      const pIdx = (py * wSize + px) * 4;
+      wrImg.data[pIdx] = Math.max(0, Math.min(255, Math.round(r)));
+      wrImg.data[pIdx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+      wrImg.data[pIdx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+      wrImg.data[pIdx + 3] = 255;
+
+      wrhImg.data[pIdx] = hVal;
+      wrhImg.data[pIdx + 1] = hVal;
+      wrhImg.data[pIdx + 2] = hVal;
+      wrhImg.data[pIdx + 3] = 255;
+
+      wrrImg.data[pIdx] = roughVal;
+      wrrImg.data[pIdx + 1] = roughVal;
+      wrrImg.data[pIdx + 2] = roughVal;
+      wrrImg.data[pIdx + 3] = 255;
+    }
+  }
+
+  wrCtx.putImageData(wrImg, 0, 0);
+  wrhCtx.putImageData(wrhImg, 0, 0);
+  wrrCtx.putImageData(wrrImg, 0, 0);
+
+  const whiteAisleRunnerMap = new THREE.CanvasTexture(whiteRunnerCanvas);
+  whiteAisleRunnerMap.colorSpace = THREE.SRGBColorSpace;
+  whiteAisleRunnerMap.wrapS = THREE.RepeatWrapping;
+  whiteAisleRunnerMap.wrapT = THREE.RepeatWrapping;
+  whiteAisleRunnerMap.repeat.set(1, 12);
+  whiteAisleRunnerMap.anisotropy = 8;
+
+  const whiteAisleRunnerNormalMap = heightCanvasToNormalTexture(whiteRunnerHeightCanvas, 0.55, 1, 12);
+
+  const whiteAisleRunnerRoughnessMap = new THREE.CanvasTexture(whiteRunnerRoughCanvas);
+  whiteAisleRunnerRoughnessMap.colorSpace = THREE.NoColorSpace;
+  whiteAisleRunnerRoughnessMap.wrapS = THREE.RepeatWrapping;
+  whiteAisleRunnerRoughnessMap.wrapT = THREE.RepeatWrapping;
+  whiteAisleRunnerRoughnessMap.repeat.set(1, 12);
+  whiteAisleRunnerRoughnessMap.anisotropy = 8;
 
   // =========================================================================
   // 5. PLEATED SATIN SILK DRAPERY TEXTURE + BUMP + NORMAL (256x256)
@@ -955,6 +1063,226 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const extSideAlphaPlusX = createArchedWallAlphaTexture(83.6, 13.6, -5.5, sideBayZ, 8.24, 1.45, 9.55, 2.75, false);
   const extSideAlphaMinusX = createArchedWallAlphaTexture(83.6, 13.6, -5.5, sideBayZ, 8.24, 1.45, 9.55, 2.75, true);
 
+  // =========================================================================
+  // 16. BANQUET TABLEWARE & DAMASK LINEN TEXTURES (256x256)
+  // =========================================================================
+
+  // 16a. Blue-and-White Porcelain Rim Pattern for LatheGeometry Dinner Plates
+  // In LatheGeometry UV space: u = circumferential angle (0..1), v = profile (0=center -> 1=outer rim)
+  // Remember Canvas Y=0 maps to UV v=1 (top/outer rim), Canvas Y=255 maps to UV v=0 (center)!
+  const plateCanvas = document.createElement("canvas");
+  plateCanvas.width = 256;
+  plateCanvas.height = 256;
+  const plCtx = plateCanvas.getContext("2d")!;
+  plCtx.fillStyle = "#fcfaf5";
+  plCtx.fillRect(0, 0, 256, 256);
+
+  // Thin outer champagne-gold lip (top edge of canvas -> v = 0.94..1.0)
+  plCtx.fillStyle = "#d9b76c";
+  plCtx.fillRect(0, 0, 256, 11);
+
+  // Royal sapphire-cobalt Chinoiserie border ring (high-contrast white & cobalt scrollwork)
+  plCtx.fillStyle = "#1d3f7a";
+  plCtx.fillRect(0, 13, 256, 4);
+  plCtx.fillRect(0, 82, 256, 3);
+  plCtx.fillStyle = "#f4f7fc";
+  plCtx.fillRect(0, 17, 256, 65);
+
+  const motifRepeats = 12;
+  const motifW = 256 / motifRepeats;
+  for (let i = 0; i < motifRepeats; i++) {
+    const cx = (i + 0.5) * motifW;
+    plCtx.fillStyle = "#1b3f7d";
+    plCtx.beginPath();
+    plCtx.arc(cx, 50, 6.2, 0, Math.PI * 2);
+    plCtx.fill();
+
+    plCtx.fillStyle = "#ffffff";
+    plCtx.beginPath();
+    plCtx.arc(cx, 50, 2.4, 0, Math.PI * 2);
+    plCtx.fill();
+
+    plCtx.fillStyle = "#3b6ab0";
+    plCtx.beginPath();
+    plCtx.arc(cx - motifW * 0.3, 32, 3.0, 0, Math.PI * 2);
+    plCtx.arc(cx + motifW * 0.3, 32, 3.0, 0, Math.PI * 2);
+    plCtx.arc(cx - motifW * 0.3, 68, 3.0, 0, Math.PI * 2);
+    plCtx.arc(cx + motifW * 0.3, 68, 3.0, 0, Math.PI * 2);
+    plCtx.fill();
+
+    plCtx.strokeStyle = "#1d3f7a";
+    plCtx.lineWidth = 2.0;
+    plCtx.beginPath();
+    plCtx.moveTo(i * motifW, 50);
+    plCtx.quadraticCurveTo(cx, 22, (i + 1) * motifW, 50);
+    plCtx.stroke();
+    plCtx.beginPath();
+    plCtx.moveTo(i * motifW, 50);
+    plCtx.quadraticCurveTo(cx, 78, (i + 1) * motifW, 50);
+    plCtx.stroke();
+  }
+  // Delicate inner gold pinstripe separating rim from porcelain center well
+  plCtx.fillStyle = "#d5b166";
+  plCtx.fillRect(0, 86, 256, 3);
+
+  const porcelainPlateMap = new THREE.CanvasTexture(plateCanvas);
+  porcelainPlateMap.colorSpace = THREE.SRGBColorSpace;
+  porcelainPlateMap.wrapS = THREE.RepeatWrapping;
+  porcelainPlateMap.wrapT = THREE.ClampToEdgeWrapping;
+  porcelainPlateMap.anisotropy = 8;
+  porcelainPlateMap.needsUpdate = true;
+
+  // 16b. Subtle Woven Damask Satin Tablecloth & Chair Cover PBR (rich weave relief + micro-shadow)
+  const damaskCanvas = document.createElement("canvas");
+  damaskCanvas.width = 256;
+  damaskCanvas.height = 256;
+  const dmCtx = damaskCanvas.getContext("2d")!;
+  const damaskHeightCanvas = document.createElement("canvas");
+  damaskHeightCanvas.width = 256;
+  damaskHeightCanvas.height = 256;
+  const dmhCtx = damaskHeightCanvas.getContext("2d")!;
+
+  dmCtx.fillStyle = "#f9f5eb";
+  dmCtx.fillRect(0, 0, 256, 256);
+  dmhCtx.fillStyle = "#828282";
+  dmhCtx.fillRect(0, 0, 256, 256);
+
+  // Crisp fine satin twill & cross-weave
+  for (let y = 0; y < 256; y += 3) {
+    dmCtx.fillStyle = y % 6 === 0 ? "rgba(228, 218, 198, 0.28)" : "rgba(255, 253, 246, 0.34)";
+    dmCtx.fillRect(0, y, 256, 1.5);
+    dmhCtx.fillStyle = y % 6 === 0 ? "#727272" : "#949494";
+    dmhCtx.fillRect(0, y, 256, 1.5);
+  }
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const cx = col * 64 + ((row % 2) * 32);
+      const cy = row * 64 + 32;
+      dmCtx.strokeStyle = "rgba(218, 206, 184, 0.52)";
+      dmCtx.lineWidth = 2.4;
+      dmCtx.beginPath();
+      dmCtx.ellipse(cx, cy, 18, 12, 0, 0, Math.PI * 2);
+      dmCtx.stroke();
+
+      dmhCtx.strokeStyle = "#b4b4b4";
+      dmhCtx.lineWidth = 2.4;
+      dmhCtx.beginPath();
+      dmhCtx.ellipse(cx, cy, 18, 12, 0, 0, Math.PI * 2);
+      dmhCtx.stroke();
+    }
+  }
+
+  const tableDamaskMap = new THREE.CanvasTexture(damaskCanvas);
+  tableDamaskMap.colorSpace = THREE.SRGBColorSpace;
+  tableDamaskMap.wrapS = THREE.RepeatWrapping;
+  tableDamaskMap.wrapT = THREE.RepeatWrapping;
+  tableDamaskMap.repeat.set(5, 5);
+  tableDamaskMap.anisotropy = 4;
+
+  const tableDamaskNormalMap = heightCanvasToNormalTexture(damaskHeightCanvas, 1.15, 5, 5);
+
+  // 16c. Bordeaux Wine Bottle Label Texture (dark teal/gold matching reference photo)
+  const wineCanvas = document.createElement("canvas");
+  wineCanvas.width = 256;
+  wineCanvas.height = 256;
+  const wnCtx = wineCanvas.getContext("2d")!;
+  wnCtx.fillStyle = "#16383b";
+  wnCtx.fillRect(0, 0, 256, 256);
+  // Gold double border & crest centered on front half of cylinder UV
+  wnCtx.strokeStyle = "#dfc177";
+  wnCtx.lineWidth = 4;
+  wnCtx.strokeRect(18, 20, 220, 216);
+  wnCtx.lineWidth = 1.5;
+  wnCtx.strokeRect(26, 28, 204, 200);
+  wnCtx.fillStyle = "#ead291";
+  wnCtx.font = "bold 24px Georgia, serif";
+  wnCtx.textAlign = "center";
+  wnCtx.fillText("CHÂTEAU", 128, 92);
+  wnCtx.font = "bold 20px Georgia, serif";
+  wnCtx.fillText("CRYSTAL SKY", 128, 124);
+  wnCtx.fillStyle = "#b8d0cc";
+  wnCtx.font = "14px sans-serif";
+  wnCtx.fillText("GRAND VIN • 2026", 128, 162);
+  wnCtx.fillStyle = "#dfc177";
+  wnCtx.fillRect(78, 182, 100, 3);
+
+  const wineLabelMap = new THREE.CanvasTexture(wineCanvas);
+  wineLabelMap.colorSpace = THREE.SRGBColorSpace;
+  wineLabelMap.anisotropy = 4;
+  wineLabelMap.needsUpdate = true;
+
+  // 16d. Circular White & Gold Table Number Plaque
+  const signCanvas = document.createElement("canvas");
+  signCanvas.width = 256;
+  signCanvas.height = 256;
+  const sgCtx = signCanvas.getContext("2d")!;
+  sgCtx.fillStyle = "#fcfaf5";
+  sgCtx.fillRect(0, 0, 256, 256);
+  sgCtx.strokeStyle = "#d8b464";
+  sgCtx.lineWidth = 10;
+  sgCtx.beginPath();
+  sgCtx.arc(128, 128, 114, 0, Math.PI * 2);
+  sgCtx.stroke();
+  sgCtx.strokeStyle = "#264d8c";
+  sgCtx.lineWidth = 2.5;
+  sgCtx.beginPath();
+  sgCtx.arc(128, 128, 100, 0, Math.PI * 2);
+  sgCtx.stroke();
+  sgCtx.fillStyle = "#1e3a5f";
+  sgCtx.font = "bold 26px Georgia, serif";
+  sgCtx.textAlign = "center";
+  sgCtx.fillText("BANQUET", 128, 114);
+  sgCtx.fillStyle = "#b88e3d";
+  sgCtx.font = "italic 22px Georgia, serif";
+  sgCtx.fillText("Crystal Sky", 128, 152);
+
+  const tableNumberSignMap = new THREE.CanvasTexture(signCanvas);
+  tableNumberSignMap.colorSpace = THREE.SRGBColorSpace;
+  tableNumberSignMap.anisotropy = 4;
+  tableNumberSignMap.needsUpdate = true;
+
+  // 16e. Crisp White & Royal-Blue Patterned Plate Menu Card (384x512, high-detail border)
+  const menuCanvas = document.createElement("canvas");
+  menuCanvas.width = 384;
+  menuCanvas.height = 512;
+  const mnCtx = menuCanvas.getContext("2d")!;
+  mnCtx.fillStyle = "#ffffff";
+  mnCtx.fillRect(0, 0, 384, 512);
+  // Patterned Chinoiserie cobalt-blue border matching the plates
+  mnCtx.strokeStyle = "#1b3e7a";
+  mnCtx.lineWidth = 28;
+  mnCtx.strokeRect(14, 14, 356, 484);
+  mnCtx.strokeStyle = "#dce6f5";
+  mnCtx.lineWidth = 10;
+  mnCtx.strokeRect(14, 14, 356, 484);
+  mnCtx.strokeStyle = "#265196";
+  mnCtx.lineWidth = 3;
+  mnCtx.strokeRect(32, 32, 320, 448);
+  mnCtx.strokeStyle = "#d5b166";
+  mnCtx.lineWidth = 3;
+  mnCtx.strokeRect(42, 42, 300, 428);
+  // Header crest & realistic menu typography lines
+  mnCtx.fillStyle = "#b88e3d";
+  mnCtx.beginPath();
+  mnCtx.arc(192, 86, 12, 0, Math.PI * 2);
+  mnCtx.fill();
+  mnCtx.fillStyle = "#1d3f7a";
+  mnCtx.font = "bold 28px Georgia, serif";
+  mnCtx.textAlign = "center";
+  mnCtx.fillText("WEDDING MENU", 192, 134);
+  mnCtx.fillStyle = "#d5b166";
+  mnCtx.fillRect(122, 148, 140, 3);
+  mnCtx.fillStyle = "#4b5563";
+  for (let row = 0; row < 8; row++) {
+    const rw = row % 2 === 0 ? 190 : 140;
+    mnCtx.fillRect(192 - rw / 2, 180 + row * 32, rw, 5);
+  }
+
+  const tableMenuCardMap = new THREE.CanvasTexture(menuCanvas);
+  tableMenuCardMap.colorSpace = THREE.SRGBColorSpace;
+  tableMenuCardMap.anisotropy = 4;
+  tableMenuCardMap.needsUpdate = true;
+
   cachedTextures = {
     carraraMarbleMap,
     carraraNormalMap,
@@ -963,6 +1291,9 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     carraraTileRunnerMap,
     carraraRunnerNormalMap,
     carraraRunnerRoughnessMap,
+    whiteAisleRunnerMap,
+    whiteAisleRunnerNormalMap,
+    whiteAisleRunnerRoughnessMap,
     pleatedSilkMap,
     pleatedSilkNormalMap,
     mistCloudMap,
@@ -987,6 +1318,12 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     galleryAlphaRightMap,
     extSideAlphaPlusX,
     extSideAlphaMinusX,
+    porcelainPlateMap,
+    tableDamaskMap,
+    tableDamaskNormalMap,
+    wineLabelMap,
+    tableNumberSignMap,
+    tableMenuCardMap,
   };
 
   return cachedTextures;

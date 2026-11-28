@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
+import { preload } from "react-dom";
+import { Be_Vietnam_Pro, Dancing_Script, Playfair_Display } from "next/font/google";
+import { HERO_PRELOAD_MODELS } from "@/world/modelAssets";
 import "./globals.css";
 
 const sansFont = Be_Vietnam_Pro({
@@ -15,6 +17,12 @@ const serifFont = Playfair_Display({
   variable: "--font-serif-vn",
 });
 
+const scriptFont = Dancing_Script({
+  subsets: ["latin", "vietnamese"],
+  weight: ["700"],
+  variable: "--font-script-wedding",
+});
+
 export const metadata: Metadata = {
   title: "Thiệp Cưới 3D | Xuân Hiếu & Minh Anh",
   description:
@@ -26,8 +34,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  for (const href of HERO_PRELOAD_MODELS) {
+    preload(href, { as: "fetch", crossOrigin: "anonymous" });
+  }
+
   return (
-    <html lang="vi" className={`${sansFont.variable} ${serifFont.variable}`}>
+    <html lang="vi" className={`${sansFont.variable} ${serifFont.variable} ${scriptFont.variable}`}>
       <body className="font-sans">{children}</body>
     </html>
   );

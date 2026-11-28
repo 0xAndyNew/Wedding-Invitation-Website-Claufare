@@ -1,21 +1,25 @@
 "use client";
 
+import { DEFAULT_MUSIC_TRACKS } from "@/data/weddingData";
+import type { MusicTrackItem } from "@/types/wedding";
+
 let audioCtx: AudioContext | null = null;
 let ambientTimer: number | null = null;
+let htmlAudio: HTMLAudioElement | null = null;
 let noteIndex = 0;
 let currentTrackIndex = 0;
+let isMusicShouldPlay = false;
+let configuredVolume = 0.65;
+let playlist: MusicTrackItem[] = DEFAULT_MUSIC_TRACKS;
 
-interface WeddingTrack {
-  name: string;
+interface SynthPresetSpec {
   intervalMs: number;
   notesHz: number[];
 }
 
-const WEDDING_TRACKS: WeddingTrack[] = [
-  {
-    name: "Dạ Khúc Pha Lê (Romantic Arpeggio)",
+const SYNTH_PRESETS: Record<string, SynthPresetSpec> = {
+  crystal: {
     intervalMs: 680,
-    // Fmaj7 - Cmaj7 - Dm9 - Bbmaj7
     notesHz: [
       349.23, 440.0, 523.25, 659.25,
       261.63, 329.63, 392.0, 493.88,
@@ -23,10 +27,8 @@ const WEDDING_TRACKS: WeddingTrack[] = [
       233.08, 293.66, 349.23, 440.0,
     ],
   },
-  {
-    name: "Khúc Hôn Lễ (Canon in D)",
+  canon: {
     intervalMs: 620,
-    // D - A - Bm - F#m - G - D - G - A
     notesHz: [
       587.33, 440.0, 369.99, 587.33,
       554.37, 440.0, 329.63, 554.37,
@@ -38,10 +40,8 @@ const WEDDING_TRACKS: WeddingTrack[] = [
       440.0, 554.37, 659.25, 554.37,
     ],
   },
-  {
-    name: "Trăm Năm Viên Mãn (Pastel Waltz)",
+  waltz: {
     intervalMs: 720,
-    // Cmaj9 - Am7 - Fmaj7 - G6
     notesHz: [
       523.25, 659.25, 783.99, 987.77,
       440.0, 523.25, 659.25, 783.99,
@@ -49,10 +49,41 @@ const WEDDING_TRACKS: WeddingTrack[] = [
       392.0, 493.88, 587.33, 659.25,
     ],
   },
-];
+};
+
+export function configureWeddingPlaylist(tracks: MusicTrackItem[], volume = 0.65) {
+  const active = tracks.filter((t) => t.isActive);
+  playlist = active.length > 0 ? active : DEFAULT_MUSIC_TRACKS;
+  configuredVolume = Math.max(0.05, Math.min(1, Number(volume || 0.65)));
+
+  const defaultIdx = playlist.findIndex((t) => t.isDefault);
+  currentTrackIndex = defaultIdx >= 0 ? defaultIdx : 0;
+
+  if (htmlAudio) {
+    htmlAudio.volume = configuredVolume;
+  }
+}
+
+function getActiveTrack(): MusicTrackItem {
+  if (playlist.length === 0) return DEFAULT_MUSIC_TRACKS[0];
+  return playlist[currentTrackIndex % playlist.length];
+}
 
 export function getCurrentTrackName(): string {
-  return WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length].name;
+  return getActiveTrack().name;
+}
+
+function stopSynthLoop() {
+  if (ambientTimer !== null && typeof window !== "undefined") {
+    window.clearInterval(ambientTimer);
+    ambientTimer = null;
+  }
+}
+
+function stopHtmlAudio() {
+  if (htmlAudio) {
+    htmlAudio.pause();
+  }
 }
 
 export function playPianoFlourish(enabled: boolean) {
@@ -64,11 +95,14 @@ export function playPianoFlourish(enabled: boolean) {
 }
 
 export function cycleWeddingTrack(): string {
-  currentTrackIndex = (currentTrackIndex + 1) % WEDDING_TRACKS.length;
+  if (playlist.length > 0) {
+    currentTrackIndex = (currentTrackIndex + 1) % playlist.length;
+  }
   noteIndex = 0;
-  if (ambientTimer !== null) {
-    window.clearInterval(ambientTimer);
-    ambientTimer = null;
+  stopSynthLoop();
+  if (htmlAudio) {
+    htmlAudio.pause();
+    htmlAudio.currentTime = 0;
   }
   syncAmbientMusic(true);
   return getCurrentTrackName();
@@ -77,7 +111,9 @@ export function cycleWeddingTrack(): string {
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!audioCtx) {
-    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (Ctor) audioCtx = new Ctor();
   }
   if (audioCtx && audioCtx.state === "suspended") {
@@ -133,26 +169,65 @@ export function playCelebrationChime(enabled: boolean) {
   });
 }
 
-export function syncAmbientMusic(shouldPlay: boolean) {
-  if (!shouldPlay) {
-    if (ambientTimer !== null) {
-      window.clearInterval(ambientTimer);
-      ambientTimer = null;
-    }
-    return;
-  }
-
+function startSynthTrack(presetKey: string) {
   getCtx();
   if (ambientTimer !== null) return;
 
-  const track = WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length];
-  playSoftTone(track.notesHz[noteIndex % track.notesHz.length], 2.1, 0.032);
+  const spec = SYNTH_PRESETS[presetKey] ?? SYNTH_PRESETS.crystal;
+  const peak = 0.045 * configuredVolume;
+  playSoftTone(spec.notesHz[noteIndex % spec.notesHz.length], 2.1, peak);
   noteIndex += 1;
 
   ambientTimer = window.setInterval(() => {
-    const activeTrack = WEDDING_TRACKS[currentTrackIndex % WEDDING_TRACKS.length];
-    const hz = activeTrack.notesHz[noteIndex % activeTrack.notesHz.length];
-    playSoftTone(hz, 2.2, 0.03);
+    const active = getActiveTrack();
+    const activeSpec = SYNTH_PRESETS[active.synthPreset] ?? SYNTH_PRESETS.crystal;
+    const hz = activeSpec.notesHz[noteIndex % activeSpec.notesHz.length];
+    playSoftTone(hz, 2.2, 0.042 * configuredVolume);
     noteIndex += 1;
-  }, track.intervalMs);
+  }, spec.intervalMs);
+}
+
+export function syncAmbientMusic(shouldPlay: boolean) {
+  isMusicShouldPlay = shouldPlay;
+  if (!shouldPlay || typeof window === "undefined") {
+    stopSynthLoop();
+    stopHtmlAudio();
+    return;
+  }
+
+  const track = getActiveTrack();
+
+  if (track.kind === "audio" && track.audioUrl.trim() !== "") {
+    stopSynthLoop();
+    if (!htmlAudio) {
+      htmlAudio = new Audio();
+      htmlAudio.preload = "auto";
+      htmlAudio.onended = () => {
+        if (!isMusicShouldPlay) return;
+        if (playlist.length > 1) {
+          cycleWeddingTrack();
+        } else if (htmlAudio) {
+          htmlAudio.currentTime = 0;
+          htmlAudio.play().catch(() => {});
+        }
+      };
+      htmlAudio.onerror = () => {
+        if (isMusicShouldPlay) {
+          startSynthTrack("crystal");
+        }
+      };
+    }
+
+    const resolvedTarget = new URL(track.audioUrl, window.location.origin).href;
+    if (htmlAudio.src !== resolvedTarget) {
+      htmlAudio.src = track.audioUrl;
+    }
+    htmlAudio.loop = playlist.length <= 1;
+    htmlAudio.volume = configuredVolume;
+    htmlAudio.play().catch(() => {});
+    return;
+  }
+
+  stopHtmlAudio();
+  startSynthTrack(track.synthPreset || "crystal");
 }

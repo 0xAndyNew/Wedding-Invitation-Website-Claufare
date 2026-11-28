@@ -449,6 +449,13 @@ async function processSakuraBark() {
     .jpeg({ quality: 86 })
     .toFile(path.join(OUT_DIR, "peach-bark-mr.jpg"));
 
+  await sharp(path.join(barkDir, "sakura_bark_diff_1k.jpg"))
+    .resize(heroBarkSize, heroBarkSize, { kernel: "lanczos3" })
+    .modulate({ saturation: 0.24 })
+    .linear([1.22, 1.19, 1.13], [68, 64, 56])
+    .jpeg({ quality: 88 })
+    .toFile(path.join(OUT_DIR, "white-bark-color.jpg"));
+
   await sharp(path.join(barkDir, "sakura_bark_nor_gl_1k.jpg"))
     .resize(barkSize, barkSize, { kernel: "lanczos3" })
     .jpeg({ quality: 86, chromaSubsampling: "4:4:4" })
@@ -459,7 +466,7 @@ async function processSakuraBark() {
     .jpeg({ quality: 85 })
     .toFile(path.join(OUT_DIR, "sakura-bark-mr.jpg"));
 
-  console.log("[Bark] Processed Poly Haven CC0 sakura_bark (512px) & peach_bark (1024px) PBR maps.");
+  console.log("[Bark] Processed Poly Haven CC0 sakura_bark (512px), peach_bark & white_bark (1024px) PBR maps.");
 }
 
 /**
@@ -470,6 +477,7 @@ async function processSakuraBark() {
 async function buildBotanicalPetalPBR() {
   const size = 512;
   const col = new Uint8Array(size * size * 3);
+  const whiteCol = new Uint8Array(size * size * 3);
   const norm = new Uint8Array(size * size * 3);
   const mr = new Uint8Array(size * size * 3);
   const height = new Float32Array(size * size);
@@ -483,10 +491,13 @@ async function buildBotanicalPetalPBR() {
       const o3 = idx * 3;
 
       if (v >= 0.94) {
-        // Pure neutral white band so stamen vertex colors (golden anthers & rose filaments) render vividly
+        // Pure neutral white band so stamen vertex colors (golden anthers & filaments) render vividly
         col[o3] = 255;
         col[o3 + 1] = 252;
         col[o3 + 2] = 250;
+        whiteCol[o3] = 255;
+        whiteCol[o3 + 1] = 254;
+        whiteCol[o3 + 2] = 252;
         height[idx] = 0.5;
         mr[o3] = 235;
         mr[o3 + 1] = 175;
@@ -514,6 +525,15 @@ async function buildBotanicalPetalPBR() {
       col[o3] = Math.min(255, Math.max(0, Math.round(r)));
       col[o3 + 1] = Math.min(255, Math.max(0, Math.round(g)));
       col[o3 + 2] = Math.min(255, Math.max(0, Math.round(b)));
+
+      // Pure white & crystal-ivory silk petal (gentle pale celadon-cream throat -> luminous white tip)
+      // so vertex colors tint cleanly into pure white OR baby-blue pastel without pink contamination!
+      const wr = 254 - throatCore * 24 - throatHalo * 6 - microVein * 5;
+      const wg = 254 - throatCore * 14 - throatHalo * 4 - microVein * 4;
+      const wb = 255 - throatCore * 30 - throatHalo * 8 - microVein * 3;
+      whiteCol[o3] = Math.min(255, Math.max(0, Math.round(wr)));
+      whiteCol[o3 + 1] = Math.min(255, Math.max(0, Math.round(wg)));
+      whiteCol[o3 + 2] = Math.min(255, Math.max(0, Math.round(wb)));
 
       height[idx] = 0.5 + microVein * 0.32 - Math.abs(cx) * 0.08;
 
@@ -544,6 +564,9 @@ async function buildBotanicalPetalPBR() {
   await sharp(col, { raw: { width: size, height: size, channels: 3 } })
     .jpeg({ quality: 90, chromaSubsampling: "4:4:4" })
     .toFile(path.join(OUT_DIR, "petal-silk-color.jpg"));
+  await sharp(whiteCol, { raw: { width: size, height: size, channels: 3 } })
+    .jpeg({ quality: 90, chromaSubsampling: "4:4:4" })
+    .toFile(path.join(OUT_DIR, "white-petal-silk-color.jpg"));
   await sharp(norm, { raw: { width: size, height: size, channels: 3 } })
     .jpeg({ quality: 88, chromaSubsampling: "4:4:4" })
     .toFile(path.join(OUT_DIR, "petal-silk-normal.jpg"));
@@ -551,7 +574,7 @@ async function buildBotanicalPetalPBR() {
     .jpeg({ quality: 86 })
     .toFile(path.join(OUT_DIR, "petal-silk-mr.jpg"));
 
-  console.log("[Petal PBR] Generated 512x512 botanical silk petal micro-vein PBR maps.");
+  console.log("[Petal PBR] Generated 512x512 pink & white botanical silk petal micro-vein PBR maps.");
 }
 
 /**
@@ -802,19 +825,25 @@ async function buildRoseLeafPBR() {
   console.log("[Rose Leaf PBR] Generated 512x512 fresh garden rose leaf & sepal PBR maps.");
 }
 
-await processBotanicalAtlas(path.join(ASSETS_DIR, "tree-atlas-raw.jpg"), "tree-atlas");
-await processBotanicalAtlas(path.join(ASSETS_DIR, "sakura-cloud-atlas-raw.jpg"), "sakura-cloud-atlas", {
-  sigMin: 28,
-  sigMax: 80,
-  coreAlphaThreshold: 235,
-  dilateFringe: true,
-  brightness: 1.03,
-  saturation: 1.06,
-  petalPinkBoost: 0.28,
-});
-await buildCompositeMultiRoseAtlas();
-await processSakuraBark();
-await buildBotanicalPetalPBR();
-await buildBotanicalLeafPBR();
-await buildRosePetalPBR();
-await buildRoseLeafPBR();
+const barkOnly = process.argv.includes("--bark-only");
+if (barkOnly) {
+  await processSakuraBark();
+  await buildBotanicalPetalPBR();
+} else {
+  await processBotanicalAtlas(path.join(ASSETS_DIR, "tree-atlas-raw.jpg"), "tree-atlas");
+  await processBotanicalAtlas(path.join(ASSETS_DIR, "sakura-cloud-atlas-raw.jpg"), "sakura-cloud-atlas", {
+    sigMin: 28,
+    sigMax: 80,
+    coreAlphaThreshold: 235,
+    dilateFringe: true,
+    brightness: 1.03,
+    saturation: 1.06,
+    petalPinkBoost: 0.28,
+  });
+  await buildCompositeMultiRoseAtlas();
+  await processSakuraBark();
+  await buildBotanicalPetalPBR();
+  await buildBotanicalLeafPBR();
+  await buildRosePetalPBR();
+  await buildRoseLeafPBR();
+}

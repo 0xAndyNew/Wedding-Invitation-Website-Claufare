@@ -287,6 +287,72 @@ export function applyOrganicTranslucency(
   };
 }
 
+export interface CrystalGlassShaderOptions {
+  centerOpacity?: number;
+  edgeOpacity?: number;
+  fresnelPower?: number;
+  edgeTint?: THREE.ColorRepresentation;
+  edgeTintStrength?: number;
+  cacheKeySuffix: string;
+}
+
+/**
+ * Injects physically-inspired Fresnel rim refraction contrast into MeshPhysicalMaterial
+ * (zero extra transmission render pass!) so clear crystal wine glasses, trumpet vases,
+ * and glass turntables show crisp specular/dark refractive edges even over bright ivory linens.
+ */
+export function applyCrystalGlassShader(
+  material: THREE.MeshPhysicalMaterial,
+  options: CrystalGlassShaderOptions,
+): void {
+  const {
+    centerOpacity = 0.16,
+    edgeOpacity = 0.86,
+    fresnelPower = 2.1,
+    edgeTint = "#5d7185",
+    edgeTintStrength = 0.62,
+    cacheKeySuffix,
+  } = options;
+
+  const tintCol = new THREE.Color(edgeTint);
+  material.customProgramCacheKey = () => `wedding-crystal-glass-${cacheKeySuffix}`;
+
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCenterOpacity = { value: centerOpacity };
+    shader.uniforms.uEdgeOpacity = { value: edgeOpacity };
+    shader.uniforms.uFresnelPower = { value: fresnelPower };
+    shader.uniforms.uEdgeTint = { value: tintCol };
+    shader.uniforms.uEdgeTintStrength = { value: edgeTintStrength };
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        uniform float uCenterOpacity;
+        uniform float uEdgeOpacity;
+        uniform float uFresnelPower;
+        uniform vec3 uEdgeTint;
+        uniform float uEdgeTintStrength;
+        `,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        /* glsl */ `
+        float glassNdotV = clamp( abs( dot( geometryNormal, geometryViewDir ) ), 0.0, 1.0 );
+        float glassFresnel = pow( 1.0 - glassNdotV, uFresnelPower );
+        diffuseColor.a = clamp( mix( uCenterOpacity, uEdgeOpacity, glassFresnel ), 0.06, 0.96 );
+        outgoingLight = mix(
+          outgoingLight,
+          uEdgeTint * ( 0.45 + length( totalSpecular ) * 0.6 ) + totalSpecular * 0.9,
+          glassFresnel * uEdgeTintStrength
+        );
+        #include <opaque_fragment>
+        `,
+      );
+  };
+}
+
 export interface BotanicalWindAndSSSOptions {
   sunWorldDir: THREE.Vector3;
   timeUniform: { value: number };

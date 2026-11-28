@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Text, useTexture } from "@react-three/drei";
+import { useEffect, useMemo } from "react";
+import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { playClickChime } from "@/audio/weddingSound";
-import { HOTSPOTS } from "@/data/weddingData";
+import { HOTSPOTS, safeTextureUrl } from "@/data/weddingData";
 import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
 import { DragonPhoenixGate } from "@/world/entrance/DragonPhoenixGate";
+import { HeartWeddingGiftBox } from "@/world/entrance/HeartWeddingGiftBox";
 import { type FloralPlacement, LushFloralBatch } from "@/world/materials/LushFloralBatch";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
 
@@ -16,17 +16,14 @@ interface ZoneProps {
   wireframe: boolean;
 }
 
-const tmpGiftScale = new THREE.Vector3(1, 1, 1);
 const NOOP_RAYCAST = () => null;
 
 export function EntranceZone({ wireframe }: ZoneProps) {
-  const giftHoveredRef = useRef(false);
-  const giftBoxGroupRef = useRef<THREE.Group>(null);
-  const giftBoxMatRef = useRef<THREE.MeshStandardMaterial>(null);
-
+  const welcomeBoardUrl = useWeddingStore((s) => s.siteData.info.welcomeBoardImageUrl);
+  const couplePortraitUrl = useWeddingStore((s) => s.siteData.info.couplePortraitUrl);
   const [welcomeTex, coupleTex] = useTexture([
-    "/assets/01b-welcome-sign-board.png",
-    "/assets/07-couple-portrait-sample.jpg",
+    safeTextureUrl(welcomeBoardUrl, "/assets/01b-welcome-sign-board.png"),
+    safeTextureUrl(couplePortraitUrl, "/assets/07-couple-portrait-sample.jpg"),
   ]);
 
   useEffect(() => {
@@ -65,34 +62,16 @@ export function EntranceZone({ wireframe }: ZoneProps) {
 
     // 2. Preserved Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table (base only)
     bouquets.push({ x: -4.15, y: 0.36, z: 1.42, s: 0.48 });
-    bouquets.push({ x: -5.6, y: 0.38, z: 1.92, s: 0.52 });
+    bouquets.push({ x: -5.75, y: 0.38, z: 1.98, s: 0.52 });
 
-    bouquets.push({ x: 3.18, y: 1.18, z: 1.56, s: 0.44 });
-    bouquets.push({ x: 4.72, y: 1.16, z: 1.56, s: 0.42 });
+    bouquets.push({ x: 3.08, y: 1.18, z: 1.52, s: 0.4 });
+    bouquets.push({ x: 4.82, y: 1.16, z: 1.52, s: 0.39 });
     bouquets.push({ x: 3.35, y: 0.38, z: 2.02, s: 0.5 });
     bouquets.push({ x: 3.95, y: 0.36, z: 2.05, s: 0.52 });
     bouquets.push({ x: 4.55, y: 0.38, z: 2.02, s: 0.5 });
 
     return bouquets;
   }, []);
-
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
-    if (giftBoxGroupRef.current) {
-      const targetScale = giftHoveredRef.current ? 1.08 : 1.0;
-      tmpGiftScale.setScalar(targetScale);
-      giftBoxGroupRef.current.scale.lerp(tmpGiftScale, 1 - Math.exp(-8 * delta));
-      giftBoxGroupRef.current.rotation.y = Math.sin(t * 1.2) * 0.06 - 0.35;
-    }
-    if (giftBoxMatRef.current) {
-      giftBoxMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
-        giftBoxMatRef.current.emissiveIntensity,
-        giftHoveredRef.current ? 0.38 : 0.06,
-        8,
-        delta,
-      );
-    }
-  });
 
   const welcomeHs = HOTSPOTS.find((h) => h.id === "hs-welcome-arch")!;
   const galleryHs = HOTSPOTS.find((h) => h.id === "hs-photo-easel")!;
@@ -174,9 +153,9 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       </group>
 
       {/* Left 2: Pre-Wedding Portrait Gallery Easel */}
-      <group position={[-5.6, 0, 1.75]} rotation-y={0.34}>
-        <mesh position={[0, 0.72, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.1, 0.28, 1.44, 16]} />
+      <group position={[-5.75, 0, 1.82]} rotation-y={0.32}>
+        <mesh position={[0, 0.54, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <cylinderGeometry args={[0.14, 0.28, 1.08, 20]} />
           <meshStandardMaterial
             map={carraraMarbleMap}
             normalMap={carraraNormalMap}
@@ -186,8 +165,19 @@ export function EntranceZone({ wireframe }: ZoneProps) {
             wireframe={wireframe}
           />
         </mesh>
+        <mesh position={[0, 1.105, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[0.42, 0.05, 0.22]} />
+          <meshStandardMaterial
+            map={carraraMarbleMap}
+            normalMap={carraraNormalMap}
+            roughnessMap={carraraRoughnessMap}
+            color="#f8f8f7"
+            roughness={0.92}
+            wireframe={wireframe}
+          />
+        </mesh>
         <mesh
-          position={[0, 1.58, 0]}
+          position={[0, 1.86, 0]}
           castShadow
           receiveShadow
           onClick={(e) => {
@@ -211,7 +201,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
             document.body.style.cursor = "grab";
           }}
         >
-          <boxGeometry args={[1.52, 1.02, 0.06]} />
+          <boxGeometry args={[2.3, 1.46, 0.065]} />
           <meshStandardMaterial
             color="#e6ecf2"
             metalness={0.95}
@@ -221,8 +211,8 @@ export function EntranceZone({ wireframe }: ZoneProps) {
             envMapIntensity={1.38}
           />
         </mesh>
-        <mesh position={[0, 1.58, 0.035]} raycast={NOOP_RAYCAST}>
-          <planeGeometry args={[1.4, 0.9]} />
+        <mesh position={[0, 1.86, 0.036]} raycast={NOOP_RAYCAST}>
+          <planeGeometry args={[2.16, 1.32]} />
           <meshStandardMaterial map={coupleTex} roughness={0.28} metalness={0.02} />
         </mesh>
       </group>
@@ -251,69 +241,26 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           />
         </mesh>
 
-        <group ref={giftBoxGroupRef} position={[0, 1.25, 0]}>
-          <mesh
-            castShadow
-            receiveShadow
-            onClick={(e) => {
-              if (e.delta > 6 || liveTourState.isDraggingLook) return;
-              e.stopPropagation();
-              const s = useWeddingStore.getState();
-              playClickChime(s.soundEnabled);
-              s.openHotspotModal(
-                { kind: "gift_qr", qrSide: "groom" },
-                { standPos: giftHs.cameraStandPos, lookAt: giftHs.lookAtTarget },
-              );
-            }}
-            onPointerOver={(e) => {
-              if (liveTourState.isDraggingLook) return;
-              e.stopPropagation();
-              giftHoveredRef.current = true;
-              useWeddingStore.getState().setHoveredLabel(
-                "Hòm Phong Bì Mừng Cưới • Click hiện Mã QR Nhà Trai & Nhà Gái",
-              );
-              document.body.style.cursor = "pointer";
-            }}
-            onPointerOut={() => {
-              giftHoveredRef.current = false;
-              useWeddingStore.getState().setHoveredLabel(null);
-              document.body.style.cursor = "grab";
-            }}
-          >
-            <boxGeometry args={[0.54, 0.46, 0.48]} />
-            <meshStandardMaterial
-              ref={giftBoxMatRef}
-              color="#f6f9fd"
-              emissive="#7dd3fc"
-              emissiveIntensity={0.06}
-              roughness={0.14}
-              wireframe={wireframe}
-            />
-          </mesh>
-          <mesh raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.11, 0.47, 0.49]} />
-            <meshStandardMaterial color="#7ac6f8" roughness={0.28} />
-          </mesh>
-          <mesh raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.55, 0.47, 0.11]} />
-            <meshStandardMaterial color="#7ac6f8" roughness={0.28} />
-          </mesh>
-          <mesh position={[0, 0.235, 0]} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[0.26, 0.015, 0.04]} />
-            <meshStandardMaterial color="#1e3a5f" roughness={0.4} />
-          </mesh>
-          <mesh position={[-0.09, 0.27, 0]} rotation-z={0.35} raycast={NOOP_RAYCAST}>
-            <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshStandardMaterial color="#8dc5fa" roughness={0.28} />
-          </mesh>
-          <mesh position={[0.09, 0.27, 0]} rotation-z={-0.35} raycast={NOOP_RAYCAST}>
-            <torusGeometry args={[0.07, 0.022, 8, 20]} />
-            <meshStandardMaterial color="#8dc5fa" roughness={0.28} />
-          </mesh>
-          <Text position={[0, 0.02, 0.25]} fontSize={0.092} color="#1e3a5f" anchorX="center" anchorY="middle">
-            QR MỪNG CƯỚI
-          </Text>
-        </group>
+        <HeartWeddingGiftBox
+          position={[0, 1.22, 0]}
+          wireframe={wireframe}
+          onActivate={() => {
+            if (liveTourState.isDraggingLook) return;
+            const s = useWeddingStore.getState();
+            playClickChime(s.soundEnabled);
+            s.openHotspotModal(
+              { kind: "gift_qr", qrSide: "groom" },
+              { standPos: giftHs.cameraStandPos, lookAt: giftHs.lookAtTarget },
+            );
+          }}
+          onHoverChange={(hovered) => {
+            if (hovered && liveTourState.isDraggingLook) return;
+            useWeddingStore.getState().setHoveredLabel(
+              hovered ? "Hòm Phong Bì Mừng Cưới • Click hiện Mã QR Nhà Trai & Nhà Gái" : null,
+            );
+            document.body.style.cursor = hovered ? "pointer" : "grab";
+          }}
+        />
       </group>
 
       <HotspotMarker3D
@@ -328,7 +275,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         }
       />
       <HotspotMarker3D
-        position={[-5.6, 2.68, 1.75]}
+        position={[-5.75, 2.98, 1.82]}
         label="Album Ảnh Cưới"
         badgeText="XEM BỘ ẢNH HD"
         onActivate={() =>
@@ -339,7 +286,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
         }
       />
       <HotspotMarker3D
-        position={[3.95, 2.15, 1.45]}
+        position={[3.95, 2.68, 1.45]}
         label="Hòm Phong Bì Mã QR"
         badgeText="NHÀ TRAI • NHÀ GÁI"
         accentColor="#0284c7"

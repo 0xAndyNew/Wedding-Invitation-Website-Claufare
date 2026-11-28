@@ -85,3 +85,108 @@ export interface GuestWish {
   message: string;
   createdAt: string;
 }
+
+export interface AdminGuestWish extends GuestWish {
+  dbId: number;
+  isVisible: boolean;
+  createdIso: string;
+}
+
+export interface WeddingScheduleItem {
+  time: string;
+  title: string;
+}
+
+export interface WeddingStoryBlock {
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string;
+}
+
+export interface WeddingInfoSettings {
+  monogram: string;
+  groomName: string;
+  groomFullName: string;
+  groomParents: string;
+  brideName: string;
+  brideFullName: string;
+  brideParents: string;
+  weddingDateDisplay: string;
+  lunarDateDisplay: string;
+  weddingIsoDate: string;
+  stageDateBanner: string;
+  venueName: string;
+  hallName: string;
+  venueAddress: string;
+  googleMapsUrl: string;
+  welcomeBoardImageUrl: string;
+  couplePortraitUrl: string;
+  stageLeftWingUrl: string;
+  stageRightWingUrl: string;
+  feastOverviewImageUrl: string;
+  feastMenucardImageUrl: string;
+  googleSheetsWebhookUrl: string;
+  musicAutoplay: boolean;
+  musicVolume: number;
+  schedule: WeddingScheduleItem[];
+  cakeStory: WeddingStoryBlock;
+  champagneStory: WeddingStoryBlock;
+}
+
+export interface GalleryPhotoItem {
+  id: number;
+  url: string;
+  caption: string;
+  sortOrder: number;
+  isVisible: boolean;
+}
+
+export interface NewsPost {
+  id: number;
+  title: string;
+  category: string;
+  summary: string;
+  content: string;
+  imageUrl: string;
+  isPinned: boolean;
+  isPublished: boolean;
+  publishedAt: string;
+  sortOrder: number;
+}
+
+export interface MusicTrackItem {
+  id: number;
+  name: string;
+  kind: "audio" | "synth";
+  audioUrl: string;
+  synthPreset: string;
+  isActive: boolean;
+  isDefault: boolean;
+  sortOrder: number;
+}
+
+export interface WeddingSiteData {
+  info: WeddingInfoSettings;
+  bankQrAccounts: BankQrAccount[];
+  galleryPhotos: GalleryPhotoItem[];
+  newsPosts: NewsPost[];
+  loveStoryMilestones: LoveStoryMilestone[];
+  feastCourses: FeastCourse[];
+  banquetTables: BanquetTableMeta[];
+  musicTracks: MusicTrackItem[];
+  wishes: GuestWish[];
+}
+
+export interface AdminDashboardPayload {
+  username: string;
+  info: WeddingInfoSettings;
+  bankQrAccounts: BankQrAccount[];
+  galleryPhotos: GalleryPhotoItem[];
+  newsPosts: NewsPost[];
+  loveStoryMilestones: LoveStoryMilestone[];
+  feastCourses: FeastCourse[];
+  banquetTables: BanquetTableMeta[];
+  musicTracks: MusicTrackItem[];
+  wishes: AdminGuestWish[];
+}

@@ -288,9 +288,9 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
     carraraNormalMap,
     carraraRoughnessMap,
     carraraAoMap,
-    carraraTileRunnerMap,
-    carraraRunnerNormalMap,
-    carraraRunnerRoughnessMap,
+    whiteAisleRunnerMap,
+    whiteAisleRunnerNormalMap,
+    whiteAisleRunnerRoughnessMap,
     metalRoughnessMap,
     metalNormalMap,
     cofferCeilingPanelMap,
@@ -301,7 +301,7 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
     galleryAlphaRightMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const runnerNormalScale = useMemo(() => new THREE.Vector2(0.14, 0.14), []);
+  const runnerNormalScale = useMemo(() => new THREE.Vector2(0.06, 0.06), []);
 
   // Cloned neoclassical wall textures with repeat scaled for the 20m-wide front interior wing walls
   const { frontWallMap, frontWallNormalMap, frontArchSpandrelGeo } = useMemo(() => {
@@ -437,79 +437,77 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
         />
       </mesh>
 
-      {/* Wide 6.8m Center Mirror-Polished Cream Marble Ceremony Runner */}
+      {/* Wide 6.8m Center Pure Pearl-White Mirror-Polished Ceremony Runway */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.009, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
         <planeGeometry args={[6.8, 86, 1, 1]} />
         {qualityTier === "high" && !wireframe ? (
           <MeshReflectorMaterial
-            mirror={0.46}
-            blur={[200, 70]}
-            resolution={256}
-            mixBlur={0.86}
-            mixStrength={0.62}
-            mixContrast={1.04}
-            depthScale={0.35}
+            mirror={0.68}
+            blur={[160, 48]}
+            resolution={384}
+            mixBlur={0.78}
+            mixStrength={0.85}
+            mixContrast={1.06}
+            depthScale={0.28}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
-            map={carraraTileRunnerMap}
-            normalMap={carraraRunnerNormalMap}
+            map={whiteAisleRunnerMap}
+            normalMap={whiteAisleRunnerNormalMap}
             normalScale={runnerNormalScale}
-            roughnessMap={carraraRunnerRoughnessMap}
-            color="#faf6ee"
-            roughness={0.34}
-            metalness={0.06}
+            roughnessMap={whiteAisleRunnerRoughnessMap}
+            color="#ffffff"
+            roughness={0.14}
+            metalness={0.08}
           />
         ) : (
           <meshStandardMaterial
-            map={carraraTileRunnerMap}
-            normalMap={carraraRunnerNormalMap}
-            normalScale={[0.14, 0.14]}
-            roughnessMap={carraraRunnerRoughnessMap}
-            aoMap={carraraAoMap}
-            aoMapIntensity={0.35}
-            color="#faf6ee"
-            roughness={0.18}
-            metalness={0.05}
-            envMapIntensity={1.65}
+            map={whiteAisleRunnerMap}
+            normalMap={whiteAisleRunnerNormalMap}
+            normalScale={[0.06, 0.06]}
+            roughnessMap={whiteAisleRunnerRoughnessMap}
+            color="#fbfdff"
+            roughness={0.1}
+            metalness={0.08}
+            envMapIntensity={1.85}
             wireframe={wireframe}
           />
         )}
       </mesh>
 
-      {/* Dark Bronze-Marble & Brushed Champagne-Gold Inlay Borders along the 6.8m Mirror Runner */}
+      {/* Pearl-White Satin & Brushed Champagne-Gold Inlay Borders along the 6.8m White Mirror Runway */}
       {[-3.44, 3.44].map((x, idx) => {
         const inward = x < 0 ? 1 : -1;
         return (
           <group key={idx}>
-            {/* Dark antique bronze-onyx band matching the luxury runway border */}
+            {/* Luminous pearl-white border strip blending cleanly with the white runway */}
             <mesh rotation-x={-Math.PI / 2} position={[x, 0.013, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
-              <planeGeometry args={[0.2, 86]} />
+              <planeGeometry args={[0.14, 86]} />
               <meshStandardMaterial
-                color="#2e2418"
-                roughness={0.18}
-                metalness={0.62}
-                envMapIntensity={1.5}
+                color="#f3f6fb"
+                roughness={0.14}
+                metalness={0.06}
+                envMapIntensity={1.65}
               />
             </mesh>
             {/* Inner Champagne Gold metallic pinstripe */}
             <mesh
               rotation-x={-Math.PI / 2}
-              position={[x + inward * 0.115, 0.014, 1.5]}
+              position={[x + inward * 0.085, 0.014, 1.5]}
               receiveShadow
               raycast={NOOP_RAYCAST}
               material={champagneGoldMat}
             >
-              <planeGeometry args={[0.045, 86]} />
+              <planeGeometry args={[0.052, 86]} />
             </mesh>
-            {/* Outer Champagne Gold metallic pinstripe */}
+            {/* Outer Champagne Gold metallic hairline */}
             <mesh
               rotation-x={-Math.PI / 2}
-              position={[x - inward * 0.115, 0.014, 1.5]}
+              position={[x - inward * 0.082, 0.014, 1.5]}
               receiveShadow
               raycast={NOOP_RAYCAST}
               material={champagneGoldMat}
             >
-              <planeGeometry args={[0.035, 86]} />
+              <planeGeometry args={[0.032, 86]} />
             </mesh>
           </group>
         );

@@ -194,11 +194,58 @@ function dilateCoreRGBAndScalar(rgba, scalarArr, coreMask, width, height, passes
   }
 }
 
+async function measureSculptureColorStats(inputPath, width, height, brightnessBoost = 1.03) {
+  const { data: rgbBuf } = await sharp(inputPath)
+    .resize(width, height, { fit: "fill", kernel: "lanczos3" })
+    .modulate({ brightness: brightnessBoost, saturation: 1.02 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const total = width * height;
+  const mean = [0, 0, 0];
+  let cnt = 0;
+  for (let i = 0; i < total; i++) {
+    const i3 = i * 3;
+    const r = rgbBuf[i3], g = rgbBuf[i3 + 1], b = rgbBuf[i3 + 2];
+    if (Math.max(r, g, b) >= 96) {
+      mean[0] += r;
+      mean[1] += g;
+      mean[2] += b;
+      cnt++;
+    }
+  }
+  if (cnt > 0) {
+    mean[0] /= cnt;
+    mean[1] /= cnt;
+    mean[2] /= cnt;
+  }
+
+  const std = [0, 0, 0];
+  for (let i = 0; i < total; i++) {
+    const i3 = i * 3;
+    const r = rgbBuf[i3], g = rgbBuf[i3 + 1], b = rgbBuf[i3 + 2];
+    if (Math.max(r, g, b) >= 96) {
+      std[0] += (r - mean[0]) * (r - mean[0]);
+      std[1] += (g - mean[1]) * (g - mean[1]);
+      std[2] += (b - mean[2]) * (b - mean[2]);
+    }
+  }
+  if (cnt > 0) {
+    std[0] = Math.sqrt(std[0] / cnt) || 1;
+    std[1] = Math.sqrt(std[1] / cnt) || 1;
+    std[2] = Math.sqrt(std[2] / cnt) || 1;
+  }
+  return { mean, std };
+}
+
 async function processSculptureSheetTrueEdge(inputPath, width, height, options = {}) {
   const {
     bulgeRadiusPx = 42,
     normalStrength = 1.9,
     brightnessBoost = 1.03,
+    matchColorProfile = null,
+    matchColorBlend = 0.92,
   } = options;
 
   const { data: rgbBuf } = await sharp(inputPath)
@@ -209,6 +256,60 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
     .toBuffer({ resolveWithObject: true });
 
   const total = width * height;
+
+  // Match foreground RGB distribution (mean + contrast per channel) to target reference (e.g. Phoenix pearl-ivory)
+  if (matchColorProfile) {
+    const srcMean = [0, 0, 0];
+    let fgCnt = 0;
+    for (let i = 0; i < total; i++) {
+      const i3 = i * 3;
+      if (Math.max(rgbBuf[i3], rgbBuf[i3 + 1], rgbBuf[i3 + 2]) >= 96) {
+        srcMean[0] += rgbBuf[i3];
+        srcMean[1] += rgbBuf[i3 + 1];
+        srcMean[2] += rgbBuf[i3 + 2];
+        fgCnt++;
+      }
+    }
+    if (fgCnt > 0) {
+      srcMean[0] /= fgCnt;
+      srcMean[1] /= fgCnt;
+      srcMean[2] /= fgCnt;
+      const srcStd = [0, 0, 0];
+      for (let i = 0; i < total; i++) {
+        const i3 = i * 3;
+        if (Math.max(rgbBuf[i3], rgbBuf[i3 + 1], rgbBuf[i3 + 2]) >= 96) {
+          srcStd[0] += (rgbBuf[i3] - srcMean[0]) * (rgbBuf[i3] - srcMean[0]);
+          srcStd[1] += (rgbBuf[i3 + 1] - srcMean[1]) * (rgbBuf[i3 + 1] - srcMean[1]);
+          srcStd[2] += (rgbBuf[i3 + 2] - srcMean[2]) * (rgbBuf[i3 + 2] - srcMean[2]);
+        }
+      }
+      srcStd[0] = Math.sqrt(srcStd[0] / fgCnt) || 1;
+      srcStd[1] = Math.sqrt(srcStd[1] / fgCnt) || 1;
+      srcStd[2] = Math.sqrt(srcStd[2] / fgCnt) || 1;
+
+      const scale = [
+        matchColorProfile.std[0] / srcStd[0],
+        matchColorProfile.std[1] / srcStd[1],
+        matchColorProfile.std[2] / srcStd[2],
+      ];
+
+      for (let i = 0; i < total; i++) {
+        const i3 = i * 3;
+        const r = rgbBuf[i3], g = rgbBuf[i3 + 1], b = rgbBuf[i3 + 2];
+        const mx = Math.max(r, g, b);
+        if (mx < 28) continue;
+        // Fade color correction smoothly across dark shadow ramp so background stays pure black
+        const fgWeight = THREE.MathUtils.smoothstep(mx, 28, 96) * matchColorBlend;
+        for (let c = 0; c < 3; c++) {
+          const v = rgbBuf[i3 + c];
+          const mapped = matchColorProfile.mean[c] + (v - srcMean[c]) * scale[c];
+          const blended = v + (mapped - v) * fgWeight;
+          rgbBuf[i3 + c] = Math.max(0, Math.min(250, Math.round(blended)));
+        }
+      }
+    }
+  }
+
   const rgba = new Uint8Array(total * 4);
   const alphaFloat = new Float32Array(total);
   const luma = new Float32Array(total);
@@ -256,8 +357,8 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
   for (let i = 0; i < total; i++) rawInside[i] = exterior[i] ? 0.0 : 1.0;
   const distFromBg = computeDistanceField(rawInside, width, height, 0.5);
 
-  // Smooth 2.4-pixel feathered alpha ramp slightly inset by 1.2px so 100% of anti-alias fringe is outside alpha=1,
-  // while MSAA `alphaToCoverage` gets a silky 0..1 gradient for zero-staircase edges!
+  // Tight true-contour alpha ramp centered at ~1.8px inset (`smoothstep(d, 1.30, 2.35)`):
+  // Paired with `alphaTest = 0.46` + `alphaToCoverage`, eliminates 100% of blurred white edge fringes & mipmap expansion!
   let uMin = 1.0, uMax = 0.0, vMin = 1.0, vMax = 0.0;
   for (let y = 0; y < height; y++) {
     const v = y / (height - 1);
@@ -269,16 +370,15 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
       luma[idx] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
       const d = distFromBg[idx];
-      // Inset by 1.1px and feather smoothly across 1.1..3.3px!
-      let a = THREE.MathUtils.smoothstep(d, 1.05, 3.25);
-      // Preserve razor-thin bright whiskers / horn tips where d == 1 but pixel is genuinely bright (> 165)
+      let a = THREE.MathUtils.smoothstep(d, 1.30, 2.35);
+      // Preserve razor-thin bright whiskers / horn tips where d >= 1.0 and core pixel is crisp
       const mx = Math.max(r, g, b);
-      if (d >= 1.0 && d < 2.2 && mx > 155) {
-        a = Math.max(a, THREE.MathUtils.smoothstep(mx, 145, 195));
+      if (d >= 1.0 && d < 2.2 && mx > 160) {
+        a = Math.max(a, THREE.MathUtils.smoothstep(mx, 165, 210));
       }
 
       alphaFloat[idx] = a;
-      if (a > 0.35) {
+      if (a > 0.45) {
         if (u < uMin) uMin = u;
         if (u > uMax) uMax = u;
         if (v < vMin) vMin = v;
@@ -292,32 +392,42 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
     }
   }
 
-  // 2. Seed `coreMask` STRICTLY by distance (`distFromBg >= 3.4`) — ZERO white brightness bias!
-  // Warm golden tail pixels dilate warm golden RGB outward; cream chest pixels dilate cream outward!
+  // 2. Seed `coreMask` from exact solid edge perimeter (`distFromBg >= 2.2`) so edge dilation carries true
+  // perimeter shade rather than deep interior bright-white highlights, and slightly temper dilated outer bleed.
   const coreMask = new Uint8Array(total);
   const dilatedLuma = new Float32Array(luma);
   for (let i = 0; i < total; i++) {
-    if (distFromBg[i] >= 3.4) {
+    if (distFromBg[i] >= 2.2) {
       coreMask[i] = 1;
     }
   }
-  dilateCoreRGBAndScalar(rgba, dilatedLuma, coreMask, width, height, 26);
+  dilateCoreRGBAndScalar(rgba, dilatedLuma, coreMask, width, height, 24);
+  for (let i = 0; i < total; i++) {
+    if (!coreMask[i]) {
+      const i4 = i * 4;
+      rgba[i4] = Math.round(rgba[i4] * 0.94);
+      rgba[i4 + 1] = Math.round(rgba[i4 + 1] * 0.94);
+      rgba[i4 + 2] = Math.round(rgba[i4 + 2] * 0.94);
+      dilatedLuma[i] *= 0.94;
+    }
+  }
 
-  // 3. Smooth Volumetric Bulge Field
+  // 3. Smooth Volumetric Bulge Field — bounded slope at d=0 (eliminates vertical edge cliff & bright white Fresnel rim!)
   const volRaw = new Float32Array(total);
   for (let i = 0; i < total; i++) {
     if (alphaFloat[i] < 0.02) {
       volRaw[i] = 0;
     } else {
       const dn = Math.min(1.0, distFromBg[i] / bulgeRadiusPx);
-      const bulge = Math.sqrt(Math.max(0, 1.0 - (1.0 - dn) * (1.0 - dn)));
+      const bulge =
+        0.55 * THREE.MathUtils.smoothstep(dn, 0.0, 1.0) +
+        0.45 * Math.sin(dn * Math.PI * 0.5);
       const relief = Math.max(0, dilatedLuma[i] - 0.25) * 0.3;
       volRaw[i] = Math.min(1.0, bulge * 0.78 + relief * bulge);
     }
   }
   const heightField = boxBlurFloat(volRaw, width, height, 3, 2);
 
-  // Dilate `fineHeight` outward from `distFromBg >= 3.4` so Sobel normal has zero cliff AND zero flat white band!
   const fineHeight = new Float32Array(total);
   const dummyRgba = new Uint8Array(total * 4);
   for (let i = 0; i < total; i++) {
@@ -346,8 +456,10 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
       const dX = tr + 2 * r + br - (tl + 2 * l + bl);
       const dY = tl + 2 * t + tr - (bl + 2 * b + br);
 
-      const nx = -dX * normalStrength;
-      const ny = -dY * normalStrength;
+      // Soften normal tilt within 4px of outer silhouette to eliminate bright HDRI rim glare around edges
+      const edgeNormalFade = THREE.MathUtils.smoothstep(distFromBg[idx], 0.8, 4.8);
+      const nx = -dX * normalStrength * edgeNormalFade;
+      const ny = -dY * normalStrength * edgeNormalFade;
       const nz = 1.0;
       const invLen = 1.0 / (Math.hypot(nx, ny, nz) || 1.0);
 
@@ -355,12 +467,12 @@ async function processSculptureSheetTrueEdge(inputPath, width, height, options =
       normalRaw[i3 + 1] = Math.round((ny * invLen * 0.5 + 0.5) * 255);
       normalRaw[i3 + 2] = Math.round((nz * invLen * 0.5 + 0.5) * 255);
 
-      // Uniform AO, Roughness & Champagne-Gold Metallic all the way across dilated pixels -> ZERO edge band!
+      // Satin pearl-ivory body + brushed champagne-gold accent metadata (calibrated identically post color match)
       const cr = rgba[i4] / 255;
       const cb = rgba[i4 + 2] / 255;
-      const warmth = Math.max(0, Math.min(1, (cr - cb - 0.055) * 4.2));
-      const metallic = Math.min(0.62, 0.04 + warmth * 0.54);
-      const roughness = Math.max(0.28, Math.min(0.74, 0.56 - dilatedLuma[idx] * 0.12 - warmth * 0.18));
+      const warmth = Math.max(0, Math.min(1, (cr - cb - 0.068) * 4.2));
+      const metallic = Math.min(0.56, 0.02 + warmth * 0.50);
+      const roughness = Math.max(0.32, Math.min(0.74, 0.58 - dilatedLuma[idx] * 0.11 - warmth * 0.16));
       const ao = Math.max(0.72, Math.min(1.0, 0.76 + dilatedLuma[idx] * 0.24));
 
       mrRaw[i3] = Math.round(ao * 255);
@@ -1000,9 +1112,9 @@ function buildTopArchGarlandOnly(stemPart, rosePart, leafPart) {
   const archSteps = 11;
   for (let i = 0; i < archSteps; i++) {
     const t = i / (archSteps - 1);
-    const x = THREE.MathUtils.lerp(-1.18, 1.18, t);
+    const x = THREE.MathUtils.lerp(-1.14, 1.14, t);
     const archSin = Math.sin(t * Math.PI);
-    const y = 5.18 + archSin * 0.50;
+    const y = 5.20 + archSin * 0.48;
     const z = 0.02 + archSin * 0.20;
 
     const distMedallion = Math.hypot(x, y - 5.42);
@@ -1187,7 +1299,7 @@ function writeGLB(filePath, imageSpecs, meshSpecs) {
 
   const binBuffer = padBuffer4(Buffer.concat(binChunks), 0x00);
   const gltfJson = {
-    asset: { version: "2.0", generator: "Wedding3D-DragonPhoenixGate-FullLimbsZeroHalo-v6" },
+    asset: { version: "2.0", generator: "Wedding3D-DragonPhoenixGate-UnifiedRoyal-v8" },
     scene: 0,
     scenes: [{ name: "DragonPhoenixGateScene", nodes: nodes.map((_, i) => i) }],
     nodes,
@@ -1222,7 +1334,7 @@ function writeGLB(filePath, imageSpecs, meshSpecs) {
 
   const totalTris = meshSpecs.reduce((sum, m) => sum + m.part.indices.length / 3, 0);
   console.log(
-    `[DragonPhoenixGate v5 GLB] Wrote ${path.basename(filePath)} (${(glb.length / 1024).toFixed(1)} KB, ${Math.round(totalTris).toLocaleString()} tris, ${meshSpecs.length} meshes, ${imageSpecs.length} embedded PBR maps)`,
+    `[DragonPhoenixGate v8 GLB] Wrote ${path.basename(filePath)} (${(glb.length / 1024).toFixed(1)} KB, ${Math.round(totalTris).toLocaleString()} tris, ${meshSpecs.length} meshes, ${imageSpecs.length} embedded PBR maps)`,
   );
   meshSpecs.forEach((m) => {
     console.log(`  - ${m.name}: ${(m.part.positions.length / 3).toLocaleString()} verts, ${Math.round(m.part.indices.length / 3).toLocaleString()} tris`);
@@ -1233,51 +1345,58 @@ function writeGLB(filePath, imageSpecs, meshSpecs) {
 // MAIN ENTRYPOINT
 // ============================================================================
 async function main() {
-  console.log("[DragonPhoenixGate v5] Processing True-Edge 2K Dragon (4 legs) & Phoenix (2 legs)...");
+  console.log("[DragonPhoenixGate v9] Measuring Phoenix pearl-ivory profile & processing Royal Dragon & Phoenix...");
+  const phoenixPath = path.join(SCULPT_DIR, "phoenix-sculpt-raw.jpg");
+  const dragonPath = path.join(SCULPT_DIR, "dragon-sculpt-raw.jpg");
+  const phoenixProfile = await measureSculptureColorStats(phoenixPath, 960, 1280, 1.03);
+
   const [dragonSheet, phoenixSheet] = await Promise.all([
-    processSculptureSheetTrueEdge(path.join(SCULPT_DIR, "dragon-sculpt-raw.jpg"), 960, 1280, {
-      bulgeRadiusPx: 44,
-      normalStrength: 1.9,
-      brightnessBoost: 1.02,
+    processSculptureSheetTrueEdge(dragonPath, 960, 1280, {
+      bulgeRadiusPx: 46,
+      normalStrength: 2.05,
+      brightnessBoost: 1.03,
+      matchColorProfile: phoenixProfile,
+      matchColorBlend: 0.92,
     }),
-    processSculptureSheetTrueEdge(path.join(SCULPT_DIR, "phoenix-sculpt-raw.jpg"), 960, 1280, {
-      bulgeRadiusPx: 40,
-      normalStrength: 1.9,
-      brightnessBoost: 1.02,
+    processSculptureSheetTrueEdge(phoenixPath, 960, 1280, {
+      bulgeRadiusPx: 42,
+      normalStrength: 2.0,
+      brightnessBoost: 1.03,
     }),
   ]);
 
-  console.log("[DragonPhoenixGate v5] Building grounded sculptures & spotless Top Arch Garland...");
+  console.log("[DragonPhoenixGate v8] Building S-Wave 3D Dragon & Phoenix sculptures & Top Arch Garland...");
 
   const dragonPart = buildGroundedVolumetricSculptMesh(dragonSheet, {
     gridX: 128,
     gridY: 172,
-    targetXMin: -4.72,
-    targetXMax: -1.32,
+    targetXMin: -4.85,
+    targetXMax: -1.35,
     floorY: 0.01,
-    topY: 5.76,
+    topY: 6.22,
     centerZ: 0.06,
-    maxHalfDepth: 0.22,
+    maxHalfDepth: 0.25,
     curveZFn: (u, v) => {
-      const sWave = Math.sin(v * Math.PI * 2.2) * 0.08;
-      const headThrust = Math.max(0, u - 0.52) * Math.max(0, 0.55 - v) * 0.34;
-      return sWave + headThrust;
+      const sWave = Math.sin(v * Math.PI * 2.1) * 0.14;
+      const chestThrust = Math.exp(-Math.pow((v - 0.36) / 0.18, 2)) * 0.10;
+      const headThrust = Math.max(0, u - 0.48) * Math.max(0, 0.48 - v) * 0.42;
+      return sWave + chestThrust + headThrust;
     },
   });
 
   const phoenixPart = buildGroundedVolumetricSculptMesh(phoenixSheet, {
     gridX: 128,
     gridY: 172,
-    targetXMin: 1.62,
-    targetXMax: 5.02,
+    targetXMin: 1.64,
+    targetXMax: 5.04,
     floorY: 0.01,
     topY: 6.28,
     centerZ: 0.06,
-    maxHalfDepth: 0.21,
+    maxHalfDepth: 0.23,
     curveZFn: (u, v) => {
-      const tailWave = Math.sin(v * Math.PI * 2.0 + 0.6) * 0.08;
-      const headLean = Math.max(0, 0.52 - u) * Math.max(0, 0.48 - v) * 0.30;
-      const wingSweep = -Math.max(0, u - 0.55) * Math.max(0, 0.5 - v) * 0.20;
+      const tailWave = Math.sin(v * Math.PI * 2.1 + 0.5) * 0.14;
+      const headLean = Math.max(0, 0.54 - u) * Math.max(0, 0.48 - v) * 0.36;
+      const wingSweep = -Math.max(0, u - 0.52) * Math.max(0, 0.54 - v) * 0.28;
       return tailWave + headLean + wingSweep;
     },
   });
@@ -1311,12 +1430,12 @@ async function main() {
         baseColorTex: 0,
         normalTex: 1,
         mrTex: 2,
-        normalScale: 0.92,
-        aoStrength: 0.32,
+        normalScale: 0.98,
+        aoStrength: 0.34,
         metallicFactor: 1.0,
         roughnessFactor: 1.0,
         alphaMode: "MASK",
-        alphaCutoff: 0.04,
+        alphaCutoff: 0.46,
         doubleSided: true,
       },
     },
@@ -1328,12 +1447,12 @@ async function main() {
         baseColorTex: 3,
         normalTex: 4,
         mrTex: 5,
-        normalScale: 0.92,
-        aoStrength: 0.32,
+        normalScale: 0.96,
+        aoStrength: 0.34,
         metallicFactor: 1.0,
         roughnessFactor: 1.0,
         alphaMode: "MASK",
-        alphaCutoff: 0.04,
+        alphaCutoff: 0.46,
         doubleSided: true,
       },
     },

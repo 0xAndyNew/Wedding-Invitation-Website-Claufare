@@ -17,7 +17,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { playClickChime, syncAmbientMusic } from "@/audio/weddingSound";
-import { STATIONS, WEDDING_INFO } from "@/data/weddingData";
+import { STATIONS } from "@/data/weddingData";
 import { liveTourState, resetCameraLookAngle, useWeddingStore } from "@/state/useWeddingStore";
 
 export function VideoTourHud() {
@@ -28,6 +28,7 @@ export function VideoTourHud() {
   const nightMode = useWeddingStore((s) => s.nightMode);
   const soundEnabled = useWeddingStore((s) => s.soundEnabled);
   const hoveredLabel = useWeddingStore((s) => s.hoveredLabel);
+  const info = useWeddingStore((s) => s.siteData.info);
 
   const togglePlayPause = useWeddingStore((s) => s.togglePlayPause);
   const scrubToProgress = useWeddingStore((s) => s.scrubToProgress);
@@ -108,11 +109,11 @@ export function VideoTourHud() {
         {/* Couple Brand Pill */}
         <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-sky-200 bg-white/95 px-4 py-2.5 shadow-sm">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-100 font-serif text-sm font-bold italic text-[#1e3a5f]">
-            {WEDDING_INFO.monogram}
+            {info.monogram}
           </div>
           <div>
             <div className="text-xs font-bold text-[#1e3a5f] sm:text-sm">
-              {WEDDING_INFO.groomName} &amp; {WEDDING_INFO.brideName}
+              {info.groomName} &amp; {info.brideName}
             </div>
             <div className="text-[11px] text-sky-700">
               Đang ở: <strong>{currentStationMeta.label}</strong>
