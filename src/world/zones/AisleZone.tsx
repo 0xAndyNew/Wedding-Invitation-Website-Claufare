@@ -34,17 +34,21 @@ interface GoldArchStandSpec {
   rotY: number;
 }
 
-// 34 densely overlapping billowing white/pastel-blue floral cloud mounds per side (z = +6.2 -> -32.08)
-const HEDGE_Z_LIST = Array.from({ length: 34 }, (_, i) => 6.2 - i * 1.16);
+// 54 densely overlapping billowing white/pastel-blue floral cloud mounds per side (z = +29.4 -> -32.08)
+const HEDGE_Z_LIST = Array.from({ length: 54 }, (_, i) => 29.4 - i * 1.16);
 
-// 6 symmetric pairs of slender tall gold arched floral stands, staggered cleanly between the 4 Love Story frames
-// (Love Story frames sit at z = +3.5, -4.0, -11.5, -19.0 -> every stand has >3.3m clearance!)
-const ARCH_STAND_Z_LIST = [0.2, -7.6, -15.2, -22.6, -27.6, -32.2];
+// 9 symmetric pairs of slender tall gold arched floral stands spanning the full extended runway,
+// staggered cleanly between the 4 Love Story frames (z = +3.5, -4.0, -11.5, -19.0)
+const ARCH_STAND_Z_LIST = [24.8, 16.4, 8.4, 0.2, -7.6, -15.2, -22.6, -27.6, -32.2];
 const ARCH_STAND_TOP_Y = 1.92;
 
 const NOOP_RAYCAST = () => null;
 
 const AISLE_BUTTERFLY_ANCHORS: [number, number][] = [
+  [-3.82, 21.0],
+  [3.82, 21.0],
+  [-3.82, 11.0],
+  [3.82, 11.0],
   [-3.82, 3.0],
   [3.82, 3.0],
   [-3.82, -5.0],
@@ -67,12 +71,15 @@ const AISLE_CANDLE_LIGHTS: {
   nightIntensity: number;
   distance: number;
 }[] = [
+  { position: [0, 1.4, 17.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 18 },
   { position: [0, 1.4, -3.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 16 },
   { position: [0, 1.4, -22.5], dayIntensity: 4.2, nightIntensity: 14.5, distance: 16 },
 ];
 
-// 4 dedicated crisp pearl-white / soft cool-ice uplights keeping white & periwinkle flowers luminous & pure
+// 6 dedicated crisp pearl-white / soft cool-ice uplights keeping white & periwinkle flowers luminous & pure
 const AISLE_FLORAL_UPLIGHTS: [number, number, number][] = [
+  [-3.32, 0.96, 18.0],
+  [3.32, 0.96, 18.0],
   [-3.32, 0.96, -2.5],
   [3.32, 0.96, -2.5],
   [-3.32, 0.96, -22.5],
@@ -530,7 +537,13 @@ export function AisleZone({ wireframe }: ZoneProps) {
   return (
     <group>
       {/* Two-Tier White, Pastel Periwinkle-Blue & Fresh Lime-Green Aisle Floral Clouds + Plumed Stand Crowns */}
-      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows={false} />
+      <LushFloralBatch
+        items={bouquets}
+        wireframe={wireframe}
+        withFairyLights
+        fairyLightOpacity={nightMode ? 0.42 : 0.24}
+        castShadows={false}
+      />
 
       {/* 6 Symmetric Pairs of Slender Champagne-Gold Arched Floral Stands */}
       <instancedMesh
@@ -623,7 +636,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
         <meshStandardMaterial
           color="#f8fbff"
           emissive={nightMode ? "#c8dfff" : "#eef6ff"}
-          emissiveIntensity={nightMode ? 3.4 : 2.4}
+          emissiveIntensity={nightMode ? 2.4 : 1.5}
           roughness={0.12}
           toneMapped={false}
           wireframe={wireframe}
@@ -641,7 +654,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
               map={spotBeamTex}
               color={nightMode ? "#bfd8ff" : "#e8f2ff"}
               transparent
-              opacity={nightMode ? 0.36 : 0.18}
+              opacity={nightMode ? 0.18 : 0.06}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               side={THREE.DoubleSide}
@@ -652,9 +665,9 @@ export function AisleZone({ wireframe }: ZoneProps) {
             <pointsMaterial
               map={sparkleGlowMap}
               color={nightMode ? "#cce0ff" : "#f0f6ff"}
-              size={nightMode ? 0.5 : 0.36}
+              size={nightMode ? 0.38 : 0.26}
               transparent
-              opacity={nightMode ? 0.85 : 0.68}
+              opacity={nightMode ? 0.65 : 0.42}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               sizeAttenuation
@@ -665,9 +678,9 @@ export function AisleZone({ wireframe }: ZoneProps) {
             <pointsMaterial
               map={sparkleGlowMap}
               color={nightMode ? "#c8ddff" : "#eef5ff"}
-              size={nightMode ? 1.25 : 0.96}
+              size={nightMode ? 0.96 : 0.72}
               transparent
-              opacity={nightMode ? 0.28 : 0.14}
+              opacity={nightMode ? 0.12 : 0.04}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               sizeAttenuation
@@ -677,15 +690,15 @@ export function AisleZone({ wireframe }: ZoneProps) {
         </>
       )}
 
-      {/* Real Crisp Pearl-White / Cool-Ice Low-Angle Accent Lights Highlighting Both White-Blue Floral Clouds */}
+      {/* Gentle Low-Angle Accent Lights Highlighting Both White-Blue Floral Clouds Without Washing Out Colors */}
       {AISLE_FLORAL_UPLIGHTS.map((pos, idx) => (
         <pointLight
           key={`floral-uplight-${idx}`}
           position={pos}
           color={nightMode ? "#cfe0ff" : "#f4f8ff"}
-          intensity={nightMode ? 16.5 : 8.5}
-          distance={16.5}
-          decay={1.8}
+          intensity={nightMode ? 9.5 : 2.4}
+          distance={14.5}
+          decay={1.9}
         />
       ))}
 

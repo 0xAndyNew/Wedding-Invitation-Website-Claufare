@@ -47,28 +47,67 @@ export function EntranceZone({ wireframe }: ZoneProps) {
   const propBouquets = useMemo<FloralPlacement[]>(() => {
     const bouquets: FloralPlacement[] = [];
 
-    // 1. Subtle Forecourt Aisle Border Florals leading into the Entrance Terrace (behind reception props)
-    [-3.55, 3.55].forEach((xSide) => {
-      for (let wz = 2.7; wz <= 7.2; wz += 1.12) {
+    // 1. Continuous Ultra-Lush Pastel Corridor Cascade connecting Top of Stairs (wz = 8.4 -> world z = 44.4)
+    //    seamlessly across the Upper Terrace right up to the Reception Area (wz = 2.5 -> world z = 38.5)
+    [-1, 1].forEach((side) => {
+      const sidePhase = side < 0 ? 0.55 : 2.75;
+      const outerZ = [8.35, 7.35, 6.35, 5.35, 4.35, 3.35, 2.55];
+      outerZ.forEach((wz, idx) => {
+        const wave = Math.sin(idx * 0.95) * 0.09;
         bouquets.push({
-          x: xSide,
-          y: 0.38,
+          x: side * (4.34 + (idx % 2 === 0 ? 0.08 : -0.04)),
+          y: 0.03,
           z: wz,
-          s: 0.52,
-          ry: wz * 1.1,
+          s: 1.02 + wave + (idx === 0 ? 0.08 : 0),
+          ry: sidePhase + idx * 1.45,
+          variant: "stair-cascade",
         });
-      }
+      });
+
+      const innerZ = [7.88, 6.85, 5.85, 4.85, 3.85, 2.92];
+      innerZ.forEach((wz, idx) => {
+        bouquets.push({
+          x: side * (3.76 + (idx % 2 === 0 ? -0.04 : 0.06)),
+          y: 0.02,
+          z: wz,
+          s: 0.76 + (idx % 3) * 0.06,
+          ry: sidePhase + idx * 1.88 + 0.8,
+          variant: "stair-cascade",
+        });
+      });
     });
 
-    // 2. Preserved Floral Garlands framing Welcome Board, Portrait Easel & Reception QR Table (base only)
-    bouquets.push({ x: -4.15, y: 0.36, z: 1.42, s: 0.48 });
-    bouquets.push({ x: -5.75, y: 0.38, z: 1.98, s: 0.52 });
+    // 2. Left Reception Approach -> Hugging Welcome Board, Portrait Easel & Flowing to the Dragon's Foot
+    //    (Welcome Board at [-3.75, 1.25] bottom y=0.68m; Portrait Easel at [-5.75, 1.82] bottom y=1.13m)
+    bouquets.push(
+      { x: -4.48, y: 0.02, z: 1.85, s: 0.82, ry: 0.8, variant: "stair-cascade" },
+      { x: -3.45, y: 0.02, z: 2.08, s: 0.58, ry: 2.1, variant: "stair-cascade" },
+      { x: -5.18, y: 0.02, z: 2.04, s: 0.78, ry: 3.4, variant: "stair-cascade" },
+      { x: -6.18, y: 0.02, z: 1.98, s: 0.82, ry: 4.7, variant: "stair-cascade" },
+      { x: -4.92, y: 0.03, z: 1.08, s: 0.92, ry: 1.4, variant: "stair-cascade" },
+      // Grand Lush Pastel Clusters hugging the Foot of the Sculpted Dragon (x ∈ [-4.85, -1.35], z ≈ -0.12)
+      { x: -4.78, y: 0.03, z: 0.42, s: 1.06, ry: 0.45, variant: "stair-cascade" },
+      { x: -3.92, y: 0.02, z: 0.48, s: 0.84, ry: 2.25, variant: "stair-cascade" },
+      { x: -3.18, y: 0.02, z: 0.36, s: 0.68, ry: 3.9, variant: "stair-cascade" },
+    );
 
-    bouquets.push({ x: 3.08, y: 1.18, z: 1.52, s: 0.4 });
-    bouquets.push({ x: 4.82, y: 1.16, z: 1.52, s: 0.39 });
-    bouquets.push({ x: 3.35, y: 0.38, z: 2.02, s: 0.5 });
-    bouquets.push({ x: 3.95, y: 0.36, z: 2.05, s: 0.52 });
-    bouquets.push({ x: 4.55, y: 0.38, z: 2.02, s: 0.5 });
+    // 3. Right Reception Approach -> Framing Silk QR Table & Flowing to the Phoenix's Foot
+    //    (Reception Table at [3.95, 1.45] spans x ∈ [3.01, 4.89], z ∈ [0.97, 1.93], top y=1.0m)
+    bouquets.push(
+      { x: 4.98, y: 0.03, z: 1.88, s: 0.88, ry: 1.1, variant: "stair-cascade" },
+      { x: 5.04, y: 0.03, z: 1.08, s: 0.92, ry: 2.6, variant: "stair-cascade" },
+      // Low lush pastel floor garland hugging the front base of the pleated silk table
+      { x: 3.36, y: 0.02, z: 2.26, s: 0.6, ry: 0.9, variant: "stair-cascade" },
+      { x: 4.02, y: 0.02, z: 2.32, s: 0.64, ry: 2.4, variant: "stair-cascade" },
+      { x: 4.66, y: 0.02, z: 2.24, s: 0.68, ry: 3.8, variant: "stair-cascade" },
+      // Delicate tabletop pastel accents flanking the Heart QR Gift Box (resting cleanly on y=1.0m table)
+      { x: 3.16, y: 1.01, z: 1.48, s: 0.34, ry: 1.5, variant: "stair-cascade" },
+      { x: 4.74, y: 1.01, z: 1.48, s: 0.34, ry: 4.2, variant: "stair-cascade" },
+      // Grand Lush Pastel Clusters hugging the Foot of the Sculpted Phoenix (x ∈ [1.64, 5.04], z ≈ -0.12)
+      { x: 4.84, y: 0.03, z: 0.42, s: 1.06, ry: 2.75, variant: "stair-cascade" },
+      { x: 3.96, y: 0.02, z: 0.48, s: 0.84, ry: 4.5, variant: "stair-cascade" },
+      { x: 3.22, y: 0.02, z: 0.36, s: 0.68, ry: 1.15, variant: "stair-cascade" },
+    );
 
     return bouquets;
   }, []);
@@ -82,8 +121,14 @@ export function EntranceZone({ wireframe }: ZoneProps) {
       {/* Option B: Royal Palace Sculpted 3D Dragon & Phoenix Wedding Gate ("LỄ TÂN HÔN") */}
       <DragonPhoenixGate position={[0, 0, -0.18]} wireframe={wireframe} />
 
-      {/* Preserved Reception Prop & Terrace Border Florals */}
-      <LushFloralBatch items={propBouquets} wireframe={wireframe} withFairyLights castShadows />
+      {/* Continuous Ultra-Lush Pastel Terrace Florals leading from Stairs to Dragon & Phoenix Feet */}
+      <LushFloralBatch
+        items={propBouquets}
+        wireframe={wireframe}
+        withFairyLights
+        fairyLightOpacity={0.32}
+        castShadows={false}
+      />
 
       {/* Left 1: Brushed-Silver Welcome Sign Easel */}
       <group position={[-3.75, 0, 1.25]} rotation-y={0.26}>

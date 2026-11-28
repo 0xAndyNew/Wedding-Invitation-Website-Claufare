@@ -12,6 +12,7 @@ const CLUMP_B_GLB = MODEL_ASSETS.CLUMP_B;
 const FRENCH_ROSE_GLB = MODEL_ASSETS.FRENCH_ROSE;
 const AISLE_CLOUD_GLB = MODEL_ASSETS.AISLE_CLOUD;
 const AISLE_CROWN_GLB = MODEL_ASSETS.AISLE_CROWN;
+const STAIR_CASCADE_GLB = MODEL_ASSETS.STAIR_CASCADE;
 const CEILING_CLOUD_GLB = MODEL_ASSETS.CEILING_CLOUD;
 const TABLE_CENTERPIECE_GLB = MODEL_ASSETS.TABLE_CENTERPIECE;
 const STAGE_WISTERIA_TREE_GLB = MODEL_ASSETS.STAGE_WISTERIA_TREE;
@@ -142,6 +143,7 @@ export function useBotanicalFloralGLBs(): {
   frenchRose: FloralClumpGLBAsset;
   aisleCloud: FloralClumpGLBAsset;
   aisleCrown: FloralClumpGLBAsset;
+  stairCascade: FloralClumpGLBAsset;
   ceilingCloud: CeilingCloudGLBAsset;
 } {
   const gltfClumpA = useGLTF(CLUMP_A_GLB);
@@ -149,6 +151,7 @@ export function useBotanicalFloralGLBs(): {
   const gltfFrenchRose = useGLTF(FRENCH_ROSE_GLB);
   const gltfAisleCloud = useGLTF(AISLE_CLOUD_GLB);
   const gltfAisleCrown = useGLTF(AISLE_CROWN_GLB);
+  const gltfStairCascade = useGLTF(STAIR_CASCADE_GLB);
   const gltfCloud = useGLTF(CEILING_CLOUD_GLB);
 
   return useMemo(
@@ -178,6 +181,11 @@ export function useBotanicalFloralGLBs(): {
         roses: extractNamedMesh(gltfAisleCrown.scene, "Roses"),
         leaves: extractNamedMesh(gltfAisleCrown.scene, "Leaves"),
       },
+      stairCascade: {
+        stems: extractNamedMesh(gltfStairCascade.scene, "Stems"),
+        roses: extractNamedMesh(gltfStairCascade.scene, "Roses"),
+        leaves: extractNamedMesh(gltfStairCascade.scene, "Leaves"),
+      },
       ceilingCloud: {
         roses: extractNamedMesh(gltfCloud.scene, "CloudRoses"),
         leaves: extractNamedMesh(gltfCloud.scene, "CloudLeaves"),
@@ -190,6 +198,7 @@ export function useBotanicalFloralGLBs(): {
       gltfFrenchRose.scene,
       gltfAisleCloud.scene,
       gltfAisleCrown.scene,
+      gltfStairCascade.scene,
       gltfCloud.scene,
     ],
   );
@@ -254,6 +263,7 @@ useGLTF.preload(CLUMP_B_GLB);
 useGLTF.preload(FRENCH_ROSE_GLB);
 useGLTF.preload(AISLE_CLOUD_GLB);
 useGLTF.preload(AISLE_CROWN_GLB);
+useGLTF.preload(STAIR_CASCADE_GLB);
 useGLTF.preload(CEILING_CLOUD_GLB);
 useGLTF.preload(TABLE_CENTERPIECE_GLB);
 useGLTF.preload(STAGE_WISTERIA_TREE_GLB);

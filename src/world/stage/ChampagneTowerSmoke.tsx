@@ -27,7 +27,7 @@ let cachedVolumetricSmokeTex: THREE.CanvasTexture | null = null;
  * (channel R = soft cloud body density, channel G = wispy filament detail, channel B = radial falloff).
  * Zero hard circular borders — every puff breaks up like genuine photographed CO2 vapor.
  */
-function getVolumetricSmokeTexture(): THREE.CanvasTexture {
+export function getVolumetricSmokeTexture(): THREE.CanvasTexture {
   if (cachedVolumetricSmokeTex) return cachedVolumetricSmokeTex;
 
   const size = 256;

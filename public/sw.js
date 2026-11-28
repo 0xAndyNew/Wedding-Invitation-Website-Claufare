@@ -9,6 +9,7 @@ const MODEL_PRECACHE_URLS = [
   "/models/floral-french-rose.glb?v=3",
   "/models/floral-aisle-cloud.glb?v=4",
   "/models/floral-aisle-crown.glb?v=4",
+  "/models/floral-stair-cascade.glb?v=2",
   "/models/ceiling-floral-cloud.glb?v=12",
   "/models/table-centerpiece.glb?v=4",
   "/models/stage-wisteria-tree.glb?v=4",

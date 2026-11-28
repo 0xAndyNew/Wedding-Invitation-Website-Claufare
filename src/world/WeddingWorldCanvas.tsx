@@ -8,6 +8,7 @@ import { CameraRig } from "@/world/CameraRig";
 import { QualityScaler } from "@/world/QualityScaler";
 import { LightingAndPost } from "@/world/LightingAndPost";
 import { HallArchitecture } from "@/world/HallArchitecture";
+import { RoyalWaterfrontWorld } from "@/world/waterfront/RoyalWaterfrontWorld";
 import { GroundMist } from "@/world/effects/GroundMist";
 import { SparkleParticles } from "@/world/effects/SparkleParticles";
 import { RoyalForecourtGarden } from "@/world/zones/RoyalForecourtGarden";
@@ -42,7 +43,7 @@ export function WeddingWorldCanvas() {
         <Canvas
           shadows="percentage"
           dpr={[1, 1.75]}
-          camera={{ position: [0, 0.95, 61.5], fov: 56, near: 0.25, far: 420 }}
+          camera={{ position: [0, 0.95, 61.5], fov: 56, near: 0.25, far: 540 }}
           gl={{
             antialias: true,
             powerPreference: "high-performance",
@@ -56,14 +57,15 @@ export function WeddingWorldCanvas() {
           }}
         >
           <color attach="background" args={["#6eb6f8"]} />
-          <fog attach="fog" args={["#c7e5ff", 185, 380]} />
+          <fog attach="fog" args={["#c3e6fe", 195, 420]} />
 
           <QualityScaler />
           <CameraRig />
 
-          {/* Immediate procedural sky, lighting, palace architecture & atmosphere */}
+          {/* Immediate procedural sky, lighting, palace architecture, coastal panorama & atmosphere */}
           <LightingAndPost />
           <HallArchitecture wireframe={wireframeMode} />
+          <RoyalWaterfrontWorld wireframe={wireframeMode} />
           <GroundMist />
           <SparkleParticles />
 

@@ -14,14 +14,15 @@ export interface FloralPlacement {
   s: number;
   ry?: number;
   rz?: number;
-  /** Explicitly choose pure 3D Rose bush (`clumpA`), pure 3D Hydrangea bush (`clumpB`), French Rose (`frenchRose`), low white-blue aisle cloud (`aisleCloud`), or tall plumed aisle crown (`aisleCrown`). Defaults to alternating rose/hydrangea. */
-  variant?: "rose" | "hydrangea" | "french-rose" | "aisle-cloud" | "aisle-crown";
+  /** Explicitly choose pure 3D Rose bush (`clumpA`), pure 3D Hydrangea bush (`clumpB`), French Rose (`frenchRose`), low white-blue aisle cloud (`aisleCloud`), tall plumed aisle crown (`aisleCrown`), or dense pastel wedding stair cascade (`stairCascade`). Defaults to alternating rose/hydrangea. */
+  variant?: "rose" | "hydrangea" | "french-rose" | "aisle-cloud" | "aisle-crown" | "stair-cascade";
 }
 
 interface BatchProps {
   items: FloralPlacement[];
   wireframe?: boolean;
   withFairyLights?: boolean;
+  fairyLightOpacity?: number;
   castShadows?: boolean;
 }
 
@@ -47,6 +48,7 @@ export function LushFloralBatch({
   items,
   wireframe = false,
   withFairyLights = true,
+  fairyLightOpacity = 0.58,
   castShadows = true,
 }: BatchProps) {
   const stemsAInstRef = useRef<THREE.InstancedMesh>(null);
@@ -69,15 +71,20 @@ export function LushFloralBatch({
   const rosesARInstRef = useRef<THREE.InstancedMesh>(null);
   const leavesARInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { clumpA, clumpB, frenchRose, aisleCloud, aisleCrown } = useBotanicalFloralGLBs();
+  const stemsSCInstRef = useRef<THREE.InstancedMesh>(null);
+  const rosesSCInstRef = useRef<THREE.InstancedMesh>(null);
+  const leavesSCInstRef = useRef<THREE.InstancedMesh>(null);
+
+  const { clumpA, clumpB, frenchRose, aisleCloud, aisleCrown, stairCascade } = useBotanicalFloralGLBs();
   const { sparkleGlowMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const { groupA, groupB, groupFrench, groupAisleCloud, groupAisleCrown } = useMemo(() => {
+  const { groupA, groupB, groupFrench, groupAisleCloud, groupAisleCrown, groupStairCascade } = useMemo(() => {
     const a: { item: FloralPlacement; origIdx: number }[] = [];
     const b: { item: FloralPlacement; origIdx: number }[] = [];
     const f: { item: FloralPlacement; origIdx: number }[] = [];
     const ac: { item: FloralPlacement; origIdx: number }[] = [];
     const ar: { item: FloralPlacement; origIdx: number }[] = [];
+    const sc: { item: FloralPlacement; origIdx: number }[] = [];
     items.forEach((item, idx) => {
       if (item.variant === "french-rose") {
         f.push({ item, origIdx: idx });
@@ -85,6 +92,8 @@ export function LushFloralBatch({
         ac.push({ item, origIdx: idx });
       } else if (item.variant === "aisle-crown") {
         ar.push({ item, origIdx: idx });
+      } else if (item.variant === "stair-cascade") {
+        sc.push({ item, origIdx: idx });
       } else {
         const isHydra = item.variant ? item.variant === "hydrangea" : idx % 2 === 1;
         if (!isHydra) a.push({ item, origIdx: idx });
@@ -97,10 +106,11 @@ export function LushFloralBatch({
       groupFrench: f,
       groupAisleCloud: ac,
       groupAisleCrown: ar,
+      groupStairCascade: sc,
     };
   }, [items]);
 
-  const { stemsMat, rosesMat, leavesMat } = useMemo(() => {
+  const { stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat } = useMemo(() => {
     const stMat = clumpA.stems.material.clone();
     stMat.envMapIntensity = 0.62;
 
@@ -130,22 +140,91 @@ export function LushFloralBatch({
       cacheKeySuffix: "glb-v5-sculpted-rose-leaves",
     });
 
-    return { stemsMat: stMat, rosesMat: rsMat, leavesMat: lfMat };
+    // Dedicated velvety low-glare petal & emerald leaf materials for indoor white-mirror ceremony aisle florals
+    // (lower HDRI reflection + softer SSS + stronger inner crevice occlusion prevent bright washout & keep colors rich!)
+    const aRsMat = clumpA.roses.material.clone();
+    aRsMat.side = THREE.DoubleSide;
+    aRsMat.envMapIntensity = 0.42;
+    aRsMat.roughness = Math.min(1.0, (aRsMat.roughness ?? 0.6) + 0.12);
+    applyOrganicTranslucency(aRsMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.44,
+      translucencyStrength: 0.24,
+      tintColor: "#f3f6fc",
+      innerOcclusionStrength: 0.24,
+      cacheKeySuffix: "glb-v9-aisle-velvet-roses",
+    });
+
+    const aLfMat = clumpA.leaves.material.clone();
+    aLfMat.side = THREE.DoubleSide;
+    aLfMat.envMapIntensity = 0.45;
+    applyOrganicTranslucency(aLfMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.42,
+      translucencyStrength: 0.22,
+      tintColor: "#b8e07c",
+      innerOcclusionStrength: 0.24,
+      cacheKeySuffix: "glb-v9-aisle-emerald-leaves",
+    });
+
+    // Dedicated sunlit-balanced velvety pastel petal & eucalyptus-sage leaf materials for outdoor staircase cascades
+    const sRsMat = clumpA.roses.material.clone();
+    sRsMat.side = THREE.DoubleSide;
+    sRsMat.envMapIntensity = 0.48;
+    sRsMat.roughness = Math.min(1.0, (sRsMat.roughness ?? 0.6) + 0.12);
+    applyOrganicTranslucency(sRsMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.48,
+      translucencyStrength: 0.28,
+      tintColor: "#f7f9ff",
+      innerOcclusionStrength: 0.28,
+      cacheKeySuffix: "glb-v11-stair-pastel-peonies",
+    });
+
+    const sLfMat = clumpA.leaves.material.clone();
+    sLfMat.side = THREE.DoubleSide;
+    sLfMat.envMapIntensity = 0.52;
+    applyOrganicTranslucency(sLfMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.45,
+      translucencyStrength: 0.26,
+      tintColor: "#b8d9b2",
+      innerOcclusionStrength: 0.22,
+      cacheKeySuffix: "glb-v10-stair-eucalyptus-leaves",
+    });
+
+    return {
+      stemsMat: stMat,
+      rosesMat: rsMat,
+      leavesMat: lfMat,
+      aisleRosesMat: aRsMat,
+      aisleLeavesMat: aLfMat,
+      stairRosesMat: sRsMat,
+      stairLeavesMat: sLfMat,
+    };
   }, [clumpA.stems.material, clumpA.roses.material, clumpA.leaves.material]);
 
   useEffect(() => {
     stemsMat.wireframe = wireframe;
     rosesMat.wireframe = wireframe;
     leavesMat.wireframe = wireframe;
-  }, [stemsMat, rosesMat, leavesMat, wireframe]);
+    aisleRosesMat.wireframe = wireframe;
+    aisleLeavesMat.wireframe = wireframe;
+    stairRosesMat.wireframe = wireframe;
+    stairLeavesMat.wireframe = wireframe;
+  }, [stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat, wireframe]);
 
   useEffect(() => {
     return () => {
       stemsMat.dispose();
       rosesMat.dispose();
       leavesMat.dispose();
+      aisleRosesMat.dispose();
+      aisleLeavesMat.dispose();
+      stairRosesMat.dispose();
+      stairLeavesMat.dispose();
     };
-  }, [stemsMat, rosesMat, leavesMat]);
+  }, [stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat]);
 
   const fairyPointsGeo = useMemo(() => {
     if (!withFairyLights || items.length === 0) return null;
@@ -238,7 +317,21 @@ export function LushFloralBatch({
     populate(groupFrench, stemsFInstRef.current, rosesFInstRef.current, leavesFInstRef.current);
     populate(groupAisleCloud, stemsACInstRef.current, rosesACInstRef.current, leavesACInstRef.current);
     populate(groupAisleCrown, stemsARInstRef.current, rosesARInstRef.current, leavesARInstRef.current);
-  }, [groupA, groupB, groupFrench, groupAisleCloud, groupAisleCrown, clumpA, clumpB, frenchRose, aisleCloud, aisleCrown]);
+    populate(groupStairCascade, stemsSCInstRef.current, rosesSCInstRef.current, leavesSCInstRef.current);
+  }, [
+    groupA,
+    groupB,
+    groupFrench,
+    groupAisleCloud,
+    groupAisleCrown,
+    groupStairCascade,
+    clumpA,
+    clumpB,
+    frenchRose,
+    aisleCloud,
+    aisleCrown,
+    stairCascade,
+  ]);
 
   if (items.length === 0) return null;
 
@@ -333,14 +426,14 @@ export function LushFloralBatch({
           />
           <instancedMesh
             ref={rosesACInstRef}
-            args={[aisleCloud.roses.geometry, rosesMat, groupAisleCloud.length]}
+            args={[aisleCloud.roses.geometry, aisleRosesMat, groupAisleCloud.length]}
             castShadow={castShadows}
             receiveShadow
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesACInstRef}
-            args={[aisleCloud.leaves.geometry, leavesMat, groupAisleCloud.length]}
+            args={[aisleCloud.leaves.geometry, aisleLeavesMat, groupAisleCloud.length]}
             castShadow={castShadows}
             receiveShadow
             raycast={NOOP_RAYCAST}
@@ -359,14 +452,40 @@ export function LushFloralBatch({
           />
           <instancedMesh
             ref={rosesARInstRef}
-            args={[aisleCrown.roses.geometry, rosesMat, groupAisleCrown.length]}
+            args={[aisleCrown.roses.geometry, aisleRosesMat, groupAisleCrown.length]}
             castShadow={castShadows}
             receiveShadow
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesARInstRef}
-            args={[aisleCrown.leaves.geometry, leavesMat, groupAisleCrown.length]}
+            args={[aisleCrown.leaves.geometry, aisleLeavesMat, groupAisleCrown.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
+
+      {groupStairCascade.length > 0 && (
+        <>
+          <instancedMesh
+            ref={stemsSCInstRef}
+            args={[stairCascade.stems.geometry, stemsMat, groupStairCascade.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={rosesSCInstRef}
+            args={[stairCascade.roses.geometry, stairRosesMat, groupStairCascade.length]}
+            castShadow={castShadows}
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={leavesSCInstRef}
+            args={[stairCascade.leaves.geometry, stairLeavesMat, groupStairCascade.length]}
             castShadow={castShadows}
             receiveShadow
             raycast={NOOP_RAYCAST}
@@ -381,7 +500,7 @@ export function LushFloralBatch({
             vertexColors
             size={0.28}
             transparent
-            opacity={0.58}
+            opacity={fairyLightOpacity}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             sizeAttenuation

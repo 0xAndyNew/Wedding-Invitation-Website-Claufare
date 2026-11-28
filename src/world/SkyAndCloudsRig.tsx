@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
+import { SKY_DOME_RADIUS } from "@/world/waterfront/coastalLayout";
 
 /** Shared normalized world direction toward the morning sun (visible upper-right over the palace). */
 export const SUN_WORLD_DIRECTION = new THREE.Vector3(0.36, 0.455, -0.814).normalize();
@@ -63,23 +64,23 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     vec3 zenithColor   = vec3(0.075, 0.345, 0.800);
     vec3 upperSkyColor = vec3(0.195, 0.545, 0.940);
     vec3 lowerSkyColor = vec3(0.455, 0.740, 0.985);
-    vec3 horizonColor  = vec3(0.790, 0.915, 1.000);
+    vec3 horizonColor  = vec3(0.765, 0.900, 0.995);
 
     vec3 daySky = mix(horizonColor, lowerSkyColor, smoothstep(0.0, 0.16, up));
     daySky = mix(daySky, upperSkyColor, smoothstep(0.14, 0.48, up));
     daySky = mix(daySky, zenithColor, smoothstep(0.44, 0.96, up));
     if (dir.y < 0.0) {
-      daySky = mix(horizonColor, vec3(0.84, 0.92, 0.99), clamp(-dir.y * 4.0, 0.0, 1.0));
+      daySky = mix(horizonColor, vec3(0.24, 0.54, 0.78), clamp(-dir.y * 5.0, 0.0, 1.0));
     }
 
     // Royal romantic starry midnight sapphire gradient
     vec3 nZenith  = vec3(0.014, 0.032, 0.088);
     vec3 nUpper   = vec3(0.032, 0.072, 0.175);
-    vec3 nHorizon = vec3(0.075, 0.140, 0.280);
+    vec3 nHorizon = vec3(0.068, 0.132, 0.265);
     vec3 nightSky = mix(nHorizon, nUpper, smoothstep(0.0, 0.32, up));
     nightSky = mix(nightSky, nZenith, smoothstep(0.28, 0.92, up));
     if (dir.y < 0.0) {
-      nightSky = mix(nHorizon, vec3(0.035, 0.065, 0.135), clamp(-dir.y * 4.0, 0.0, 1.0));
+      nightSky = mix(nHorizon, vec3(0.020, 0.048, 0.115), clamp(-dir.y * 4.5, 0.0, 1.0));
     }
 
     vec3 sky = mix(daySky, nightSky, uNightMix);
@@ -413,7 +414,7 @@ export function SkyAndCloudsRig() {
     <group>
       {/* 1. Physical Clear Cerulean Sky Dome + Tight Solar Corona + Wispy Cirrus */}
       <mesh position={[0, 0, 12]} material={skyMat} raycast={NOOP_RAYCAST} renderOrder={-20}>
-        <sphereGeometry args={[275, 48, 32]} />
+        <sphereGeometry args={[SKY_DOME_RADIUS, 48, 32]} />
       </mesh>
 
       {/* 2. Crisp 8-Point Optical Sunstar & Warm Golden Corona */}

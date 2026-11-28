@@ -31,6 +31,10 @@ import {
 } from "@/world/materials/treePlanterSystem";
 import { useBotanicalTreeGLBs } from "@/world/materials/useBotanicalGLB";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import {
+  createClassicalBalusterGeometry,
+  createClassicalNewelUrnGeometry,
+} from "@/world/waterfront/coastalLayout";
 
 interface GardenProps {
   wireframe: boolean;
@@ -74,6 +78,29 @@ function createCurvedPeachPetalGeometry(): THREE.BufferGeometry {
     pos.setZ(i, cupZ);
   }
   geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function createStairCheekWallGeometry(): THREE.BufferGeometry {
+  // Solid sloped marble closed stringer / cheek wall connecting terrace retaining wall (z=44.5) to lower plaza (z=53.5)
+  const wallWidth = 0.48;
+  const shape = new THREE.Shape();
+  shape.moveTo(STAIR_START_Z, LOWER_PLAZA_Y);
+  shape.lineTo(STAIR_END_Z, LOWER_PLAZA_Y);
+  shape.lineTo(STAIR_END_Z, LOWER_PLAZA_Y + 0.14);
+  shape.lineTo(STAIR_START_Z, 0.14);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: wallWidth,
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.translate(0, 0, -wallWidth / 2);
+  // rotateY(-PI/2) maps 2D X -> world +Z, 2D Y -> world +Y, extrude Z -> world X
+  geo.rotateY(-Math.PI / 2);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
@@ -282,16 +309,31 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
 
   const stepDepth = (STAIR_END_Z - STAIR_START_Z) / STAIR_COUNT;
   const stepDrop = Math.abs(LOWER_PLAZA_Y) / STAIR_COUNT;
+  const stairRunZ = STAIR_END_Z - STAIR_START_Z;
+  const stairSlopeLen = Math.hypot(stairRunZ, Math.abs(LOWER_PLAZA_Y));
+  const stairSlopeAngle = Math.atan2(Math.abs(LOWER_PLAZA_Y), stairRunZ);
+  const stairMidZ = (STAIR_START_Z + STAIR_END_Z) * 0.5;
+  const stairMidFloorY = LOWER_PLAZA_Y * 0.5;
 
-  const { balusters, bouquets, grassObstacles, groundPetals, driftingPetals, geo } = useMemo(() => {
+  const { balusters, bouquets, stairBouquets, grassObstacles, groundPetals, driftingPetals, geo } = useMemo(() => {
     const bList: [number, number, number][] = [];
+    // Horizontal terrace balustrade balusters (z = STAIR_START_Z)
     [-1, 1].forEach((side) => {
       for (let bIdx = 0; bIdx < 18; bIdx++) {
         bList.push([side * (5.5 + bIdx * 1.2), 0.52, STAIR_START_Z]);
       }
+      // Vertical classical balusters marching smoothly down BOTH sloped staircase balustrades (x = ±5.1)
+      const stairBalusterCount = 13;
+      for (let sb = 0; sb < stairBalusterCount; sb++) {
+        const zPos = THREE.MathUtils.lerp(STAIR_START_Z + 0.72, STAIR_END_Z - 0.72, sb / (stairBalusterCount - 1));
+        const t = (zPos - STAIR_START_Z) / stairRunZ;
+        const floorY = -t * Math.abs(LOWER_PLAZA_Y);
+        bList.push([side * 5.1, floorY + 0.54, zPos]);
+      }
     });
 
     const bqList: FloralPlacement[] = [];
+    const stairBqList: FloralPlacement[] = [];
     const grassObsList: MeadowGrassObstacle[] = [];
 
     // 1. 6 Royal Parterre Gardens with Cleanly Separated Rose Drifts & Hydrangea Drifts
@@ -371,24 +413,61 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
       grassObsList.push({ x: tx, z: tz, radius: 0.78 });
     });
 
-    // 3. Cascading Floral Garlands down BOTH sides of the Grand 8-Step Marble Staircase & Terrace Balustrade
-    [-5.1, 5.1].forEach((sx) => {
-      bqList.push({ x: sx, y: 1.5, z: STAIR_START_Z, s: 0.72 });
-      bqList.push({ x: sx, y: LOWER_PLAZA_Y + 1.52, z: STAIR_END_Z, s: 0.72 });
-      for (let s = 1; s < STAIR_COUNT; s += 2) {
-        bqList.push({
-          x: sx,
-          y: -s * stepDrop + 0.45,
-          z: STAIR_START_Z + (s + 0.5) * stepDepth,
-          s: 0.54,
-          ry: s * 0.8,
+    // 3. Ultra-Lush Pastel Wedding Floral Cascades hugging the Foot of the Bottom Newel Posts
+    //    and overflowing directly ON EVERY ONE of the 8 Marble Steps (symmetric left & right!)
+    //    (Old sparse horizontal terrace rail flowers & floating mid-air clumps are removed.)
+    [-1, 1].forEach((side) => {
+      const sidePhase = side < 0 ? 0.35 : 2.55;
+
+      // A. Grand Lower Foot Anchor Mounds wrapping the base of each bottom pedestal & spilling onto the lower plaza
+      stairBqList.push(
+        { x: side * 4.28, y: LOWER_PLAZA_Y + 0.04, z: STAIR_END_Z + 0.42, s: 1.24, ry: sidePhase + 0.4, variant: "stair-cascade" },
+        { x: side * 5.05, y: LOWER_PLAZA_Y + 0.03, z: STAIR_END_Z + 0.82, s: 0.94, ry: sidePhase + 1.8, variant: "stair-cascade" },
+        { x: side * 3.58, y: LOWER_PLAZA_Y + 0.02, z: STAIR_END_Z + 0.36, s: 0.82, ry: sidePhase + 3.1, variant: "stair-cascade" },
+        { x: side * 5.56, y: LOWER_PLAZA_Y + 0.03, z: STAIR_END_Z + 0.12, s: 0.78, ry: sidePhase + 4.4, variant: "stair-cascade" },
+      );
+
+      // B. Continuous 2-Row Billowing Pastel Cascade resting directly ON all 8 marble stair treads
+      for (let s = 0; s < STAIR_COUNT; s++) {
+        const stepSurfaceY = -s * stepDrop;
+        const zCenter = STAIR_START_Z + (s + 0.5) * stepDepth;
+        const wave = Math.sin(s * 0.92) * 0.1;
+
+        // Outer tall lush row hugging the inside of the classical marble staircase balustrade (zero poke-through outside rail)
+        const outerScale = 1.04 + wave + (s === 0 || s === STAIR_COUNT - 1 ? 0.08 : 0);
+        stairBqList.push({
+          x: side * (4.16 + (s % 2 === 0 ? 0.05 : -0.04)),
+          y: stepSurfaceY + 0.03,
+          z: zCenter,
+          s: outerScale,
+          ry: sidePhase + s * 1.42,
+          variant: "stair-cascade",
         });
+
+        // Inner spilling step row cascading softly onto the marble steps (staggered in Z for zero-gap continuity)
+        const innerScale = 0.78 + ((s + 1) % 3) * 0.07;
+        stairBqList.push({
+          x: side * (3.64 + (s % 2 === 0 ? -0.05 : 0.05)),
+          y: stepSurfaceY + 0.02,
+          z: zCenter + (s < STAIR_COUNT - 1 ? 0.24 : 0.1),
+          s: innerScale,
+          ry: sidePhase + s * 1.97 + 0.9,
+          variant: "stair-cascade",
+        });
+
+        // Interlocking riser cushion tucked cleanly against the inner balustrade curb between alternating steps
+        if (s > 0 && s % 2 === 1) {
+          stairBqList.push({
+            x: side * 4.26,
+            y: stepSurfaceY + 0.12,
+            z: zCenter - stepDepth * 0.46,
+            s: 0.86,
+            ry: sidePhase + s * 2.35,
+            variant: "stair-cascade",
+          });
+        }
       }
     });
-    for (let tx = -24; tx <= 24; tx += 4.0) {
-      if (Math.abs(tx) < 6.0) continue;
-      bqList.push({ x: tx, y: 1.15, z: STAIR_START_Z, s: 0.48, ry: tx });
-    }
 
     // 4. Scattered Pink Peach Blossom Petals around each of the 14 tree bases (soil mound, rim, turf & marble plaza)
     const groundPetals: { x: number; y: number; z: number; ry: number; s: number; colIdx: number }[] = [];
@@ -467,11 +546,14 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     return {
       balusters: bList,
       bouquets: bqList,
+      stairBouquets: stairBqList,
       grassObstacles: grassObsList,
       groundPetals,
       driftingPetals,
       geo: {
-        baluster: new THREE.CylinderGeometry(0.06, 0.08, 0.68, 8),
+        baluster: createClassicalBalusterGeometry(),
+        newelUrn: createClassicalNewelUrnGeometry(),
+        stairCheekWall: createStairCheekWallGeometry(),
         petal: createCurvedPeachPetalGeometry(),
         grassTuft: createMeadowGrassTuftGeometry(),
         planterCurb: createTreePlanterCurbGeometry(48),
@@ -479,7 +561,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         parterreSoil: createParterreTreeSoilMoundGeometry(28, 6),
       },
     };
-  }, [parterreTrees, stepDepth, stepDrop]);
+  }, [parterreTrees, stairRunZ, stepDepth, stepDrop]);
 
   const meadowGrassData = useMemo(
     () =>
@@ -502,6 +584,8 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
   useEffect(() => {
     return () => {
       geo.baluster.dispose();
+      geo.newelUrn.dispose();
+      geo.stairCheekWall.dispose();
       geo.petal.dispose();
       geo.grassTuft.dispose();
       geo.planterCurb.dispose();
@@ -758,8 +842,17 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
 
   return (
     <group>
-      {/* PBR Lit & Shadow-Casting Garden Flower Beds, Fountain Rim & Staircase Cascades */}
+      {/* PBR Lit & Shadow-Casting Garden Flower Beds */}
       <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows />
+
+      {/* Ultra-Lush Pastel Wedding Floral Cascades on Both Sides of the Grand 8-Step Marble Staircase */}
+      <LushFloralBatch
+        items={stairBouquets}
+        wireframe={wireframe}
+        withFairyLights
+        fairyLightOpacity={0.32}
+        castShadows={false}
+      />
 
       {/* Animated Multi-Color 3D Butterflies fluttering gracefully around all 6 Parterre Rose Gardens */}
       <GardenButterflies
@@ -1009,39 +1102,160 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
           );
         })}
 
-        {[-5.1, 5.1].map((sideX, idx) => (
-          <group key={idx}>
-            <mesh position={[sideX, 0.55, STAIR_START_Z]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[0.94, 1.1, 0.94]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                normalMap={carraraNormalMap}
-                normalScale={[0.3, 0.3]}
-                roughnessMap={carraraRoughnessMap}
-                color="#f4f0e8"
-                roughness={1.0}
-                wireframe={wireframe}
-              />
-            </mesh>
-            <mesh
-              position={[sideX, LOWER_PLAZA_Y + 0.58, STAIR_END_Z]}
-              castShadow
-              receiveShadow
-              raycast={NOOP_RAYCAST}
-            >
-              <boxGeometry args={[0.94, 1.16, 0.94]} />
-              <meshStandardMaterial
-                map={carraraMarbleMap}
-                normalMap={carraraNormalMap}
-                normalScale={[0.3, 0.3]}
-                roughnessMap={carraraRoughnessMap}
-                color="#f4f0e8"
-                roughness={1.0}
-                wireframe={wireframe}
-              />
-            </mesh>
-          </group>
-        ))}
+        {/* Symmetric Royal Neoclassical Marble Staircase Balustrades & 4 Molded Newel Pedestals with Classical Stone Urns */}
+        {[-1, 1].map((side) => {
+          const sideX = side * 5.1;
+          const postSpecs = [
+            { key: "top", z: STAIR_START_Z, baseY: 0 },
+            { key: "bottom", z: STAIR_END_Z, baseY: LOWER_PLAZA_Y },
+          ];
+          return (
+            <group key={side}>
+              {/* 1. Solid Sloped Carrara Marble Closed Stringer / Cheek Wall (zero gaps under railing) */}
+              <mesh
+                geometry={geo.stairCheekWall}
+                position={[sideX, 0, 0]}
+                castShadow
+                receiveShadow
+                raycast={NOOP_RAYCAST}
+              >
+                <meshStandardMaterial
+                  map={carraraMarbleMap}
+                  normalMap={carraraNormalMap}
+                  normalScale={[0.32, 0.32]}
+                  roughnessMap={carraraRoughnessMap}
+                  aoMap={carraraAoMap}
+                  aoMapIntensity={0.55}
+                  color="#eceef2"
+                  roughness={1.0}
+                  wireframe={wireframe}
+                />
+              </mesh>
+
+              {/* 2. Sloped Molded Bottom Curb Rail supporting the 13 Classical Vertical Balusters */}
+              <group position={[sideX, stairMidFloorY + 0.14, stairMidZ]} rotation-x={stairSlopeAngle}>
+                <mesh castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.44, 0.22, stairSlopeLen]} />
+                  <meshStandardMaterial
+                    map={carraraMarbleMap}
+                    normalMap={carraraNormalMap}
+                    normalScale={[0.3, 0.3]}
+                    roughnessMap={carraraRoughnessMap}
+                    color="#f2ede6"
+                    roughness={0.95}
+                    wireframe={wireframe}
+                  />
+                </mesh>
+                <mesh position={[0, 0.11, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.48, 0.055, stairSlopeLen]} />
+                  <meshStandardMaterial color="#f5f1ea" roughness={0.42} wireframe={wireframe} />
+                </mesh>
+              </group>
+
+              {/* 3. Sloped Molded Classical Top Handrail seamlessly joining Terrace Rail to Bottom Newel Post */}
+              <group position={[sideX, stairMidFloorY + 0.92, stairMidZ]} rotation-x={stairSlopeAngle}>
+                <mesh castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.4, 0.14, stairSlopeLen]} />
+                  <meshStandardMaterial
+                    map={carraraMarbleMap}
+                    normalMap={carraraNormalMap}
+                    normalScale={[0.3, 0.3]}
+                    roughnessMap={carraraRoughnessMap}
+                    color="#f5f0e9"
+                    roughness={0.92}
+                    wireframe={wireframe}
+                  />
+                </mesh>
+                <mesh position={[0, -0.09, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.3, 0.05, stairSlopeLen]} />
+                  <meshStandardMaterial color="#efeae2" roughness={0.44} wireframe={wireframe} />
+                </mesh>
+                <mesh position={[0, 0.08, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                  <boxGeometry args={[0.44, 0.048, stairSlopeLen]} />
+                  <meshStandardMaterial color="#f8f4ee" roughness={0.38} wireframe={wireframe} />
+                </mesh>
+              </group>
+
+              {/* 4. Top & Bottom Classical Molded Newel Pedestals crowned with Sculpted Stone Urns */}
+              {postSpecs.map((post) => (
+                <group key={post.key} position={[sideX, post.baseY, post.z]}>
+                  {/* Base Plinth */}
+                  <mesh position={[0, 0.08, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                    <boxGeometry args={[1.12, 0.16, 1.12]} />
+                    <meshStandardMaterial
+                      map={carraraMarbleMap}
+                      normalMap={carraraNormalMap}
+                      normalScale={[0.28, 0.28]}
+                      roughnessMap={carraraRoughnessMap}
+                      color="#f1ece4"
+                      roughness={0.96}
+                      wireframe={wireframe}
+                    />
+                  </mesh>
+                  {/* Lower Plinth Molding */}
+                  <mesh position={[0, 0.19, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                    <boxGeometry args={[1.02, 0.08, 1.02]} />
+                    <meshStandardMaterial color="#f4efe8" roughness={0.46} wireframe={wireframe} />
+                  </mesh>
+                  {/* Pedestal Dado Shaft */}
+                  <mesh position={[0, 0.58, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                    <boxGeometry args={[0.9, 0.72, 0.9]} />
+                    <meshStandardMaterial
+                      map={carraraMarbleMap}
+                      normalMap={carraraNormalMap}
+                      normalScale={[0.3, 0.3]}
+                      roughnessMap={carraraRoughnessMap}
+                      aoMap={carraraAoMap}
+                      aoMapIntensity={0.5}
+                      color="#f5f0e8"
+                      roughness={0.95}
+                      wireframe={wireframe}
+                    />
+                  </mesh>
+                  {/* Necking Collar */}
+                  <mesh position={[0, 0.97, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                    <boxGeometry args={[1.0, 0.08, 1.0]} />
+                    <meshStandardMaterial color="#f3eee6" roughness={0.44} wireframe={wireframe} />
+                  </mesh>
+                  {/* Cornice Cap Slab */}
+                  <mesh position={[0, 1.07, 0]} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+                    <boxGeometry args={[1.14, 0.12, 1.14]} />
+                    <meshStandardMaterial
+                      map={carraraMarbleMap}
+                      normalMap={carraraNormalMap}
+                      normalScale={[0.28, 0.28]}
+                      roughnessMap={carraraRoughnessMap}
+                      color="#f7f3ec"
+                      roughness={0.88}
+                      wireframe={wireframe}
+                    />
+                  </mesh>
+                  {/* Classical Sculpted Carrara Marble Urn Finial */}
+                  <mesh
+                    geometry={geo.newelUrn}
+                    position={[0, 1.13, 0]}
+                    castShadow
+                    receiveShadow
+                    raycast={NOOP_RAYCAST}
+                  >
+                    <meshStandardMaterial
+                      map={carraraMarbleMap}
+                      normalMap={carraraNormalMap}
+                      normalScale={[0.26, 0.26]}
+                      roughnessMap={carraraRoughnessMap}
+                      aoMap={carraraAoMap}
+                      aoMapIntensity={0.5}
+                      color="#f7f4ee"
+                      roughness={0.72}
+                      metalness={0.02}
+                      wireframe={wireframe}
+                    />
+                  </mesh>
+                </group>
+              ))}
+            </group>
+          );
+        })}
       </group>
 
       {/* Lower Royal Courtyard Plaza & 3-Tier Marble Water Fountain */}

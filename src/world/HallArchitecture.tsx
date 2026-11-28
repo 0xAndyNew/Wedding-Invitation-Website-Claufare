@@ -437,17 +437,17 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
         />
       </mesh>
 
-      {/* Wide 6.8m Center Pure Pearl-White Mirror-Polished Ceremony Runway */}
+      {/* Wide 6.8m Center Crystal-Sapphire Smoked Mirror Glass Ceremony Runway (lets floating white clouds pop!) */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.009, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
         <planeGeometry args={[6.8, 86, 1, 1]} />
         {qualityTier === "high" && !wireframe ? (
           <MeshReflectorMaterial
-            mirror={0.68}
-            blur={[160, 48]}
+            mirror={0.76}
+            blur={[140, 44]}
             resolution={384}
-            mixBlur={0.78}
-            mixStrength={0.85}
-            mixContrast={1.06}
+            mixBlur={0.72}
+            mixStrength={0.95}
+            mixContrast={1.12}
             depthScale={0.28}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
@@ -455,9 +455,9 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             normalMap={whiteAisleRunnerNormalMap}
             normalScale={runnerNormalScale}
             roughnessMap={whiteAisleRunnerRoughnessMap}
-            color="#ffffff"
-            roughness={0.14}
-            metalness={0.08}
+            color="#8ba7c7"
+            roughness={0.12}
+            metalness={0.16}
           />
         ) : (
           <meshStandardMaterial
@@ -465,28 +465,28 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             normalMap={whiteAisleRunnerNormalMap}
             normalScale={[0.06, 0.06]}
             roughnessMap={whiteAisleRunnerRoughnessMap}
-            color="#fbfdff"
-            roughness={0.1}
-            metalness={0.08}
-            envMapIntensity={1.85}
+            color="#9bb5d2"
+            roughness={0.12}
+            metalness={0.14}
+            envMapIntensity={1.65}
             wireframe={wireframe}
           />
         )}
       </mesh>
 
-      {/* Pearl-White Satin & Brushed Champagne-Gold Inlay Borders along the 6.8m White Mirror Runway */}
+      {/* Pearl-Ice Satin & Brushed Champagne-Gold Inlay Borders along the 6.8m Mirror Runway */}
       {[-3.44, 3.44].map((x, idx) => {
         const inward = x < 0 ? 1 : -1;
         return (
           <group key={idx}>
-            {/* Luminous pearl-white border strip blending cleanly with the white runway */}
+            {/* Satin pearl-ice border strip framing the crystal-sapphire mirror runway */}
             <mesh rotation-x={-Math.PI / 2} position={[x, 0.013, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
               <planeGeometry args={[0.14, 86]} />
               <meshStandardMaterial
-                color="#f3f6fb"
+                color="#e6eef8"
                 roughness={0.14}
-                metalness={0.06}
-                envMapIntensity={1.65}
+                metalness={0.08}
+                envMapIntensity={1.55}
               />
             </mesh>
             {/* Inner Champagne Gold metallic pinstripe */}

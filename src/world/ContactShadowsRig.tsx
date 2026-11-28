@@ -209,9 +209,9 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     });
     strips.push({ x: 0, y: 0.007, z: -46.55, sx: 55.0, sz: 1.4, opacityScale: 0.75 });
 
-    // 5. White Mirror Ceremony Aisle Floral Clouds, Candles & Love Story Pedestals (softened for bright white floor)
+    // 5. Crystal-Sapphire Mirror Ceremony Aisle Floral Clouds, Candles & Love Story Pedestals
     [-3.68, 3.68].forEach((hx) => {
-      strips.push({ x: hx, y: 0.011, z: -13.0, sx: 41.5, sz: 1.48, rotY: Math.PI / 2, opacityScale: 0.42 });
+      strips.push({ x: hx, y: 0.011, z: -1.5, sx: 64.5, sz: 1.48, rotY: Math.PI / 2, opacityScale: 0.44 });
     });
     LOVE_STORY_MILESTONES.forEach((m) => {
       radials.push({ x: m.position[0], y: 0.011, z: m.position[2], sx: 1.55, sz: 1.55, opacityScale: 0.85 });

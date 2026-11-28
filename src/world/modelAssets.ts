@@ -5,8 +5,9 @@ export const MODEL_ASSETS = {
   CLUMP_A: "/models/floral-clump-a.glb?v=14",
   CLUMP_B: "/models/floral-clump-b.glb?v=14",
   FRENCH_ROSE: "/models/floral-french-rose.glb?v=3",
-  AISLE_CLOUD: "/models/floral-aisle-cloud.glb?v=4",
-  AISLE_CROWN: "/models/floral-aisle-crown.glb?v=4",
+  AISLE_CLOUD: "/models/floral-aisle-cloud.glb?v=5",
+  AISLE_CROWN: "/models/floral-aisle-crown.glb?v=5",
+  STAIR_CASCADE: "/models/floral-stair-cascade.glb?v=2",
   CEILING_CLOUD: "/models/ceiling-floral-cloud.glb?v=12",
   TABLE_CENTERPIECE: "/models/table-centerpiece.glb?v=4",
   STAGE_WISTERIA_TREE: "/models/stage-wisteria-tree.glb?v=5",
@@ -20,6 +21,7 @@ export const HERO_PRELOAD_MODELS: readonly string[] = [
   MODEL_ASSETS.DRAGON_PHOENIX_GATE,
   MODEL_ASSETS.CLUMP_A,
   MODEL_ASSETS.CLUMP_B,
+  MODEL_ASSETS.STAIR_CASCADE,
 ];
 
 /** Complete list of all 3D GLB assets used across the venue. */

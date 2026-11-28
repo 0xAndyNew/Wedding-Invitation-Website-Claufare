@@ -93,8 +93,8 @@ interface WeddingStore {
 }
 
 export const useWeddingStore = create<WeddingStore>((set, get) => ({
-  hasEntered: false,
-  tourMode: "paused",
+  hasEntered: true,
+  tourMode: "playing",
   activeStation: "garden",
   wireframeMode: false,
   nightMode: false,

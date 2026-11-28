@@ -1980,6 +1980,23 @@ function appendSculpted3DRose(rosePart, leafPart, center, aimDir, diameter, stag
           { count: 6, rBase: rad * 0.15, h: rad * 0.9, w: rad * 0.86, tilt: 0.32, cup: 0.3, curl: 0.16, skew: 0.45, cB: midBase, cT: midTip, sx: 4, sy: 3, aOff: spin0 + 0.55 },
           { count: 6, rBase: rad * 0.23, h: rad * 0.96, w: rad * 0.98, tilt: 0.5, cup: 0.28, curl: 0.24, skew: 0.26, cB: outerBase, cT: outerTip, sx: 4, sy: 3, aOff: spin0 + 1.12 },
         ]
+      : stage === "peony"
+        ? [
+            // Lush 5-ring ruffled luxury Peony / Garden Rose / Pompon Dahlia (34 overlapping petals, crisp rosette heart)
+            { count: 5, rBase: rad * 0.06, h: rad * 0.60, w: rad * 0.56, tilt: 0.14, cup: 0.38, curl: 0.04, skew: 0.8, cB: heartBase, cT: heartTip, sx: 3, sy: 2, aOff: spin0 },
+            { count: 6, rBase: rad * 0.13, h: rad * 0.76, w: rad * 0.76, tilt: 0.28, cup: 0.34, curl: 0.12, skew: 0.58, cB: heartBase, cT: midTip, sx: 3, sy: 2, aOff: spin0 + 0.5 },
+            { count: 7, rBase: rad * 0.2, h: rad * 0.88, w: rad * 0.92, tilt: 0.46, cup: 0.3, curl: 0.2, skew: 0.38, cB: midBase, cT: midTip, sx: 3, sy: 2, aOff: spin0 + 1.0 },
+            { count: 8, rBase: rad * 0.27, h: rad * 0.98, w: rad * 1.04, tilt: 0.66, cup: 0.26, curl: 0.26, skew: 0.22, cB: midBase, cT: outerTip, sx: 3, sy: 2, aOff: spin0 + 1.5 },
+            { count: 8, rBase: rad * 0.33, h: rad * 1.05, w: rad * 1.12, tilt: 0.88, cup: 0.2, curl: 0.32, skew: 0.14, cB: outerBase, cT: outerTip, sx: 3, sy: 2, aOff: spin0 + 2.0 },
+          ]
+      : stage === "rosette"
+        ? [
+            // Compact 4-ring sculpted Garden Rose / Dahlia rosette (26 petals, lightweight for ultra-dense packing)
+            { count: 5, rBase: rad * 0.07, h: rad * 0.64, w: rad * 0.58, tilt: 0.18, cup: 0.34, curl: 0.06, skew: 0.72, cB: heartBase, cT: heartTip, sx: 3, sy: 2, aOff: spin0 },
+            { count: 6, rBase: rad * 0.15, h: rad * 0.8, w: rad * 0.8, tilt: 0.38, cup: 0.3, curl: 0.16, skew: 0.48, cB: midBase, cT: midTip, sx: 3, sy: 2, aOff: spin0 + 0.52 },
+            { count: 7, rBase: rad * 0.23, h: rad * 0.93, w: rad * 0.96, tilt: 0.6, cup: 0.26, curl: 0.24, skew: 0.28, cB: midBase, cT: outerTip, sx: 3, sy: 2, aOff: spin0 + 1.04 },
+            { count: 8, rBase: rad * 0.3, h: rad * 1.02, w: rad * 1.08, tilt: 0.82, cup: 0.22, curl: 0.28, skew: 0.16, cB: outerBase, cT: outerTip, sx: 3, sy: 2, aOff: spin0 + 1.56 },
+          ]
       : stage === "french"
         ? [
             // Deeply-cupped 5-ring French Garden Rose (Romantica / Meilland rosette heart + lush outer teacup)
@@ -3205,123 +3222,123 @@ function buildFrenchRoseAisleClump(seed) {
 // ============================================================================
 
 const AISLE_WHITE_ROSE_PALETTE = [
-  // 0. Pure Snow-White Bridal Avalanche Rose
+  // 0. Pure Snow-White Bridal Avalanche Rose (subtle cool-pearl inner fold depth prevents highlight blowout)
   {
-    heartBase: hexToLinearRGB("#eef2fa"),
-    heartTip: hexToLinearRGB("#ffffff"),
-    midBase: hexToLinearRGB("#f7f9fd"),
-    midTip: hexToLinearRGB("#ffffff"),
-    outerBase: hexToLinearRGB("#fbfdff"),
+    heartBase: hexToLinearRGB("#cfd8ec"),
+    heartTip: hexToLinearRGB("#f2f6fc"),
+    midBase: hexToLinearRGB("#e4ebf7"),
+    midTip: hexToLinearRGB("#fafcff"),
+    outerBase: hexToLinearRGB("#eef3fb"),
     outerTip: hexToLinearRGB("#ffffff"),
     rimTint: null,
   },
   // 1. Creamy Pearl-Ivory Bridal Rose
   {
-    heartBase: hexToLinearRGB("#f3ead6"),
-    heartTip: hexToLinearRGB("#fffdf7"),
-    midBase: hexToLinearRGB("#faf6ec"),
-    midTip: hexToLinearRGB("#ffffff"),
-    outerBase: hexToLinearRGB("#fcfbf7"),
+    heartBase: hexToLinearRGB("#e6d5b2"),
+    heartTip: hexToLinearRGB("#fcf5e3"),
+    midBase: hexToLinearRGB("#f2e7cf"),
+    midTip: hexToLinearRGB("#fffdf5"),
+    outerBase: hexToLinearRGB("#f7f0e1"),
     outerTip: hexToLinearRGB("#ffffff"),
     rimTint: null,
   },
   // 2. Whisper Ice-Blue Bridal White Rose
   {
-    heartBase: hexToLinearRGB("#b6d0f7"),
-    heartTip: hexToLinearRGB("#e6f1ff"),
-    midBase: hexToLinearRGB("#d6e6fc"),
-    midTip: hexToLinearRGB("#f5faff"),
-    outerBase: hexToLinearRGB("#ecf4ff"),
+    heartBase: hexToLinearRGB("#8ab5f2"),
+    heartTip: hexToLinearRGB("#cfe4ff"),
+    midBase: hexToLinearRGB("#b3d3fa"),
+    midTip: hexToLinearRGB("#eaf4ff"),
+    outerBase: hexToLinearRGB("#d6e8ff"),
     outerTip: hexToLinearRGB("#ffffff"),
-    rimTint: hexToLinearRGB("#8cb4f5"),
+    rimTint: hexToLinearRGB("#6ea2f2"),
   },
   // 3. Sunny Butter-Gold Accent Rose (sparingly accented on tall gold-arch crowns)
   {
-    heartBase: hexToLinearRGB("#e8b624"),
-    heartTip: hexToLinearRGB("#ffe066"),
-    midBase: hexToLinearRGB("#f5cb42"),
-    midTip: hexToLinearRGB("#ffec94"),
-    outerBase: hexToLinearRGB("#fce072"),
-    outerTip: hexToLinearRGB("#fff8d4"),
+    heartBase: hexToLinearRGB("#d69f14"),
+    heartTip: hexToLinearRGB("#f7cf45"),
+    midBase: hexToLinearRGB("#ebba2a"),
+    midTip: hexToLinearRGB("#ffe070"),
+    outerBase: hexToLinearRGB("#f5cf52"),
+    outerTip: hexToLinearRGB("#fff0a8"),
     rimTint: null,
   },
-  // 4. Vivid Crystal Blue Rose (distinct royal sky-blue rose accent popping cleanly on white clouds)
+  // 4. Vivid Crystal Blue Rose (rich royal sky-blue rose accent popping cleanly on white clouds)
   {
-    heartBase: hexToLinearRGB("#1f6fd9"),
-    heartTip: hexToLinearRGB("#58a4f7"),
-    midBase: hexToLinearRGB("#3b8ce8"),
-    midTip: hexToLinearRGB("#8cc4ff"),
-    outerBase: hexToLinearRGB("#68aef7"),
-    outerTip: hexToLinearRGB("#cbe5ff"),
+    heartBase: hexToLinearRGB("#1356bf"),
+    heartTip: hexToLinearRGB("#428df0"),
+    midBase: hexToLinearRGB("#2875de"),
+    midTip: hexToLinearRGB("#76b4fa"),
+    outerBase: hexToLinearRGB("#4f98f2"),
+    outerTip: hexToLinearRGB("#b8dcff"),
     rimTint: null,
   },
-  // 5. Velvet Ruby Red Rose (luxury crimson-ruby accent sparingly dotted among white-blue florals)
+  // 5. Velvet Ruby Red Rose (deep luxury crimson-ruby accent sparingly dotted among white-blue florals)
   {
-    heartBase: hexToLinearRGB("#850d26"),
-    heartTip: hexToLinearRGB("#be1c3d"),
-    midBase: hexToLinearRGB("#b31838"),
-    midTip: hexToLinearRGB("#db3354"),
-    outerBase: hexToLinearRGB("#cc2244"),
-    outerTip: hexToLinearRGB("#f05975"),
+    heartBase: hexToLinearRGB("#6e071e"),
+    heartTip: hexToLinearRGB("#ad1434"),
+    midBase: hexToLinearRGB("#9e1130"),
+    midTip: hexToLinearRGB("#cc2546"),
+    outerBase: hexToLinearRGB("#ba1a3c"),
+    outerTip: hexToLinearRGB("#e64968"),
     rimTint: null,
   },
 ];
 
 const AISLE_CLOUD_HYDRANGEA_PALETTE = [
-  // 0. Pure Snow-White Cloud Hydrangea
+  // 0. Pure Snow-White Cloud Hydrangea (cool pearl inner core preserves sculpted floret shadows!)
   {
-    core: hexToLinearRGB("#dbe3f0"),
-    aBase: hexToLinearRGB("#edf1f8"),
-    aMid: hexToLinearRGB("#f7f9fd"),
-    aTip: hexToLinearRGB("#ffffff"),
-    bBase: hexToLinearRGB("#f2f5fb"),
-    bMid: hexToLinearRGB("#fafcff"),
+    core: hexToLinearRGB("#bcc8df"),
+    aBase: hexToLinearRGB("#d6dff0"),
+    aMid: hexToLinearRGB("#edf2fa"),
+    aTip: hexToLinearRGB("#fcfdff"),
+    bBase: hexToLinearRGB("#e2e8f5"),
+    bMid: hexToLinearRGB("#f3f6fc"),
     bTip: hexToLinearRGB("#ffffff"),
-    eye: hexToLinearRGB("#f7f9e8"),
+    eye: hexToLinearRGB("#e8eed6"),
   },
-  // 1. Soft Periwinkle / Lavender-Blue Hydrangea (signature dreamy cool-blue billow)
+  // 1. Rich Periwinkle / Lavender-Blue Hydrangea (vivid dreamy cool-blue billow)
   {
-    core: hexToLinearRGB("#8394e6"),
-    aBase: hexToLinearRGB("#889bf2"),
-    aMid: hexToLinearRGB("#b5c3fa"),
-    aTip: hexToLinearRGB("#e2e8ff"),
-    bBase: hexToLinearRGB("#c4d0fc"),
-    bMid: hexToLinearRGB("#e3e9ff"),
-    bTip: hexToLinearRGB("#ffffff"),
-    eye: hexToLinearRGB("#f2f4ff"),
+    core: hexToLinearRGB("#5a6ee0"),
+    aBase: hexToLinearRGB("#5e74eb"),
+    aMid: hexToLinearRGB("#8fa2f7"),
+    aTip: hexToLinearRGB("#cbd5ff"),
+    bBase: hexToLinearRGB("#96a8f7"),
+    bMid: hexToLinearRGB("#c5d0fc"),
+    bTip: hexToLinearRGB("#eef2ff"),
+    eye: hexToLinearRGB("#dfe5ff"),
   },
-  // 2. Icy Powder Sky-Blue -> Crisp White Ombre Hydrangea
+  // 2. Vibrant Powder Sky-Blue -> Crisp White Ombre Hydrangea
   {
-    core: hexToLinearRGB("#87b4f0"),
-    aBase: hexToLinearRGB("#7ab0f4"),
-    aMid: hexToLinearRGB("#a9cffb"),
-    aTip: hexToLinearRGB("#dff0ff"),
-    bBase: hexToLinearRGB("#dfeeff"),
-    bMid: hexToLinearRGB("#f2f8ff"),
-    bTip: hexToLinearRGB("#ffffff"),
-    eye: hexToLinearRGB("#eef7ff"),
+    core: hexToLinearRGB("#4e8de6"),
+    aBase: hexToLinearRGB("#4a8feb"),
+    aMid: hexToLinearRGB("#7eb9f7"),
+    aTip: hexToLinearRGB("#c4e2ff"),
+    bBase: hexToLinearRGB("#b0d4fa"),
+    bMid: hexToLinearRGB("#dceeff"),
+    bTip: hexToLinearRGB("#f7fbff"),
+    eye: hexToLinearRGB("#d8ebff"),
   },
-  // 3. Fresh Lime-Green / Chartreuse Apple-Green Hydrangea Accent
+  // 3. Crisp Fresh Lime-Green / Chartreuse Apple-Green Hydrangea Accent
   {
-    core: hexToLinearRGB("#96cc4e"),
-    aBase: hexToLinearRGB("#9fd64e"),
-    aMid: hexToLinearRGB("#c7eb82"),
-    aTip: hexToLinearRGB("#eaf9be"),
-    bBase: hexToLinearRGB("#cbe88e"),
-    bMid: hexToLinearRGB("#e6f6c2"),
-    bTip: hexToLinearRGB("#f7fde6"),
-    eye: hexToLinearRGB("#e8f89a"),
+    core: hexToLinearRGB("#6db024"),
+    aBase: hexToLinearRGB("#76bc2e"),
+    aMid: hexToLinearRGB("#a7db58"),
+    aTip: hexToLinearRGB("#daf29c"),
+    bBase: hexToLinearRGB("#a2d654"),
+    bMid: hexToLinearRGB("#cceb8e"),
+    bTip: hexToLinearRGB("#edf8cc"),
+    eye: hexToLinearRGB("#d4ed78"),
   },
-  // 4. Pearl-White -> Soft Mint-Green Mist Hydrangea
+  // 4. Pearl-White -> Fresh Soft Mint-Green Mist Hydrangea
   {
-    core: hexToLinearRGB("#cde0bd"),
-    aBase: hexToLinearRGB("#d7ecae"),
-    aMid: hexToLinearRGB("#eef8d6"),
-    aTip: hexToLinearRGB("#fafef0"),
-    bBase: hexToLinearRGB("#eff3fa"),
-    bMid: hexToLinearRGB("#f8fafe"),
-    bTip: hexToLinearRGB("#ffffff"),
-    eye: hexToLinearRGB("#eff7d2"),
+    core: hexToLinearRGB("#9ec488"),
+    aBase: hexToLinearRGB("#b2da78"),
+    aMid: hexToLinearRGB("#d6eeaa"),
+    aTip: hexToLinearRGB("#f0f9dc"),
+    bBase: hexToLinearRGB("#d8e2f2"),
+    bMid: hexToLinearRGB("#eef3fa"),
+    bTip: hexToLinearRGB("#fafcff"),
+    eye: hexToLinearRGB("#dceda8"),
   },
 ];
 
@@ -3652,6 +3669,13 @@ function buildAisleCloudBorderClump(seed) {
     appendFrenchRoseLeafSprig(stems, leaves, anchor, outDir, isUpper ? 1.05 + rand() * 0.18 : 1.2 + rand() * 0.2, true, rand);
   }
 
+  // Deepen aisle cloud leaf vertex colors for rich garden-emerald contrast against the bright white runway
+  for (let i = 0; i < leaves.colors.length; i += 3) {
+    leaves.colors[i] *= 0.74;
+    leaves.colors[i + 1] *= 0.86;
+    leaves.colors[i + 2] *= 0.7;
+  }
+
   return {
     images: [
       { name: "rose-petal-color", path: path.join(PROCESSED_DIR, "rose-petal-color.jpg"), mimeType: "image/jpeg", repeat: false },
@@ -3850,6 +3874,13 @@ function buildAisleCrownArrangement(seed) {
     appendFrenchRoseLeafSprig(stems, leaves, anchor, outDir, 1.08 + rand() * 0.2, true, rand);
   }
 
+  // Deepen aisle crown leaf vertex colors for crisp natural emerald contrast under ballroom lights
+  for (let i = 0; i < leaves.colors.length; i += 3) {
+    leaves.colors[i] *= 0.74;
+    leaves.colors[i + 1] *= 0.86;
+    leaves.colors[i + 2] *= 0.7;
+  }
+
   return {
     images: [
       { name: "rose-petal-color", path: path.join(PROCESSED_DIR, "rose-petal-color.jpg"), mimeType: "image/jpeg", repeat: false },
@@ -3896,6 +3927,509 @@ function buildAisleCrownArrangement(seed) {
           normalScale: 0.65,
           mrTex: 5,
           aoStrength: 0.3,
+          roughnessFactor: 1.0,
+          metallicFactor: 0.0,
+        },
+      },
+    ],
+  };
+}
+
+// ============================================================================
+// 2c. PASTEL ROYAL STAIRCASE CASCADE FLORAL MOUND (`floral-stair-cascade.glb`)
+//     100% Pure 3D Sculpted Garden Roses, Ruffled Peonies & Pompon Dahlias
+//     (ZERO Hydrangeas!) + Rising Spray-Rose Buds, Pastel Delphinium Spires &
+//     Deep Eucalyptus Foliage matching the exact reference wedding flowers.
+// ============================================================================
+
+const STAIR_CASCADE_ROSE_PALETTE = [
+  // 0. Pure Bridal Snow-White Peony / Rose (cool pearl-blue heart shadows preserve crisp concentric petal depth)
+  {
+    heartBase: hexToLinearRGB("#bcc8df"),
+    heartTip: hexToLinearRGB("#eef2fa"),
+    midBase: hexToLinearRGB("#dfe7f4"),
+    midTip: hexToLinearRGB("#fafcff"),
+    outerBase: hexToLinearRGB("#eef2f9"),
+    outerTip: hexToLinearRGB("#ffffff"),
+    rimTint: null,
+  },
+  // 1. Creamy Bridal Ivory-Champagne Peony Rose
+  {
+    heartBase: hexToLinearRGB("#d6be96"),
+    heartTip: hexToLinearRGB("#f7ebd4"),
+    midBase: hexToLinearRGB("#ebdcb9"),
+    midTip: hexToLinearRGB("#fffaf0"),
+    outerBase: hexToLinearRGB("#f6eedd"),
+    outerTip: hexToLinearRGB("#ffffff"),
+    rimTint: null,
+  },
+  // 2. Romantic Blush-Pink Peony / Garden Rose
+  {
+    heartBase: hexToLinearRGB("#cf5e8c"),
+    heartTip: hexToLinearRGB("#f29ec0"),
+    midBase: hexToLinearRGB("#e88ab0"),
+    midTip: hexToLinearRGB("#facbe0"),
+    outerBase: hexToLinearRGB("#f5b8d2"),
+    outerTip: hexToLinearRGB("#ffedf5"),
+    rimTint: null,
+  },
+  // 3. Soft Peach-Blush Juliet Peony Rose
+  {
+    heartBase: hexToLinearRGB("#d9717e"),
+    heartTip: hexToLinearRGB("#f7adb7"),
+    midBase: hexToLinearRGB("#ef9ca8"),
+    midTip: hexToLinearRGB("#fcd5da"),
+    outerBase: hexToLinearRGB("#f8c2c9"),
+    outerTip: hexToLinearRGB("#fff0f2"),
+    rimTint: null,
+  },
+  // 4. Dreamy Pastel Lavender-Lilac Garden Rose / Dahlia
+  {
+    heartBase: hexToLinearRGB("#764fb8"),
+    heartTip: hexToLinearRGB("#b392e6"),
+    midBase: hexToLinearRGB("#9b78d6"),
+    midTip: hexToLinearRGB("#d4c0f7"),
+    outerBase: hexToLinearRGB("#bfa4ee"),
+    outerTip: hexToLinearRGB("#efe7ff"),
+    rimTint: null,
+  },
+  // 5. Rich Cornflower Blue Peony / Pompon Dahlia (iconic blue base roses in the reference photo!)
+  {
+    heartBase: hexToLinearRGB("#255cc4"),
+    heartTip: hexToLinearRGB("#5a94ed"),
+    midBase: hexToLinearRGB("#3e7be0"),
+    midTip: hexToLinearRGB("#8ec0fa"),
+    outerBase: hexToLinearRGB("#6aa4f5"),
+    outerTip: hexToLinearRGB("#cce4ff"),
+    rimTint: null,
+  },
+  // 6. Soft Powder Sky-Blue Garden Rose
+  {
+    heartBase: hexToLinearRGB("#4a84e0"),
+    heartTip: hexToLinearRGB("#8cbef7"),
+    midBase: hexToLinearRGB("#6ea6f2"),
+    midTip: hexToLinearRGB("#bddcfb"),
+    outerBase: hexToLinearRGB("#9ac8fa"),
+    outerTip: hexToLinearRGB("#e5f2ff"),
+    rimTint: null,
+  },
+  // 7. Romantic Dusty Mauve-Rose Peony (soft pink-lilac bridge tone in reference)
+  {
+    heartBase: hexToLinearRGB("#ad528d"),
+    heartTip: hexToLinearRGB("#de8fc2"),
+    midBase: hexToLinearRGB("#cf78b0"),
+    midTip: hexToLinearRGB("#f2c2e0"),
+    outerBase: hexToLinearRGB("#e5a6cf"),
+    outerTip: hexToLinearRGB("#fce8f5"),
+    rimTint: null,
+  },
+];
+
+const DELPHINIUM_SPIRE_COLORS = [
+  // 0. Cornflower Pastel Blue
+  { base: hexToLinearRGB("#3e7ae0"), tip: hexToLinearRGB("#b3d6ff") },
+  // 1. Soft Lavender Lilac
+  { base: hexToLinearRGB("#8e69d4"), tip: hexToLinearRGB("#e2d4ff") },
+  // 2. Romantic Blush Pink
+  { base: hexToLinearRGB("#df7ea8"), tip: hexToLinearRGB("#ffe0ee") },
+  // 3. Bridal Snow-Ivory White
+  { base: hexToLinearRGB("#d2dceb"), tip: hexToLinearRGB("#ffffff") },
+];
+
+/**
+ * Sculpts a graceful arching Delphinium / Stock pastel floral spire rising organically
+ * out of a wedding arrangement (slender curved stem studded with 3D 4-petal florets
+ * tapering softly to pastel buds at the apex).
+ */
+function appendSculptedDelphiniumSpire(
+  stemPart,
+  petalPart,
+  basePos,
+  growDir,
+  length,
+  archDrop,
+  floretCount,
+  colorSpec,
+  rand,
+) {
+  const dir = growDir.clone().normalize();
+  let right = new THREE.Vector3().crossVectors(_upY, dir);
+  if (right.lengthSq() < 1e-5) right.crossVectors(_upZ, dir);
+  right.normalize();
+  const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+
+  const stemBase = hexToLinearRGB("#3e6b44");
+  const stemTip = hexToLinearRGB("#669262");
+
+  const spinePts = [];
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4;
+    const pt = basePos
+      .clone()
+      .addScaledVector(dir, length * t)
+      .addScaledVector(up, -archDrop * t * t)
+      .addScaledVector(right, Math.sin(t * Math.PI) * 0.03 * (rand() < 0.5 ? 1 : -1));
+    spinePts.push(pt);
+  }
+  const curve = new THREE.CatmullRomCurve3(spinePts);
+  appendTaperedLimb(stemPart, spinePts, 0.0065, 0.0022, 4, 4, 1, 1, stemBase, stemTip, false);
+
+  const fPt = new THREE.Vector3();
+  const fTang = new THREE.Vector3();
+  const fRight = new THREE.Vector3();
+  const fUp = new THREE.Vector3();
+  const outDir = new THREE.Vector3();
+  const uAx = new THREE.Vector3();
+  const vAx = new THREE.Vector3();
+
+  for (let k = 0; k < floretCount; k++) {
+    const f = k / Math.max(1, floretCount - 1);
+    const t = 0.24 + f * 0.75;
+    curve.getPointAt(t, fPt);
+    curve.getTangentAt(t, fTang).normalize();
+
+    fRight.crossVectors(_upY, fTang);
+    if (fRight.lengthSq() < 1e-5) fRight.copy(right);
+    fRight.normalize();
+    fUp.crossVectors(fTang, fRight).normalize();
+
+    const az = k * 2.39996 + rand() * 0.45;
+    const radialOff = (1 - f * 0.62) * (0.032 + rand() * 0.014);
+    outDir
+      .set(0, 0, 0)
+      .addScaledVector(fRight, Math.cos(az))
+      .addScaledVector(fUp, Math.sin(az))
+      .addScaledVector(fTang, 0.32)
+      .normalize();
+
+    const center = fPt.clone().addScaledVector(outDir, radialOff);
+    const petalLen = THREE.MathUtils.lerp(0.056, 0.024, Math.pow(f, 0.9)) * (0.9 + rand() * 0.2);
+    const petalWid = petalLen * 0.72;
+    const cupLift = petalLen * 0.28;
+
+    uAx.crossVectors(_upY, outDir);
+    if (uAx.lengthSq() < 1e-5) uAx.copy(fRight);
+    uAx.normalize();
+    vAx.crossVectors(outDir, uAx).normalize();
+
+    const colInner = lerpRGB(colorSpec.base, colorSpec.tip, 0.18 + f * 0.22);
+    const colOuter = lerpRGB(colorSpec.base, colorSpec.tip, 0.68 + f * 0.28);
+    const spin = rand() * Math.PI * 2;
+
+    // 4 softly cupped rounded petals radiating around each spire floret
+    for (let p = 0; p < 4; p++) {
+      const a = spin + (p * Math.PI) / 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const bIdx = petalPart.positions.length / 3;
+
+      const radX = uAx.x * ca + vAx.x * sa;
+      const radY = uAx.y * ca + vAx.y * sa;
+      const radZ = uAx.z * ca + vAx.z * sa;
+      const tanX = -uAx.x * sa + vAx.x * ca;
+      const tanY = -uAx.y * sa + vAx.y * ca;
+      const tanZ = -uAx.z * sa + vAx.z * ca;
+
+      const pushV = (rOff, tOff, lift, rgb) => {
+        petalPart.positions.push(
+          center.x + radX * rOff + tanX * tOff + outDir.x * lift,
+          center.y + radY * rOff + tanY * tOff + outDir.y * lift,
+          center.z + radZ * rOff + tanZ * tOff + outDir.z * lift,
+        );
+        petalPart.normals.push(outDir.x, outDir.y, outDir.z);
+        petalPart.uvs.push(0.5, 0.78);
+        petalPart.colors.push(rgb[0], rgb[1], rgb[2]);
+      };
+
+      pushV(0, 0, 0, colInner);
+      pushV(petalLen * 0.56, -petalWid * 0.52, cupLift * 0.55, colOuter);
+      pushV(petalLen, 0, cupLift, colOuter);
+      pushV(petalLen * 0.56, petalWid * 0.52, cupLift * 0.55, colOuter);
+
+      petalPart.indices.push(bIdx, bIdx + 1, bIdx + 2, bIdx, bIdx + 2, bIdx + 3);
+    }
+  }
+}
+
+/**
+ * Builds the ultra-dense, 100% Pure Rose / Peony / Pompon Dahlia Wedding Cascade Mound
+ * (`floral-stair-cascade.glb`, ZERO Hydrangeas!):
+ *  - 36 tightly packed multi-ring 3D Ruffled Peonies, Garden Roses & Pompon Dahlias
+ *    (lower skirt rich in cornflower blue & lavender; mid/crown blooming with blush pink,
+ *     peach-cream, bridal ivory, snow white, mauve-rose & sky blue)
+ *  - 10 rising spray-rose blooms & pointed rosebuds dancing gracefully above & outward
+ *  - 8 tall branching Pastel Delphinium spires for organic luxury florist height
+ *  - 14 crisp deep eucalyptus / garden rose leaf sprigs framing the edges & crevices
+ *  - Flush low base (y ≈ -0.02) + recessed shaded inner foliage cushion so ZERO gaps show
+ */
+function buildStairCascadeFloralClump(seed) {
+  const rand = mulberry32(seed);
+  const stems = createPart();
+  const roses = createPart();
+  const leaves = createPart();
+
+  const stemBaseRGB = hexToLinearRGB("#2b4d34");
+  const stemTipRGB = hexToLinearRGB("#4b7451");
+
+  // 0. Deeply recessed dark-eucalyptus interior cushion dome (eliminates any see-through holes between rose petals)
+  {
+    const coreSegLon = 10;
+    const coreSegLat = 5;
+    const coreBaseIdx = leaves.positions.length / 3;
+    const coreDark = hexToLinearRGB("#213d29");
+    const coreMid = hexToLinearRGB("#33593d");
+    for (let iy = 0; iy <= coreSegLat; iy++) {
+      const ty = iy / coreSegLat;
+      const theta = ty * Math.PI * 0.56;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const c = lerpRGB(coreMid, coreDark, ty);
+      for (let ix = 0; ix <= coreSegLon; ix++) {
+        const phi = (ix / coreSegLon) * Math.PI * 2;
+        const px = Math.cos(phi) * sinT * 0.44;
+        const py = 0.04 + cosT * 0.42;
+        const pz = Math.sin(phi) * sinT * 0.44;
+        leaves.positions.push(px, py, pz);
+        leaves.normals.push(Math.cos(phi) * sinT, cosT, Math.sin(phi) * sinT);
+        leaves.uvs.push(0.5, 0.5);
+        leaves.colors.push(c[0], c[1], c[2]);
+      }
+    }
+    const stride = coreSegLon + 1;
+    for (let iy = 0; iy < coreSegLat; iy++) {
+      for (let ix = 0; ix < coreSegLon; ix++) {
+        const a = coreBaseIdx + iy * stride + ix;
+        const b = coreBaseIdx + (iy + 1) * stride + ix;
+        const c = coreBaseIdx + (iy + 1) * stride + (ix + 1);
+        const d = coreBaseIdx + iy * stride + (ix + 1);
+        leaves.indices.push(a, d, c, a, c, b);
+      }
+    }
+  }
+
+  // 1. 36 Tightly Packed Multi-Layer 3D Peonies, Garden Roses & Pompon Dahlias (0% Hydrangeas!)
+  //    Color palette index: 0=White, 1=CreamIvory, 2=BlushPink, 3=PeachBlush, 4=Lavender, 5=CornflowerBlue, 6=SkyBlue, 7=MauveRose
+  const cascadeBlooms = [
+    // TIER 1: 6 Grand Hero Crown Peonies (bright snowy white, ivory, blush pink, lavender & sky blue)
+    { r: 0.06, y: 0.68, ang: 0.4, diam: 0.37, tilt: 0.1, pal: 0, kind: "peony" }, // Snow White Crown Hero
+    { r: 0.24, y: 0.63, ang: 1.52, diam: 0.36, tilt: 0.24, pal: 2, kind: "peony" }, // Blush Pink Hero
+    { r: 0.25, y: 0.61, ang: 2.78, diam: 0.35, tilt: 0.26, pal: 6, kind: "peony" }, // Powder Sky Blue Hero
+    { r: 0.24, y: 0.62, ang: 4.02, diam: 0.36, tilt: 0.24, pal: 1, kind: "peony" }, // Creamy Ivory Hero
+    { r: 0.25, y: 0.6, ang: 5.26, diam: 0.35, tilt: 0.26, pal: 4, kind: "peony" }, // Lavender Lilac Hero
+    { r: 0.22, y: 0.64, ang: 0.22, diam: 0.34, tilt: 0.22, pal: 3, kind: "peony" }, // Soft Peach-Blush Hero
+
+    // TIER 2: 10 Lush Upper-Mid Shoulder-to-Shoulder Roses & Peonies
+    { r: 0.4, y: 0.49, ang: 0.15, diam: 0.33, tilt: 0.44, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.42, y: 0.47, ang: 0.78, diam: 0.32, tilt: 0.46, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.41, y: 0.48, ang: 1.42, diam: 0.33, tilt: 0.46, pal: 7, kind: "peony" }, // Dusty Mauve-Rose
+    { r: 0.42, y: 0.46, ang: 2.04, diam: 0.31, tilt: 0.48, pal: 1, kind: "rosette" }, // Creamy Ivory
+    { r: 0.41, y: 0.48, ang: 2.66, diam: 0.33, tilt: 0.46, pal: 2, kind: "peony" }, // Blush Pink
+    { r: 0.42, y: 0.46, ang: 3.3, diam: 0.32, tilt: 0.48, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.41, y: 0.48, ang: 3.92, diam: 0.33, tilt: 0.46, pal: 5, kind: "peony" }, // Rich Cornflower Blue
+    { r: 0.42, y: 0.46, ang: 4.55, diam: 0.32, tilt: 0.48, pal: 3, kind: "rosette" }, // Peach-Blush
+    { r: 0.41, y: 0.47, ang: 5.18, diam: 0.33, tilt: 0.46, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.42, y: 0.46, ang: 5.82, diam: 0.31, tilt: 0.48, pal: 6, kind: "rosette" }, // Powder Sky Blue
+
+    // TIER 3: 10 Full Lower-Mid Ring Roses & Dahlias (blending into rich cornflower blue, lavender, blush & ivory)
+    { r: 0.53, y: 0.31, ang: 0.46, diam: 0.32, tilt: 0.68, pal: 5, kind: "peony" }, // Cornflower Blue
+    { r: 0.54, y: 0.3, ang: 1.1, diam: 0.31, tilt: 0.7, pal: 2, kind: "rosette" }, // Blush Pink
+    { r: 0.53, y: 0.31, ang: 1.72, diam: 0.32, tilt: 0.68, pal: 4, kind: "peony" }, // Lavender Lilac
+    { r: 0.54, y: 0.29, ang: 2.35, diam: 0.31, tilt: 0.7, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.53, y: 0.31, ang: 2.98, diam: 0.32, tilt: 0.68, pal: 0, kind: "peony" }, // Snow White
+    { r: 0.54, y: 0.29, ang: 3.6, diam: 0.31, tilt: 0.7, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+    { r: 0.53, y: 0.31, ang: 4.24, diam: 0.32, tilt: 0.68, pal: 1, kind: "peony" }, // Creamy Ivory
+    { r: 0.54, y: 0.29, ang: 4.86, diam: 0.31, tilt: 0.7, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.53, y: 0.31, ang: 5.5, diam: 0.32, tilt: 0.68, pal: 3, kind: "peony" }, // Peach-Blush
+    { r: 0.54, y: 0.29, ang: 6.12, diam: 0.31, tilt: 0.7, pal: 4, kind: "rosette" }, // Lavender Lilac
+
+    // TIER 4: 10 Lush Spilling Base-Skirt Roses & Dahlias kissing the marble step surface (heavy cornflower blue + lavender + ivory/blush!)
+    { r: 0.6, y: 0.14, ang: 0.14, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.61, y: 0.13, ang: 0.78, diam: 0.29, tilt: 0.94, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.6, y: 0.14, ang: 1.4, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.61, y: 0.13, ang: 2.02, diam: 0.29, tilt: 0.94, pal: 0, kind: "rosette" }, // Snow White
+    { r: 0.6, y: 0.14, ang: 2.66, diam: 0.3, tilt: 0.92, pal: 6, kind: "rosette" }, // Powder Sky Blue
+    { r: 0.61, y: 0.13, ang: 3.28, diam: 0.29, tilt: 0.94, pal: 2, kind: "rosette" }, // Blush Pink
+    { r: 0.6, y: 0.14, ang: 3.92, diam: 0.3, tilt: 0.92, pal: 5, kind: "rosette" }, // Cornflower Blue
+    { r: 0.61, y: 0.13, ang: 4.54, diam: 0.29, tilt: 0.94, pal: 4, kind: "rosette" }, // Lavender Lilac
+    { r: 0.6, y: 0.14, ang: 5.18, diam: 0.3, tilt: 0.92, pal: 1, kind: "rosette" }, // Creamy Ivory
+    { r: 0.61, y: 0.13, ang: 5.8, diam: 0.29, tilt: 0.94, pal: 7, kind: "rosette" }, // Dusty Mauve-Rose
+  ];
+
+  cascadeBlooms.forEach((bl) => {
+    const ang = bl.ang + (rand() - 0.5) * 0.12;
+    const rad = bl.r * (0.95 + rand() * 0.08);
+    const yTip = bl.y + (rand() - 0.5) * 0.03;
+    const tip = new THREE.Vector3(Math.cos(ang) * rad, yTip, Math.sin(ang) * rad);
+    const root = new THREE.Vector3(Math.cos(ang) * 0.06, -0.02, Math.sin(ang) * 0.06);
+    appendTaperedLimb(stems, [root, tip], 0.009, 0.005, 2, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
+
+    const aim = new THREE.Vector3(
+      Math.cos(ang) * Math.sin(bl.tilt),
+      Math.cos(bl.tilt),
+      Math.sin(ang) * Math.sin(bl.tilt),
+    ).normalize();
+
+    appendSculpted3DRose(
+      roses,
+      leaves,
+      tip,
+      aim,
+      bl.diam * (0.94 + rand() * 0.12),
+      bl.kind,
+      rand,
+      STAIR_CASCADE_ROSE_PALETTE[bl.pal],
+    );
+  });
+
+  // 2. 10 Graceful Rising Spray-Rose & Pointed Rosebud Stems dancing organically above & outward (like reference upper branches!)
+  const sprayStems = [
+    { r: 0.16, y: 0.94, ang: 0.88, diam: 0.18, tilt: 0.2, pal: 2, isBud: false }, // Tall Blush Spray Rose
+    { r: 0.26, y: 0.89, ang: 2.38, diam: 0.17, tilt: 0.26, pal: 0, isBud: false }, // Tall White Spray Rose
+    { r: 0.24, y: 0.91, ang: 4.18, diam: 0.18, tilt: 0.24, pal: 4, isBud: false }, // Tall Lavender Spray Rose
+    { r: 0.28, y: 0.86, ang: 5.58, diam: 0.17, tilt: 0.28, pal: 6, isBud: false }, // Tall Sky-Blue Spray Rose
+    { r: 0.44, y: 0.72, ang: 1.65, diam: 0.16, tilt: 0.42, pal: 7, isBud: false }, // Side Mauve Spray Rose
+    { r: 0.46, y: 0.7, ang: 3.45, diam: 0.16, tilt: 0.45, pal: 3, isBud: false }, // Side Peach-Blush Spray Rose
+    { r: 0.22, y: 0.96, ang: 3.15, diam: 0.135, tilt: 0.22, pal: 2, isBud: true }, // Tall Blush Rosebud
+    { r: 0.34, y: 0.84, ang: 0.12, diam: 0.13, tilt: 0.34, pal: 4, isBud: true }, // Tall Lavender Rosebud
+    { r: 0.48, y: 0.64, ang: 4.92, diam: 0.13, tilt: 0.5, pal: 5, isBud: true }, // Side Cornflower Rosebud
+    { r: 0.52, y: 0.58, ang: 2.08, diam: 0.125, tilt: 0.54, pal: 1, isBud: true }, // Side Ivory Rosebud
+  ];
+
+  sprayStems.forEach((sp) => {
+    const ang = sp.ang + (rand() - 0.5) * 0.18;
+    const cx = Math.cos(ang) * sp.r;
+    const cz = Math.sin(ang) * sp.r;
+    const root = new THREE.Vector3(cx * 0.35, 0.28, cz * 0.35);
+    const tip = new THREE.Vector3(cx, sp.y + (rand() - 0.5) * 0.04, cz);
+    const mid = root.clone().lerp(tip, 0.52);
+    mid.x += (rand() - 0.5) * 0.05;
+    mid.z += (rand() - 0.5) * 0.05;
+
+    appendTaperedLimb(stems, [root, mid, tip], 0.007, 0.0038, 3, 4, 1, 1, stemBaseRGB, stemTipRGB, false);
+
+    const aim = new THREE.Vector3(
+      Math.cos(ang) * Math.sin(sp.tilt),
+      Math.cos(sp.tilt),
+      Math.sin(ang) * Math.sin(sp.tilt),
+    ).normalize();
+
+    if (sp.isBud) {
+      appendSculpted3DRoseBud(roses, leaves, tip, aim, sp.diam, rand, STAIR_CASCADE_ROSE_PALETTE[sp.pal]);
+    } else {
+      appendSculpted3DRose(roses, leaves, tip, aim, sp.diam, "half", rand, STAIR_CASCADE_ROSE_PALETTE[sp.pal]);
+    }
+  });
+
+  // 3. 8 Graceful Rising Delphinium / Larkspur Pastel Spires (tall vertical spikes seen in the reference photo!)
+  const spireSpecs = [
+    { r: 0.15, y: 0.56, ang: 0.55, tilt: 0.22, len: 0.56, drop: 0.08, col: 0 }, // Tall Cornflower Blue Spire
+    { r: 0.2, y: 0.54, ang: 2.1, tilt: 0.26, len: 0.54, drop: 0.09, col: 1 }, // Tall Lavender Spire
+    { r: 0.18, y: 0.55, ang: 3.68, tilt: 0.24, len: 0.52, drop: 0.08, col: 2 }, // Tall Blush Pink Spire
+    { r: 0.2, y: 0.54, ang: 5.22, tilt: 0.26, len: 0.54, drop: 0.09, col: 3 }, // Tall Bridal White Spire
+    { r: 0.4, y: 0.36, ang: 1.32, tilt: 0.54, len: 0.44, drop: 0.1, col: 0 }, // Side Cornflower Blue Spire
+    { r: 0.42, y: 0.35, ang: 2.92, tilt: 0.56, len: 0.42, drop: 0.1, col: 2 }, // Side Blush Spire
+    { r: 0.4, y: 0.36, ang: 4.5, tilt: 0.54, len: 0.44, drop: 0.1, col: 1 }, // Side Lavender Spire
+    { r: 0.42, y: 0.35, ang: 6.02, tilt: 0.56, len: 0.42, drop: 0.1, col: 3 }, // Side White Spire
+  ];
+
+  spireSpecs.forEach((sp) => {
+    const ang = sp.ang + (rand() - 0.5) * 0.2;
+    const basePt = new THREE.Vector3(Math.cos(ang) * sp.r, sp.y, Math.sin(ang) * sp.r);
+    const growDir = new THREE.Vector3(
+      Math.cos(ang) * Math.sin(sp.tilt),
+      Math.cos(sp.tilt),
+      Math.sin(ang) * Math.sin(sp.tilt),
+    ).normalize();
+    appendSculptedDelphiniumSpire(
+      stems,
+      roses,
+      basePt,
+      growDir,
+      sp.len * (0.92 + rand() * 0.16),
+      sp.drop,
+      10,
+      DELPHINIUM_SPIRE_COLORS[sp.col],
+      rand,
+    );
+  });
+
+  // 4. 14 Deep Dark Eucalyptus / Garden Rose Leaf Sprigs peeking cleanly around the perimeter & crevices
+  for (let f = 0; f < 14; f++) {
+    const fa = (f * Math.PI * 2) / 14 + 0.14 + (rand() - 0.5) * 0.14;
+    const isUpper = f % 3 === 0;
+    const isMid = f % 3 === 1;
+    const rad = isUpper ? 0.42 : isMid ? 0.54 : 0.58;
+    const yPos = isUpper ? 0.52 : isMid ? 0.32 : 0.12;
+    const anchor = new THREE.Vector3(Math.cos(fa) * rad, yPos, Math.sin(fa) * rad);
+    const outDir = new THREE.Vector3(
+      Math.cos(fa) * (isUpper ? 0.82 : 0.95),
+      isUpper ? 0.48 : isMid ? 0.26 : 0.08,
+      Math.sin(fa) * (isUpper ? 0.82 : 0.95),
+    ).normalize();
+    appendFrenchRoseLeafSprig(
+      stems,
+      leaves,
+      anchor,
+      outDir,
+      (isUpper ? 0.94 : 1.12) + rand() * 0.16,
+      true,
+      rand,
+    );
+  }
+
+  // Deep natural eucalyptus / dark forest-sage leaf tint matching the reference photo's crisp dark foliage accents
+  for (let i = 0; i < leaves.colors.length; i += 3) {
+    leaves.colors[i] *= 0.54;
+    leaves.colors[i + 1] *= 0.72;
+    leaves.colors[i + 2] *= 0.6;
+  }
+
+  return {
+    images: [
+      { name: "rose-petal-color", path: path.join(PROCESSED_DIR, "rose-petal-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-normal", path: path.join(PROCESSED_DIR, "rose-petal-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-petal-mr", path: path.join(PROCESSED_DIR, "rose-petal-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-color", path: path.join(PROCESSED_DIR, "rose-leaf-color.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-normal", path: path.join(PROCESSED_DIR, "rose-leaf-normal.jpg"), mimeType: "image/jpeg", repeat: false },
+      { name: "rose-leaf-mr", path: path.join(PROCESSED_DIR, "rose-leaf-mr.jpg"), mimeType: "image/jpeg", repeat: false },
+    ],
+    meshes: [
+      {
+        name: "Stems",
+        part: stems,
+        material: {
+          name: "StairCascadeStemPBR",
+          doubleSided: false,
+          roughnessFactor: 0.66,
+          metallicFactor: 0.0,
+        },
+      },
+      {
+        name: "Roses",
+        part: roses,
+        material: {
+          name: "StairCascadePetalPBR",
+          doubleSided: true,
+          baseColorTex: 0,
+          normalTex: 1,
+          normalScale: 0.52,
+          mrTex: 2,
+          aoStrength: 0.34,
+          roughnessFactor: 1.0,
+          metallicFactor: 0.0,
+        },
+      },
+      {
+        name: "Leaves",
+        part: leaves,
+        material: {
+          name: "StairCascadeLeafPBR",
+          doubleSided: true,
+          baseColorTex: 3,
+          normalTex: 4,
+          normalScale: 0.64,
+          mrTex: 5,
+          aoStrength: 0.34,
           roughnessFactor: 1.0,
           metallicFactor: 0.0,
         },
@@ -5169,15 +5703,21 @@ function buildWishingTreeGLB(seed) {
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const stageOnly = process.argv.includes("--stage-only");
-if (!stageOnly) {
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-a.glb"), buildPhotorealistic3DTree(20261220, 1));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-b.glb"), buildPhotorealistic3DTree(20269917, -1));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-a.glb"), buildPhotorealistic3DFlowerClump(42088, 0));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-b.glb"), buildPhotorealistic3DFlowerClump(88531, 1));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-french-rose.glb"), buildFrenchRoseAisleClump(20261128));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-aisle-cloud.glb"), buildAisleCloudBorderClump(20261208));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-aisle-crown.glb"), buildAisleCrownArrangement(20261209));
-  writeEmbeddedPBRGLB(path.join(OUT_DIR, "ceiling-floral-cloud.glb"), buildPhotorealistic3DCeilingCloud(77301));
+const stairCascadeOnly = process.argv.includes("--stair-cascade-only");
+if (stairCascadeOnly) {
+  writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-stair-cascade.glb"), buildStairCascadeFloralClump(20261130));
+} else {
+  if (!stageOnly) {
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-a.glb"), buildPhotorealistic3DTree(20261220, 1));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "blossom-tree-b.glb"), buildPhotorealistic3DTree(20269917, -1));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-a.glb"), buildPhotorealistic3DFlowerClump(42088, 0));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-clump-b.glb"), buildPhotorealistic3DFlowerClump(88531, 1));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-french-rose.glb"), buildFrenchRoseAisleClump(20261128));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-aisle-cloud.glb"), buildAisleCloudBorderClump(20261208));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-aisle-crown.glb"), buildAisleCrownArrangement(20261209));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "floral-stair-cascade.glb"), buildStairCascadeFloralClump(20261130));
+    writeEmbeddedPBRGLB(path.join(OUT_DIR, "ceiling-floral-cloud.glb"), buildPhotorealistic3DCeilingCloud(77301));
+  }
+  writeEmbeddedPBRGLB(path.join(OUT_DIR, "stage-wisteria-tree.glb"), buildStageWisteriaTreeGLB(20261228));
+  writeEmbeddedPBRGLB(path.join(OUT_DIR, "wishing-tree.glb"), buildWishingTreeGLB(20261229));
 }
-writeEmbeddedPBRGLB(path.join(OUT_DIR, "stage-wisteria-tree.glb"), buildStageWisteriaTreeGLB(20261228));
-writeEmbeddedPBRGLB(path.join(OUT_DIR, "wishing-tree.glb"), buildWishingTreeGLB(20261229));

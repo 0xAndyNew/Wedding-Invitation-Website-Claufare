@@ -43,8 +43,8 @@ const INTERIOR_CHANDELIER_LIGHTS: { pos: [number, number, number]; intensity: nu
 const NOOP_RAYCAST = () => null;
 const DAY_BG_COL = new THREE.Color("#6eb6f8");
 const NIGHT_BG_COL = new THREE.Color("#081326");
-const DAY_FOG_COL = new THREE.Color("#c7e5ff");
-const NIGHT_FOG_COL = new THREE.Color("#0d1c38");
+const DAY_FOG_COL = new THREE.Color("#c3e6fe");
+const NIGHT_FOG_COL = new THREE.Color("#112244");
 const DAY_SUN_COL = new THREE.Color("#fff2d9");
 const NIGHT_MOON_COL = new THREE.Color("#96beff");
 const DAY_AMB_COL = new THREE.Color("#fff8ee");
