@@ -110,6 +110,7 @@ export function LightingAndPost({ shadowBakeKey = 0 }: { shadowBakeKey?: number 
   }, []);
   const shadowBakedFramesRef = useRef(0);
   const wasLoadingRef = useRef(false);
+  const loadingQuietSecRef = useRef(0);
 
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
 
@@ -152,15 +153,21 @@ export function LightingAndPost({ shadowBakeKey = 0 }: { shadowBakeKey?: number 
   }, [wireframeMode, shadowBakeKey]);
 
   useFrame((state, delta) => {
-    // Poll drei's Zustand loading state outside React render to refresh static shadows once GLBs finish loading
+    // Poll drei's Zustand loading state outside React render and coalesce staggered GLB completions
+    // into a single static shadow refresh once loading has been quiet for 0.45s
     const loadingNow = useProgress.getState().active;
     if (loadingNow) {
       wasLoadingRef.current = true;
+      loadingQuietSecRef.current = 0;
     } else if (wasLoadingRef.current && sunLightRef.current) {
-      wasLoadingRef.current = false;
-      shadowBakedFramesRef.current = 0;
-      sunLightRef.current.shadow.autoUpdate = true;
-      sunLightRef.current.shadow.needsUpdate = true;
+      loadingQuietSecRef.current += Math.min(delta, 0.1);
+      if (loadingQuietSecRef.current >= 0.45) {
+        wasLoadingRef.current = false;
+        loadingQuietSecRef.current = 0;
+        shadowBakedFramesRef.current = 0;
+        sunLightRef.current.shadow.autoUpdate = true;
+        sunLightRef.current.shadow.needsUpdate = true;
+      }
     }
 
     // Freeze static architectural shadow map after 2 frames -> 0ms per-frame shadow GPU cost

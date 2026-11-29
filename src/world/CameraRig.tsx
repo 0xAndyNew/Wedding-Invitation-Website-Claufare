@@ -208,9 +208,24 @@ function moveFreeTargetXZ(dxWorld: number, dzWorld: number) {
 }
 
 export function CameraRig() {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const currentTheta = useRef(Math.PI);
   const currentPhi = useRef(LEVEL_PHI);
+
+  // Adapt vertical FOV on narrow portrait viewports (mobile/tablet portrait) so the full width
+  // of the Dragon-Phoenix Gate, Royal Fountain, Banquet Hall & Stage remains framed naturally
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const aspect = size.height > 0 ? size.width / size.height : 1;
+    const targetFov =
+      aspect < 1
+        ? THREE.MathUtils.clamp(56 + (1 - aspect) * 28, 56, 72)
+        : 56;
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height]);
 
   // Continuous spring velocities (never resets abruptly!)
   const velPosX = useRef({ v: 0 });
@@ -388,6 +403,7 @@ export function CameraRig() {
     };
 
     dom.style.cursor = "grab";
+    dom.style.touchAction = "none";
     dom.addEventListener("contextmenu", handleContextMenu);
     dom.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });

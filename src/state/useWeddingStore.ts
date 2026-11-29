@@ -67,6 +67,35 @@ export function stationFromProgress(p: number): StationId {
   return "stage";
 }
 
+/**
+ * Synchronously detects optimal quality tier before the first 3D render pass
+ * so mobile/tablet devices never build "high" geometries and rebuild "balanced" on mount.
+ */
+export function detectInitialQualityTier(): "high" | "balanced" {
+  if (typeof window === "undefined") return "high";
+  const isSmallOrTouch =
+    window.innerWidth < 1024 ||
+    (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+  const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }) : undefined;
+  const lowHardware =
+    (nav?.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4) ||
+    (nav?.deviceMemory !== undefined && nav.deviceMemory <= 4);
+  return isSmallOrTouch || lowHardware ? "balanced" : "high";
+}
+
+/**
+ * Synchronously computes stable initial WebGL Device Pixel Ratio (DPR) for the current device.
+ */
+export function detectInitialDpr(): number {
+  if (typeof window === "undefined") return 1;
+  const tier = detectInitialQualityTier();
+  const rawDpr = window.devicePixelRatio || 1;
+  if (tier === "balanced") {
+    return window.innerWidth < 768 ? Math.min(1.25, rawDpr) : Math.min(1.35, rawDpr);
+  }
+  return Math.min(1.75, rawDpr);
+}
+
 interface WeddingStore {
   hasEntered: boolean;
   worldLoadRequested: boolean;
@@ -119,7 +148,7 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   activeModal: null,
   hoveredLabel: null,
   sparkleBurstCount: 0,
-  qualityTier: "high",
+  qualityTier: detectInitialQualityTier(),
   siteData: DEFAULT_WEDDING_SITE_DATA,
   wishes: INITIAL_WISHES,
 

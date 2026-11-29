@@ -3,6 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { playCelebrationChime, syncAmbientMusic } from "@/audio/weddingSound";
 import { useWeddingStore } from "@/state/useWeddingStore";
+import { getCarvedMarbleReliefTextures } from "@/world/fountain/carvedMarbleReliefTextures";
+import { getNaturalMeadowTurfPBR } from "@/world/materials/naturalGrassSystem";
+import { getWeddingHDRITexture } from "@/world/materials/pbrMaterialHelpers";
+import { getProceduralTextureWarmupSlices } from "@/world/materials/proceduralWeddingTextures";
+import { getGardenSoilPBR } from "@/world/materials/treePlanterSystem";
+import { preloadTierModels } from "@/world/materials/useBotanicalGLB";
+import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
+import { getVolumetricSmokeTexture } from "@/world/stage/ChampagneTowerSmoke";
+import { getCoastalTerrainTextures } from "@/world/waterfront/coastalTerrainTextures";
 
 type OpenStage = "sealed" | "flap-open" | "card-rise" | "exiting";
 
@@ -46,6 +55,66 @@ export function IntroInvitationOverlay() {
       clearAllTimers();
     };
   }, []);
+
+  // Time-sliced background warmup while the user views the sealed envelope:
+  // Generates procedural PBR textures in tiny ~4-8ms slices across animation frames,
+  // preloads Tier-0 garden GLBs, and pre-mounts Tier-0 in idle "demand" mode so clicking "Mở" enters 3D immediately.
+  useEffect(() => {
+    if (hasEntered) return;
+    preloadTierModels(0);
+
+    const warmupSteps: (() => void)[] = [
+      ...getProceduralTextureWarmupSlices(),
+      () => {
+        getWeddingHDRITexture(SUN_WORLD_DIRECTION);
+      },
+      () => {
+        getNaturalMeadowTurfPBR();
+      },
+      () => {
+        getGardenSoilPBR();
+      },
+      () => {
+        getCarvedMarbleReliefTextures();
+      },
+      () => {
+        getCoastalTerrainTextures();
+      },
+      () => {
+        getVolumetricSmokeTexture();
+      },
+      () => {
+        useWeddingStore.getState().requestWorldLoad();
+      },
+    ];
+
+    let cancelled = false;
+    let rafId = 0;
+    let stepIdx = 0;
+
+    const runNextSlice = () => {
+      if (cancelled) return;
+      if (stepIdx < warmupSteps.length) {
+        try {
+          warmupSteps[stepIdx]();
+        } catch {
+          // Continue warming remaining slices safely
+        }
+        stepIdx += 1;
+        rafId = window.requestAnimationFrame(runNextSlice);
+      }
+    };
+
+    // Start warming 2 frames after initial paint so the envelope entrance is instant
+    rafId = window.requestAnimationFrame(() => {
+      rafId = window.requestAnimationFrame(runNextSlice);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [hasEntered]);
 
   // Once the card-rise choreography finishes AND WebGL has painted (or fallback triggers), fade smoothly into 3D
   useEffect(() => {

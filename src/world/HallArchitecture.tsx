@@ -301,11 +301,9 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
   const { frontWallMap, frontWallNormalMap, frontArchSpandrelGeo } = useMemo(() => {
     const fwMap = neoclassicalWallPanelMap.clone();
     fwMap.repeat.set(3, 1);
-    fwMap.needsUpdate = true;
 
     const fwNorm = neoclassicalWallNormalMap.clone();
     fwNorm.repeat.set(3, 1);
-    fwNorm.needsUpdate = true;
 
     // Exact interior spandrel above the central triumphal entrance arch (rx = 7.35, ry = 5.75 at y = 5.4)
     const shape = new THREE.Shape();

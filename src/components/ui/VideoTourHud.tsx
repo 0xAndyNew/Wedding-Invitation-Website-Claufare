@@ -104,10 +104,11 @@ export function VideoTourHud() {
   return (
     <>
       {/* TOP BAR (No costly backdrop-blur over live WebGL framebuffer!) */}
-      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5">
+      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:gap-3 sm:p-5">
         {/* Current Area Pill */}
-        <div className="pointer-events-auto rounded-full border border-sky-200 bg-white/95 px-3.5 py-2 text-xs text-sky-700 shadow-sm">
-          Đang ở: <strong className="text-[#1e3a5f]">{currentStationMeta.label}</strong>
+        <div className="pointer-events-auto max-w-[44vw] truncate rounded-full border border-sky-200 bg-white/95 px-3 py-2 text-xs text-sky-700 shadow-sm sm:max-w-none sm:px-3.5">
+          <span className="hidden sm:inline">Đang ở: </span>
+          <strong className="text-[#1e3a5f]">{currentStationMeta.label}</strong>
         </div>
 
         {/* Dynamic Hover Prompt Pill */}
@@ -118,7 +119,7 @@ export function VideoTourHud() {
         )}
 
         {/* Quick Action Buttons */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => {

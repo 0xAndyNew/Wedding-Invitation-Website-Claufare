@@ -14,5 +14,36 @@ export const MODEL_ASSETS = {
   WISHING_TREE: "/models/wishing-tree.glb?v=5",
 } as const;
 
+/** Tiered 3D model URLs ordered strictly from outdoor opening vista (Tier 0) to indoor ceremony stage (Tier 4). */
+export const TIER0_GARDEN_MODEL_URLS: readonly string[] = [
+  MODEL_ASSETS.TREE_A,
+  MODEL_ASSETS.TREE_B,
+  MODEL_ASSETS.CLUMP_A,
+  MODEL_ASSETS.CLUMP_B,
+  MODEL_ASSETS.STAIR_CASCADE,
+  MODEL_ASSETS.AISLE_CLOUD,
+  MODEL_ASSETS.AISLE_CROWN,
+  MODEL_ASSETS.FRENCH_ROSE,
+];
+
+export const TIER1_ENTRANCE_MODEL_URLS: readonly string[] = [
+  MODEL_ASSETS.DRAGON_PHOENIX_GATE,
+];
+
+export const TIER2_BANQUET_MODEL_URLS: readonly string[] = [
+  MODEL_ASSETS.TABLE_CENTERPIECE,
+  MODEL_ASSETS.CEILING_CLOUD,
+];
+
+export const TIER3_AISLE_MODEL_URLS: readonly string[] = [
+  MODEL_ASSETS.AISLE_CROWN,
+];
+
+export const TIER4_STAGE_MODEL_URLS: readonly string[] = [
+  MODEL_ASSETS.STAGE_WISTERIA_TREE,
+  MODEL_ASSETS.WISHING_TREE,
+];
+
 /** Complete list of all 3D GLB assets used across the venue. */
 export const ALL_MODEL_URLS: readonly string[] = Object.values(MODEL_ASSETS);
+

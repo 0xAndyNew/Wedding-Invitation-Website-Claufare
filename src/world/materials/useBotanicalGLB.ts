@@ -3,7 +3,14 @@
 import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { MODEL_ASSETS } from "@/world/modelAssets";
+import {
+  MODEL_ASSETS,
+  TIER0_GARDEN_MODEL_URLS,
+  TIER1_ENTRANCE_MODEL_URLS,
+  TIER2_BANQUET_MODEL_URLS,
+  TIER3_AISLE_MODEL_URLS,
+  TIER4_STAGE_MODEL_URLS,
+} from "@/world/modelAssets";
 
 const TREE_A_GLB = MODEL_ASSETS.TREE_A;
 const TREE_B_GLB = MODEL_ASSETS.TREE_B;
@@ -135,7 +142,7 @@ export function useBotanicalTreeGLBs(): {
 
 /**
  * Loads the photorealistic 3D David Austin Rose + Sky-Blue Hydrangea + Gypsophila flower clump
- * and suspended ceiling floral cloud `.glb` models (with embedded macro PBR atlases).
+ * `.glb` models (with embedded macro PBR atlases).
  */
 export function useBotanicalFloralGLBs(): {
   clumpA: FloralClumpGLBAsset;
@@ -144,7 +151,6 @@ export function useBotanicalFloralGLBs(): {
   aisleCloud: FloralClumpGLBAsset;
   aisleCrown: FloralClumpGLBAsset;
   stairCascade: FloralClumpGLBAsset;
-  ceilingCloud: CeilingCloudGLBAsset;
 } {
   const gltfClumpA = useGLTF(CLUMP_A_GLB);
   const gltfClumpB = useGLTF(CLUMP_B_GLB);
@@ -152,7 +158,6 @@ export function useBotanicalFloralGLBs(): {
   const gltfAisleCloud = useGLTF(AISLE_CLOUD_GLB);
   const gltfAisleCrown = useGLTF(AISLE_CROWN_GLB);
   const gltfStairCascade = useGLTF(STAIR_CASCADE_GLB);
-  const gltfCloud = useGLTF(CEILING_CLOUD_GLB);
 
   return useMemo(
     () => ({
@@ -186,11 +191,6 @@ export function useBotanicalFloralGLBs(): {
         roses: extractNamedMesh(gltfStairCascade.scene, "Roses"),
         leaves: extractNamedMesh(gltfStairCascade.scene, "Leaves"),
       },
-      ceilingCloud: {
-        roses: extractNamedMesh(gltfCloud.scene, "CloudRoses"),
-        leaves: extractNamedMesh(gltfCloud.scene, "CloudLeaves"),
-        garlands: extractNamedMesh(gltfCloud.scene, "CloudGarlands"),
-      },
     }),
     [
       gltfClumpA.scene,
@@ -199,8 +199,24 @@ export function useBotanicalFloralGLBs(): {
       gltfAisleCloud.scene,
       gltfAisleCrown.scene,
       gltfStairCascade.scene,
-      gltfCloud.scene,
     ],
+  );
+}
+
+/**
+ * Loads the suspended indoor ballroom ceiling floral cloud `.glb` model independently
+ * so outdoor Tier 0 garden rendering never blocks waiting for indoor ceiling clouds.
+ */
+export function useCeilingCloudGLB(): CeilingCloudGLBAsset {
+  const gltfCloud = useGLTF(CEILING_CLOUD_GLB);
+
+  return useMemo(
+    () => ({
+      roses: extractNamedMesh(gltfCloud.scene, "CloudRoses"),
+      leaves: extractNamedMesh(gltfCloud.scene, "CloudLeaves"),
+      garlands: extractNamedMesh(gltfCloud.scene, "CloudGarlands"),
+    }),
+    [gltfCloud.scene],
   );
 }
 
@@ -256,15 +272,26 @@ export function useStageTreeGLBs(): {
   }, [gltfWisteria.scene, gltfWishing.scene]);
 }
 
-useGLTF.preload(TREE_A_GLB);
-useGLTF.preload(TREE_B_GLB);
-useGLTF.preload(CLUMP_A_GLB);
-useGLTF.preload(CLUMP_B_GLB);
-useGLTF.preload(FRENCH_ROSE_GLB);
-useGLTF.preload(AISLE_CLOUD_GLB);
-useGLTF.preload(AISLE_CROWN_GLB);
-useGLTF.preload(STAIR_CASCADE_GLB);
-useGLTF.preload(CEILING_CLOUD_GLB);
-useGLTF.preload(TABLE_CENTERPIECE_GLB);
-useGLTF.preload(STAGE_WISTERIA_TREE_GLB);
-useGLTF.preload(WISHING_TREE_GLB);
+const preloadedTiers = new Set<number>();
+
+/**
+ * Staged, non-competing GLB preloader:
+ * Preloads only the 3D models belonging to the requested tier so initial page load
+ * prioritizes the outdoor garden (Tier 0) instead of downloading all 37MB simultaneously.
+ */
+export function preloadTierModels(tier: 0 | 1 | 2 | 3 | 4): void {
+  if (typeof window === "undefined" || preloadedTiers.has(tier)) return;
+  preloadedTiers.add(tier);
+
+  const tierMap: Record<number, readonly string[]> = {
+    0: TIER0_GARDEN_MODEL_URLS,
+    1: TIER1_ENTRANCE_MODEL_URLS,
+    2: TIER2_BANQUET_MODEL_URLS,
+    3: TIER3_AISLE_MODEL_URLS,
+    4: TIER4_STAGE_MODEL_URLS,
+  };
+  const urls = tierMap[tier] ?? [];
+  urls.forEach((url) => {
+    useGLTF.preload(url);
+  });
+}

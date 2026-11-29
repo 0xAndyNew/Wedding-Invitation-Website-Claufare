@@ -101,16 +101,23 @@ export interface PhotorealDishTextureSet {
   bumpScale: number;
 }
 
+const cachedDishTextureSets = new Map<string, PhotorealDishTextureSet>();
+
 /**
- * Processes an overhead real dish photograph into a cleanly cropped 512x512 inner-dish
+ * Processes an overhead real dish photograph into a cleanly cropped inner-dish
  * colorMap (zero outer tablecloth/forks), plus a photometric bumpMap & roughnessMap derived
  * from the real food luminance/saturation so sauces gleam while herbs, rice & pastries stay natural.
+ * Cached at module level so textures are never recomputed across re-renders.
  */
 export function buildPhotorealDishTextureSet(
   rawTex: THREE.Texture,
   spec: FeastDishCropSpec,
+  size = 384,
 ): PhotorealDishTextureSet {
-  const size = 512;
+  const cacheKey = `${spec.courseId}-${size}`;
+  const existing = cachedDishTextureSets.get(cacheKey);
+  if (existing) return existing;
+
   const img = rawTex.image as HTMLImageElement | ImageBitmap | HTMLCanvasElement;
   const imgW = img.width || 1024;
   const imgH = img.height || 576;
@@ -230,11 +237,13 @@ export function buildPhotorealDishTextureSet(
   roughnessMap.anisotropy = 4;
   roughnessMap.needsUpdate = true;
 
-  return {
+  const result: PhotorealDishTextureSet = {
     courseId: spec.courseId,
     colorMap,
     bumpMap,
     roughnessMap,
     bumpScale: spec.bumpScale,
   };
+  cachedDishTextureSets.set(cacheKey, result);
+  return result;
 }

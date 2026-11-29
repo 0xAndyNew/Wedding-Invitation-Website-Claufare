@@ -74,7 +74,7 @@ export function WeddingClientApp({ initialData }: { initialData: WeddingSiteData
   }, []);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#6eb6f8]">
+    <main className="relative h-dvh w-screen overflow-hidden bg-[#6eb6f8]">
       <WeddingWorldCanvas />
       <IntroInvitationOverlay />
       <VideoTourHud />

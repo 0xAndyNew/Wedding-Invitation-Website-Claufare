@@ -229,24 +229,16 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   const centerpiece = useTableCenterpieceGLB();
   const rawDishTextures = useTexture(DISH_IMAGE_URLS);
+  const qualityTier = useWeddingStore((s) => s.qualityTier);
+  const dishTexSize = qualityTier === "balanced" ? 256 : 384;
 
   const dishTextureSets = useMemo(
     () =>
       FEAST_DISH_CROP_SPECS.map((spec, idx) =>
-        buildPhotorealDishTextureSet(rawDishTextures[idx], spec),
+        buildPhotorealDishTextureSet(rawDishTextures[idx], spec, dishTexSize),
       ),
-    [rawDishTextures],
+    [rawDishTextures, dishTexSize],
   );
-
-  useEffect(() => {
-    return () => {
-      dishTextureSets.forEach((set) => {
-        set.colorMap.dispose();
-        set.bumpMap.dispose();
-        set.roughnessMap.dispose();
-      });
-    };
-  }, [dishTextureSets]);
 
   // Tablecloth, Lazy Susan & Crystal Trumpet Vase
   const tableclothInstRef = useRef<THREE.InstancedMesh>(null);

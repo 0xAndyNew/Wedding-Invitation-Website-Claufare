@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { applyOrganicTranslucency } from "@/world/materials/pbrMaterialHelpers";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
-import { useBotanicalFloralGLBs } from "@/world/materials/useBotanicalGLB";
+import {
+  useBotanicalFloralGLBs,
+  useCeilingCloudGLB,
+} from "@/world/materials/useBotanicalGLB";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
 import { applyStageCeilingSpotlight } from "@/world/stage/StageCeilingSpotlights";
 
@@ -559,7 +562,7 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
   const garlandsInstRef = useRef<THREE.InstancedMesh>(null);
   const ribbonInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const { ceilingCloud } = useBotanicalFloralGLBs();
+  const ceilingCloud = useCeilingCloudGLB();
   const { sparkleGlowMap, pleatedSilkMap } = useMemo(() => getWeddingProceduralTextures(), []);
 
   const ribbonGeo = useMemo(() => {

@@ -500,5 +500,3 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
     </group>
   );
 }
-
-useGLTF.preload(DRAGON_PHOENIX_GLB);

@@ -47,6 +47,58 @@ export interface WeddingProceduralTextures {
 }
 
 let cachedTextures: WeddingProceduralTextures | null = null;
+let cachedMarbleSuite: Pick<
+  WeddingProceduralTextures,
+  | "carraraMarbleMap"
+  | "carraraNormalMap"
+  | "carraraRoughnessMap"
+  | "carraraAoMap"
+  | "carraraTileRunnerMap"
+  | "carraraRunnerNormalMap"
+  | "carraraRunnerRoughnessMap"
+  | "whiteAisleRunnerMap"
+  | "whiteAisleRunnerNormalMap"
+  | "whiteAisleRunnerRoughnessMap"
+  | "pleatedSilkMap"
+  | "pleatedSilkNormalMap"
+> | null = null;
+let cachedAtmosphereExteriorSuite: Pick<
+  WeddingProceduralTextures,
+  | "mistCloudMap"
+  | "petalSpriteMap"
+  | "sparkleGlowMap"
+  | "cumulusCloudMap"
+  | "sunRayBeamMap"
+  | "limestoneAshlarMap"
+  | "limestoneNormalMap"
+  | "limestoneRoughnessMap"
+  | "limestoneAoMap"
+  | "royalSlateRoofMap"
+  | "royalSlateNormalMap"
+  | "royalSlateRoughnessMap"
+  | "metalRoughnessMap"
+  | "metalNormalMap"
+> | null = null;
+let cachedInteriorArchSuite: Pick<
+  WeddingProceduralTextures,
+  | "cofferCeilingPanelMap"
+  | "cofferCeilingNormalMap"
+  | "neoclassicalWallPanelMap"
+  | "neoclassicalWallNormalMap"
+  | "galleryAlphaLeftMap"
+  | "galleryAlphaRightMap"
+  | "extSideAlphaPlusX"
+  | "extSideAlphaMinusX"
+> | null = null;
+let cachedTablewareSuite: Pick<
+  WeddingProceduralTextures,
+  | "porcelainPlateMap"
+  | "tableDamaskMap"
+  | "tableDamaskNormalMap"
+  | "wineLabelMap"
+  | "tableNumberSignMap"
+  | "tableMenuCardMap"
+> | null = null;
 
 /** Deterministic pseudo-random generator so SSR/CSR & instances stay consistent */
 function mulberry32(seed: number) {
@@ -173,8 +225,8 @@ function createArchedWallAlphaTexture(
   return tex;
 }
 
-export function getWeddingProceduralTextures(): WeddingProceduralTextures {
-  if (cachedTextures) return cachedTextures;
+function ensureMarbleAndSilkSuite() {
+  if (cachedMarbleSuite) return cachedMarbleSuite;
 
   // =========================================================================
   // 1. ITALIAN CALACATTA MARBLE FLOOR PBR SUITE (256x256 Seamless Domain-Warped)
@@ -345,15 +397,12 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
 
   // Center 6.8m Ceremony Runner clones (wide book-matched 2.26m slabs)
   const carraraTileRunnerMap = carraraMarbleMap.clone();
-  carraraTileRunnerMap.needsUpdate = true;
   carraraTileRunnerMap.repeat.set(1, 10);
 
   const carraraRunnerNormalMap = carraraNormalMap.clone();
-  carraraRunnerNormalMap.needsUpdate = true;
   carraraRunnerNormalMap.repeat.set(1, 10);
 
   const carraraRunnerRoughnessMap = carraraRoughnessMap.clone();
-  carraraRunnerRoughnessMap.needsUpdate = true;
   carraraRunnerRoughnessMap.repeat.set(1, 10);
 
   // =========================================================================
@@ -488,6 +537,26 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
     sbCtx.fillRect(x, 0, 1, 64);
   }
   const pleatedSilkNormalMap = heightCanvasToNormalTexture(silkBumpCanvas, 1.4, 3, 1);
+
+  cachedMarbleSuite = {
+    carraraMarbleMap,
+    carraraNormalMap,
+    carraraRoughnessMap,
+    carraraAoMap,
+    carraraTileRunnerMap,
+    carraraRunnerNormalMap,
+    carraraRunnerRoughnessMap,
+    whiteAisleRunnerMap,
+    whiteAisleRunnerNormalMap,
+    whiteAisleRunnerRoughnessMap,
+    pleatedSilkMap,
+    pleatedSilkNormalMap,
+  };
+  return cachedMarbleSuite;
+}
+
+function ensureAtmosphereAndExteriorSuite() {
+  if (cachedAtmosphereExteriorSuite) return cachedAtmosphereExteriorSuite;
 
   // =========================================================================
   // 6. DRY-ICE GROUND MIST CLOUD ALPHA TEXTURE (256x256)
@@ -838,6 +907,28 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
 
   const metalNormalMap = heightCanvasToNormalTexture(mtlHeightCanvas, 0.35, 2, 2);
 
+  cachedAtmosphereExteriorSuite = {
+    mistCloudMap,
+    petalSpriteMap,
+    sparkleGlowMap,
+    cumulusCloudMap,
+    sunRayBeamMap,
+    limestoneAshlarMap,
+    limestoneNormalMap,
+    limestoneRoughnessMap,
+    limestoneAoMap,
+    royalSlateRoofMap,
+    royalSlateNormalMap,
+    royalSlateRoughnessMap,
+    metalRoughnessMap,
+    metalNormalMap,
+  };
+  return cachedAtmosphereExteriorSuite;
+}
+
+function ensureInteriorArchitectureSuite() {
+  if (cachedInteriorArchSuite) return cachedInteriorArchSuite;
+
   // =========================================================================
   // 14b. NEOCLASSICAL COFFERED CEILING RELIEF PANEL + MEDALLION PBR (512x512)
   // =========================================================================
@@ -1064,6 +1155,22 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const extSideAlphaPlusX = createArchedWallAlphaTexture(83.6, 13.6, -5.5, sideBayZ, 8.24, 1.45, 9.55, 2.75, false);
   const extSideAlphaMinusX = createArchedWallAlphaTexture(83.6, 13.6, -5.5, sideBayZ, 8.24, 1.45, 9.55, 2.75, true);
 
+  cachedInteriorArchSuite = {
+    cofferCeilingPanelMap,
+    cofferCeilingNormalMap,
+    neoclassicalWallPanelMap,
+    neoclassicalWallNormalMap,
+    galleryAlphaLeftMap,
+    galleryAlphaRightMap,
+    extSideAlphaPlusX,
+    extSideAlphaMinusX,
+  };
+  return cachedInteriorArchSuite;
+}
+
+function ensureTablewareSuite() {
+  if (cachedTablewareSuite) return cachedTablewareSuite;
+
   // =========================================================================
   // 16. BANQUET TABLEWARE & DAMASK LINEN TEXTURES (256x256)
   // =========================================================================
@@ -1284,47 +1391,53 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   tableMenuCardMap.anisotropy = 4;
   tableMenuCardMap.needsUpdate = true;
 
-  cachedTextures = {
-    carraraMarbleMap,
-    carraraNormalMap,
-    carraraRoughnessMap,
-    carraraAoMap,
-    carraraTileRunnerMap,
-    carraraRunnerNormalMap,
-    carraraRunnerRoughnessMap,
-    whiteAisleRunnerMap,
-    whiteAisleRunnerNormalMap,
-    whiteAisleRunnerRoughnessMap,
-    pleatedSilkMap,
-    pleatedSilkNormalMap,
-    mistCloudMap,
-    petalSpriteMap,
-    sparkleGlowMap,
-    cumulusCloudMap,
-    sunRayBeamMap,
-    limestoneAshlarMap,
-    limestoneNormalMap,
-    limestoneRoughnessMap,
-    limestoneAoMap,
-    royalSlateRoofMap,
-    royalSlateNormalMap,
-    royalSlateRoughnessMap,
-    metalRoughnessMap,
-    metalNormalMap,
-    cofferCeilingPanelMap,
-    cofferCeilingNormalMap,
-    neoclassicalWallPanelMap,
-    neoclassicalWallNormalMap,
-    galleryAlphaLeftMap,
-    galleryAlphaRightMap,
-    extSideAlphaPlusX,
-    extSideAlphaMinusX,
+  cachedTablewareSuite = {
     porcelainPlateMap,
     tableDamaskMap,
     tableDamaskNormalMap,
     wineLabelMap,
     tableNumberSignMap,
     tableMenuCardMap,
+  };
+  return cachedTablewareSuite;
+}
+
+/**
+ * Returns individual time-sliced warmup steps (~4-8ms each) so the main thread
+ * can pre-generate all 40 procedural textures across multiple animation frames
+ * while the user is viewing the intro envelope with zero frame drops.
+ */
+export function getProceduralTextureWarmupSlices(): (() => void)[] {
+  return [
+    () => {
+      ensureMarbleAndSilkSuite();
+    },
+    () => {
+      ensureAtmosphereAndExteriorSuite();
+    },
+    () => {
+      ensureInteriorArchitectureSuite();
+    },
+    () => {
+      ensureTablewareSuite();
+      getWeddingProceduralTextures();
+    },
+  ];
+}
+
+export function getWeddingProceduralTextures(): WeddingProceduralTextures {
+  if (cachedTextures) return cachedTextures;
+
+  const marble = ensureMarbleAndSilkSuite();
+  const atmoExt = ensureAtmosphereAndExteriorSuite();
+  const intArch = ensureInteriorArchitectureSuite();
+  const tableware = ensureTablewareSuite();
+
+  cachedTextures = {
+    ...marble,
+    ...atmoExt,
+    ...intArch,
+    ...tableware,
   };
 
   return cachedTextures;

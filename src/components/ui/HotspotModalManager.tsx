@@ -152,6 +152,7 @@ export function HotspotModalManager() {
               <img
                 src={info.welcomeBoardImageUrl}
                 alt="Bảng đón khách lễ thành hôn"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -329,6 +330,7 @@ export function HotspotModalManager() {
                 <img
                   src={currentQr.qrImageUrl}
                   alt={currentQr.badge}
+                  decoding="async"
                   className="h-auto w-full object-contain"
                 />
               </div>
@@ -441,6 +443,7 @@ export function HotspotModalManager() {
                   <img
                     src={info.feastOverviewImageUrl}
                     alt="Toàn cảnh mâm cỗ cưới VIP"
+                    decoding="async"
                     className="max-h-[56vh] w-full object-cover"
                   />
                 </div>
@@ -451,6 +454,7 @@ export function HotspotModalManager() {
                   <img
                     src={info.feastMenucardImageUrl}
                     alt="Thiệp thực đơn tiệc cưới"
+                    decoding="async"
                     className="max-h-[60vh] rounded-2xl border border-sky-200 object-contain shadow-sm"
                   />
                 </div>
@@ -487,6 +491,7 @@ export function HotspotModalManager() {
                       <img
                         src={selectedCourse.imageUrl}
                         alt={selectedCourse.name}
+                        decoding="async"
                         className="aspect-16/10 w-full object-cover"
                       />
                     </div>
@@ -538,6 +543,7 @@ export function HotspotModalManager() {
               <img
                 src={galleryPhotos[safeGalleryIdx].url}
                 alt={galleryPhotos[safeGalleryIdx].caption}
+                decoding="async"
                 className="aspect-16/9 w-full object-cover"
               />
               {galleryPhotos.length > 1 && (
@@ -604,6 +610,7 @@ export function HotspotModalManager() {
               <img
                 src={selectedMilestone.imageUrl}
                 alt={selectedMilestone.title}
+                decoding="async"
                 className="aspect-16/10 w-full rounded-xl object-cover"
               />
               <div>
@@ -629,6 +636,7 @@ export function HotspotModalManager() {
               <img
                 src={info.cakeStory.imageUrl}
                 alt={info.cakeStory.title}
+                decoding="async"
                 className="aspect-16/11 w-full object-cover"
               />
             </div>
@@ -680,6 +688,7 @@ export function HotspotModalManager() {
               <img
                 src={info.champagneStory.imageUrl}
                 alt={info.champagneStory.title}
+                decoding="async"
                 className="aspect-16/11 w-full object-cover"
               />
             </div>
@@ -740,6 +749,7 @@ export function HotspotModalManager() {
                 <img
                   src={info.couplePortraitUrl}
                   alt="Cô dâu chú rể trên lễ đường"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               </div>

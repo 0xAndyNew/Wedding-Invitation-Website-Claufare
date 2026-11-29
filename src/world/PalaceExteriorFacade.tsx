@@ -180,31 +180,24 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
 
   const { materials, sideBoxMaterials } = useMemo(() => {
     const wingStoneMap = limestoneAshlarMap.clone();
-    wingStoneMap.needsUpdate = true;
     wingStoneMap.repeat.set(4, 3.2);
 
     const wingNormMap = limestoneNormalMap.clone();
-    wingNormMap.needsUpdate = true;
     wingNormMap.repeat.set(4, 3.2);
 
     const wingRoughMap = limestoneRoughnessMap.clone();
-    wingRoughMap.needsUpdate = true;
     wingRoughMap.repeat.set(4, 3.2);
 
     const wingAoMap = limestoneAoMap.clone();
-    wingAoMap.needsUpdate = true;
     wingAoMap.repeat.set(4, 3.2);
 
     const sideStoneMap = limestoneAshlarMap.clone();
-    sideStoneMap.needsUpdate = true;
     sideStoneMap.repeat.set(16, 3.2);
 
     const sideNormMap = limestoneNormalMap.clone();
-    sideNormMap.needsUpdate = true;
     sideNormMap.repeat.set(16, 3.2);
 
     const sideRoughMap = limestoneRoughnessMap.clone();
-    sideRoughMap.needsUpdate = true;
     sideRoughMap.repeat.set(16, 3.2);
 
     const limestone = new THREE.MeshStandardMaterial({

@@ -3,22 +3,21 @@
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
-import { useWeddingStore } from "@/state/useWeddingStore";
+import {
+  detectInitialDpr,
+  detectInitialQualityTier,
+  useWeddingStore,
+} from "@/state/useWeddingStore";
 
 export function QualityScaler() {
   const setDpr = useThree((s) => s.setDpr);
   const setQualityTier = useWeddingStore((s) => s.setQualityTier);
 
   useEffect(() => {
-    // Configure stable DPR once on mount; never oscillate back-and-forth during camera movement
+    // Synchronize DPR once on mount matching the synchronously detected device tier (zero double rebuild)
     if (typeof window !== "undefined") {
-      if (window.innerWidth < 768) {
-        setQualityTier("balanced");
-        setDpr(1);
-      } else {
-        setQualityTier("high");
-        setDpr(Math.min(1.75, window.devicePixelRatio || 1));
-      }
+      setQualityTier(detectInitialQualityTier());
+      setDpr(detectInitialDpr());
     }
   }, [setDpr, setQualityTier]);
 
