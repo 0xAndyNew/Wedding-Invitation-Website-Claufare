@@ -37,50 +37,59 @@ function valueNoise2(x: number, y: number): number {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-/** Eroded ridged FBM creating natural coastal mountain spines, spurs & valley gullies */
+/** Eroded ridged multifractal FBM creating sharp tectonic mountain spines, lateral spurs & carved drainage gullies */
 function ridgedMountainFbm(x: number, y: number, seed: number): number {
   let sum = 0;
-  let amp = 0.55;
+  let amp = 0.56;
   let freq = 1.0;
+  let weight = 1.0;
   let px = x + seed * 3.1;
   let py = y - seed * 1.7;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const n = valueNoise2(px * freq, py * freq);
-    const ridge = 1.0 - Math.abs(n * 2.0 - 1.0);
-    sum += ridge * ridge * amp;
+    let ridge = 1.0 - Math.abs(n * 2.0 - 1.0);
+    ridge = ridge * ridge * weight;
+    weight = THREE.MathUtils.clamp(ridge * 1.85, 0.15, 1.0);
+    sum += ridge * amp;
     // Rotate coordinates per octave to avoid grid-aligned creases
     const nx = px * 0.8 - py * 0.6;
     const ny = px * 0.6 + py * 0.8;
     px = nx;
     py = ny;
-    freq *= 2.08;
-    amp *= 0.48;
+    freq *= 2.12;
+    amp *= 0.49;
   }
   return sum;
 }
 
 /**
- * Sculpts a sweeping coastal green mountain range (Son Tra Peninsula style):
- * - Elongated natural ridge spine with main peak + secondary flanking summits
- * - Smoothly sloping wooded spurs tapering into gentle coastal headlands below sea level
- * - Baked valley ambient occlusion (`aValleyAo`) for crisp sunlit ridge vs shaded gully contrast
+ * Sculpts a photorealistic tropical coastal mountain range (Son Tra / Nha Trang Bay mountain architecture):
+ * - Defined tectonic watershed ridge crest ("đỉnh núi") with 5 asymmetric pyramidal peaks & natural U-saddles
+ * - Radiating 3D lateral ridge spurs & buttresses alternating with deep V-shaped drainage valleys
+ * - Coastal headland cliffs & recessed golden-sand cove bays along the waterline
+ * - Baked `aValleyAo` (ravine shadow vs sunlit ridge) and `aRidgeCrest` (rocky summit crag & ridge rim mask)
  */
 function buildGreenMountainRangeGeometry(spec: GreenMountainRangeSpec): THREE.BufferGeometry {
-  const segX = 64;
-  const segZ = 32;
+  const segX = 144;
+  const segZ = 72;
   const geo = new THREE.PlaneGeometry(spec.length, spec.depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
 
   const pos = geo.attributes.position;
   const valleyAo = new Float32Array(pos.count);
+  const ridgeCrest = new Float32Array(pos.count);
 
   const halfL = spec.length * 0.5;
   const halfD = spec.depth * 0.5;
 
-  // 3 natural undulating mountain summits along the range length
-  const p1 = -0.34 + (hash2(spec.seed, 1.3) - 0.5) * 0.14;
-  const p2 = 0.04 + (hash2(spec.seed, 2.7) - 0.5) * 0.14;
-  const p3 = 0.38 + (hash2(spec.seed, 4.1) - 0.5) * 0.14;
+  // 5 distinct asymmetric mountain summits along the watershed spine (natural coastal mountain ridge proportions)
+  const peaks = [
+    { x: -0.64 + (hash2(spec.seed, 1.1) - 0.5) * 0.08, h: 0.52, w: 0.30, sharp: 1.15 },
+    { x: -0.28 + (hash2(spec.seed, 2.3) - 0.5) * 0.09, h: 0.82, w: 0.35, sharp: 1.24 },
+    { x:  0.07 + (hash2(spec.seed, 3.7) - 0.5) * 0.08, h: 0.96, w: 0.38, sharp: 1.28 },
+    { x:  0.40 + (hash2(spec.seed, 5.1) - 0.5) * 0.08, h: 0.74, w: 0.33, sharp: 1.20 },
+    { x:  0.68 + (hash2(spec.seed, 6.9) - 0.5) * 0.07, h: 0.46, w: 0.28, sharp: 1.12 },
+  ];
 
   for (let i = 0; i < pos.count; i++) {
     const lx = pos.getX(i);
@@ -88,39 +97,101 @@ function buildGreenMountainRangeGeometry(spec: GreenMountainRangeSpec): THREE.Bu
     const nx = lx / halfL; // -1..1 along range length
     const nz = lz / halfD; // -1..1 across range depth
 
-    // Subtle organic coastline curvature along length
-    const spineCurveZ = Math.sin(nx * 2.4 + spec.seed) * 0.18;
-    const cz = nz - spineCurveZ;
+    // Organic winding watershed spine curvature + fine tectonic jitter
+    const spineWarp =
+      Math.sin(nx * 2.6 + spec.seed) * 0.16 +
+      Math.cos(nx * 5.4 - spec.seed * 0.7) * 0.06 +
+      (valueNoise2(nx * 3.5 + spec.seed, 1.4) - 0.5) * 0.10;
+    const cz = nz - spineWarp;
+    const absCz = Math.abs(cz);
 
-    // Smooth elliptical coastal envelope tapering cleanly below water (-1.6m) at perimeter
-    const r2 = nx * nx * 0.96 + cz * cz * 1.12;
+    // Coastal bay & cape modulation so shoreline forms realistic rocky headlands and recessed sandy coves
+    const coveIndentation =
+      (valueNoise2(nx * 5.8 + spec.seed * 1.3, nz * 2.4) - 0.48) * 0.16 +
+      Math.sin(nx * 9.2 + spec.seed) * 0.05;
+    const r2 = nx * nx * 0.94 + Math.pow(Math.max(0, absCz - coveIndentation * 0.45), 2) * 1.08;
     const coastalMask = Math.max(0, 1.0 - r2);
-    const smoothEnv = coastalMask * coastalMask * (3.0 - 2.0 * coastalMask);
+    const smoothEnv = Math.pow(coastalMask, 1.35) * (2.2 - 1.2 * coastalMask);
 
-    // Multi-peak rolling coastal mountain silhouette along the spine (broad, natural Son Tra slopes)
-    const peakA = Math.exp(-Math.pow((nx - p1) / 0.36, 2) - cz * cz * 2.2) * 0.76;
-    const peakB = Math.exp(-Math.pow((nx - p2) / 0.42, 2) - cz * cz * 2.0) * 1.0;
-    const peakC = Math.exp(-Math.pow((nx - p3) / 0.34, 2) - cz * cz * 2.4) * 0.66;
-    const ridgeBase = Math.max(peakA, Math.max(peakB, peakC)) * 0.68 + (peakA + peakB + peakC) * 0.26;
+    // 1. Sculpted Pyramidal Summit Profile along the main watershed spine (crisp peaks, never round domes!)
+    let spineElevation = 0;
+    let peakSharpnessAcc = 0;
+    for (let p = 0; p < peaks.length; p++) {
+      const pk = peaks[p];
+      const dx = Math.abs(nx - pk.x) / pk.w;
+      if (dx < 1.35) {
+        // Pyramidal / ridged tent profile along length instead of flat Gaussian bell
+        const axialProfile = Math.pow(Math.max(0, 1.0 - Math.pow(dx, 1.18)), pk.sharp);
+        // Asymmetric steepness across depth (steeper seaward cliff face, sweeping landward slope)
+        const crossSlope = cz >= 0 ? 1.55 : 1.28;
+        const crossDist = Math.min(1.0, absCz * crossSlope);
+        // Sharp watershed ridge tent (1 - |cz|^0.82) giving a true mountain ridge crest!
+        const crossProfile = Math.pow(1.0 - Math.pow(crossDist, 0.84), 1.45);
+        const contrib = pk.h * axialProfile * crossProfile;
+        if (contrib > spineElevation) {
+          spineElevation = contrib;
+        }
+        spineElevation += contrib * 0.18;
+        peakSharpnessAcc = Math.max(peakSharpnessAcc, axialProfile * Math.max(0, 1.0 - absCz * 3.2));
+      }
+    }
 
-    // Gentle eroded mountain spurs & drainage valleys (broad coastal hills, never spiky!)
-    const fbm = ridgedMountainFbm(nx * 2.1, cz * 1.9, spec.seed);
-    const gully = valueNoise2(nx * 4.5 + spec.seed, cz * 3.8 - spec.seed);
+    // Continuous connecting ridge saddle so summits link into a cohesive mountain range
+    const connectingRidge =
+      Math.max(0, 1.0 - nx * nx * 1.05) *
+      Math.pow(Math.max(0, 1.0 - Math.pow(Math.min(1.0, absCz * 1.38), 0.88)), 1.5) *
+      0.44;
+    const mainRidge = Math.max(spineElevation, connectingRidge);
 
-    const rawHeight = smoothEnv * (ridgeBase * (0.78 + fbm * 0.36) + fbm * 0.12 * (1.0 - Math.abs(cz) * 0.65));
+    // 2. Branching Lateral Ridge Spurs (Sống núi phụ) & Carved V-Gullies descending from peaks to sea
+    const spurCoord = nx * 4.8 + cz * (cz >= 0 ? 1.65 : -1.45);
+    const lateralSpurNoise = ridgedMountainFbm(spurCoord, cz * 2.8, spec.seed + 7.3);
+    const fineCragFbm = ridgedMountainFbm(nx * 7.2, cz * 6.4, spec.seed + 19.1);
+    const drainageGully = valueNoise2(nx * 6.5 + spec.seed, cz * 5.2 - spec.seed);
+
+    // Lateral spurs are strongest on the mid-flanks (0.08 < |cz| < 0.78)
+    const flankZone = smoothstep(0.03, 0.24, absCz) * (1.0 - smoothstep(0.55, 0.96, absCz));
+    const spurRelief = (lateralSpurNoise * 0.34 + fineCragFbm * 0.14) * (0.45 + flankZone * 0.85);
+
+    // Deep V-shaped erosion valleys carved between lateral spurs
+    const gullyCarve = Math.pow(Math.max(0, 1.0 - drainageGully), 1.75) * flankZone * 0.22;
+
+    // Combine watershed spine + craggy summit detail + lateral spurs - eroded gullies
+    const summitCrags = (fineCragFbm - 0.38) * 0.24 * peakSharpnessAcc;
+    const rawHeight = Math.max(
+      0,
+      smoothEnv * (mainRidge * (0.76 + lateralSpurNoise * 0.34) + spurRelief + summitCrags - gullyCarve),
+    );
     const y = rawHeight * spec.height - 1.55;
-
     pos.setY(i, y);
 
-    // Crests receive bright sunlight AO; eroded drainage valleys sit darker & richer emerald
-    const ao = THREE.MathUtils.clamp(0.55 + fbm * 0.38 + (rawHeight * 0.35) - (1.0 - gully) * 0.18, 0.38, 1.0);
+    // Compute valley AO (low in carved gullies, high on sunlit ridge spurs & peaks)
+    const ao = THREE.MathUtils.clamp(
+      0.44 + lateralSpurNoise * 0.42 + rawHeight * 0.38 - gullyCarve * 1.35,
+      0.28,
+      1.0,
+    );
     valleyAo[i] = ao;
+
+    // Compute ridge/summit crest intensity (used for exposed granite cliff crags & golden ridge rim light)
+    const crestMask = THREE.MathUtils.clamp(
+      peakSharpnessAcc * 0.72 + Math.pow(lateralSpurNoise, 1.6) * (0.35 + rawHeight * 0.55) - gullyCarve * 1.2,
+      0.0,
+      1.0,
+    );
+    ridgeCrest[i] = crestMask;
   }
 
   geo.setAttribute("aValleyAo", new THREE.BufferAttribute(valleyAo, 1));
+  geo.setAttribute("aRidgeCrest", new THREE.BufferAttribute(ridgeCrest, 1));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
 }
 
 /**

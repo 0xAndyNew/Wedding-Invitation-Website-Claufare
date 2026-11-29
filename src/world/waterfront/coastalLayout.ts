@@ -43,14 +43,14 @@ export interface GreenMountainRangeSpec {
  * leaving >60% of the 360° sea completely wide-open shimmering ocean to the horizon.
  */
 export const DISTANT_GREEN_MOUNTAINS: GreenMountainRangeSpec[] = [
-  // East-Northeast sweeping coastal green mountain range (tangential to horizon, gentle realistic slope!)
-  { id: "ene-green-range", x: 224, z: -56, length: 168, depth: 56, height: 22, rotY: 1.86, seed: 11.4 },
-  // Far Southeast rolling green mountain headland (frames right corner of southern bay overlook)
-  { id: "se-green-range", x: 168, z: 198, length: 158, depth: 52, height: 20, rotY: 0.74, seed: 27.8 },
-  // Far Southwest gentle green coastal range (frames left corner of southern bay overlook)
-  { id: "sw-green-range", x: -172, z: 194, length: 152, depth: 52, height: 19, rotY: -0.76, seed: 43.2 },
-  // Far West-Northwest sweeping lush green ridge (tangential to horizon, visible from left windows & rear)
-  { id: "wnw-green-range", x: -208, z: -96, length: 168, depth: 56, height: 23, rotY: 1.09, seed: 61.9 },
+  // East-Northeast sweeping coastal mountain range (multi-peak watershed ridge, granite crags & coves)
+  { id: "ene-green-range", x: 224, z: -56, length: 182, depth: 68, height: 32, rotY: 1.86, seed: 11.4 },
+  // Far Southeast dramatic coastal mountain headland (frames right corner of southern bay overlook)
+  { id: "se-green-range", x: 168, z: 198, length: 174, depth: 66, height: 29, rotY: 0.74, seed: 27.8 },
+  // Far Southwest sculpted tropical mountain range (frames left corner of southern bay overlook)
+  { id: "sw-green-range", x: -172, z: 194, length: 170, depth: 66, height: 28, rotY: -0.76, seed: 43.2 },
+  // Far West-Northwest commanding coastal peak range (visible from left windows & rear promenade)
+  { id: "wnw-green-range", x: -208, z: -96, length: 184, depth: 70, height: 34, rotY: 1.09, seed: 61.9 },
 ];
 
 /** Coastal foot points passed to ocean shader for gentle emerald-teal shallows along distant capes */

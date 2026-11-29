@@ -175,37 +175,55 @@ export function getCoastalTerrainTextures(): CoastalTerrainTextureSuite {
   forestNormalMap.wrapT = THREE.RepeatWrapping;
 
   // =========================================================================
-  // 2. COASTAL GRANITE ROCK & WARM SAND DETAIL TEXTURE (256x256 Seamless)
+  // 2. COASTAL GRANITE CLIFF STRATA & WARM GOLDEN SAND TEXTURE (512x512 Seamless)
   // =========================================================================
-  const rSize = 256;
+  const rSize = 512;
   const rockCanvas = document.createElement("canvas");
   rockCanvas.width = rSize;
   rockCanvas.height = rSize;
   const rCtx = rockCanvas.getContext("2d")!;
-  rCtx.fillStyle = "#b8ae9b";
+
+  // Base warm weathered granite-limestone tone
+  rCtx.fillStyle = "#9e9383";
   rCtx.fillRect(0, 0, rSize, rSize);
 
   const randR = mulberry32(441982);
-  for (let i = 0; i < 480; i++) {
+  // Stratified geological rock layers & diagonal cliff fissures
+  for (let i = 0; i < 640; i++) {
     const x = randR() * rSize;
     const y = randR() * rSize;
-    const rw = 8 + randR() * 26;
-    const rh = 3 + randR() * 9;
-    const shade = 140 + Math.floor(randR() * 72);
-    rCtx.fillStyle = `rgba(${shade}, ${shade - 8}, ${shade - 20}, 0.28)`;
+    const rw = 14 + randR() * 48;
+    const rh = 3 + randR() * 14;
+    const warm = randR() > 0.45;
+    const shade = 112 + Math.floor(randR() * 96);
+    const rCol = warm ? shade + 10 : shade - 4;
+    const gCol = warm ? shade + 2 : shade - 6;
+    const bCol = warm ? shade - 14 : shade - 8;
+    rCtx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.34)`;
     for (let ox = -rSize; ox <= rSize; ox += rSize) {
       rCtx.fillRect(x + ox, y, rw, rh);
+    }
+  }
+  // Crisp dark rock crag crevices & ledges
+  for (let i = 0; i < 220; i++) {
+    const x = randR() * rSize;
+    const y = randR() * rSize;
+    const len = 18 + randR() * 55;
+    const thick = 1.2 + randR() * 3.0;
+    rCtx.fillStyle = `rgba(48, 44, 38, ${0.28 + randR() * 0.26})`;
+    for (let ox = -rSize; ox <= rSize; ox += rSize) {
+      rCtx.fillRect(x + ox, y, len, thick);
     }
   }
   const rockSandMap = new THREE.CanvasTexture(rockCanvas);
   rockSandMap.colorSpace = THREE.SRGBColorSpace;
   rockSandMap.wrapS = THREE.RepeatWrapping;
   rockSandMap.wrapT = THREE.RepeatWrapping;
-  rockSandMap.anisotropy = 4;
+  rockSandMap.anisotropy = 8;
 
   // =========================================================================
-  // 3. FULL-BATTENED CATAMARAN DACRON SAIL CLOTH (512x512 sRGB + Normal)
-  //    Crisp stitched white panels + 5 dark horizontal batten ribs (Ref 2!)
+  // 3. FULL-BATTENED RESORT CATAMARAN DACRON SAIL CLOTH (512x512 sRGB + Normal)
+  //    Warm sunlit cream-ivory cloth + vibrant coastal resort stripes + 5 battens
   // =========================================================================
   const sSize = 512;
   const sailCanvas = document.createElement("canvas");
@@ -218,50 +236,71 @@ export function getCoastalTerrainTextures(): CoastalTerrainTextureSuite {
   sailHCanvas.height = sSize;
   const shCtx = sailHCanvas.getContext("2d")!;
 
-  // Clean sunlit dacron sail cloth gradient (bright crisp white top -> softly shaded warm-ivory foot)
-  const sg = sCtx.createLinearGradient(0, 0, 0, sSize);
-  sg.addColorStop(0.0, "#ffffff");
-  sg.addColorStop(0.55, "#f8f9fb");
-  sg.addColorStop(0.88, "#eef1f6");
-  sg.addColorStop(1.0, "#e2e7ef");
+  // Warm sunlit cream-ivory woven Dacron sail cloth gradient
+  const sg = sCtx.createLinearGradient(0, 0, sSize * 0.35, sSize);
+  sg.addColorStop(0.0, "#fffdf9");
+  sg.addColorStop(0.45, "#fcf8f0");
+  sg.addColorStop(0.82, "#f4ede0");
+  sg.addColorStop(1.0, "#e8dfd0");
   sCtx.fillStyle = sg;
   sCtx.fillRect(0, 0, sSize, sSize);
 
   shCtx.fillStyle = "#808080";
   shCtx.fillRect(0, 0, sSize, sSize);
 
+  // Vibrant coastal resort diagonal/horizontal color bands (Sunset Coral, Golden Amber & Royal Navy)
+  sCtx.save();
+  // Lower-mid graphic stripe triad across the belly of the sail
+  sCtx.fillStyle = "rgba(226, 92, 46, 0.88)"; // Vibrant Sunset Terracotta-Coral band
+  sCtx.fillRect(0, sSize * 0.56, sSize, sSize * 0.055);
+  sCtx.fillStyle = "rgba(242, 174, 48, 0.90)"; // Warm Golden-Amber band
+  sCtx.fillRect(0, sSize * 0.625, sSize, sSize * 0.042);
+  sCtx.fillStyle = "rgba(22, 68, 148, 0.90)"; // Deep Royal Marine Blue band
+  sCtx.fillRect(0, sSize * 0.678, sSize, sSize * 0.048);
+
+  // Upper racing class chevron / coastal emblem stripe near top quarter
+  sCtx.fillStyle = "rgba(24, 132, 168, 0.82)"; // Aegean Turquoise-Teal upper accent
+  sCtx.fillRect(0, sSize * 0.255, sSize, sSize * 0.032);
+  sCtx.restore();
+
   // Subtle horizontal dacron panel stitching seams
   for (let p = 1; p < 12; p++) {
     const py = (p / 12) * sSize;
-    sCtx.fillStyle = "rgba(155, 168, 185, 0.22)";
-    sCtx.fillRect(0, py, sSize, 1.5);
-    shCtx.fillStyle = "#969696";
+    sCtx.fillStyle = "rgba(145, 136, 122, 0.25)";
+    sCtx.fillRect(0, py, sSize, 1.6);
+    shCtx.fillStyle = "#989898";
     shCtx.fillRect(0, py, sSize, 2);
   }
 
-  // 5 Signature Dark Horizontal Full-Batten Pockets (matches Catamaran Reference Image 2!)
-  const battenFracs = [0.22, 0.37, 0.52, 0.67, 0.82];
+  // 5 Signature Dark Horizontal Full-Batten Pockets
+  const battenFracs = [0.20, 0.36, 0.52, 0.75, 0.88];
   for (const bf of battenFracs) {
     const by = bf * sSize;
     // Soft underside shadow below each taut batten pocket
-    const bShadow = sCtx.createLinearGradient(0, by - 4, 0, by + 11);
-    bShadow.addColorStop(0.0, "rgba(95, 108, 128, 0)");
-    bShadow.addColorStop(0.45, "rgba(75, 88, 108, 0.42)");
-    bShadow.addColorStop(1.0, "rgba(95, 108, 128, 0)");
+    const bShadow = sCtx.createLinearGradient(0, by - 4, 0, by + 12);
+    bShadow.addColorStop(0.0, "rgba(85, 78, 68, 0)");
+    bShadow.addColorStop(0.45, "rgba(65, 75, 92, 0.44)");
+    bShadow.addColorStop(1.0, "rgba(85, 78, 68, 0)");
     sCtx.fillStyle = bShadow;
-    sCtx.fillRect(0, by - 4, sSize, 15);
+    sCtx.fillRect(0, by - 4, sSize, 16);
 
-    // Crisp dark batten pocket ribbon
-    sCtx.fillStyle = "#525e70";
-    sCtx.fillRect(0, by, sSize, 3.2);
+    // Crisp slate-navy batten pocket ribbon
+    sCtx.fillStyle = "#36455c";
+    sCtx.fillRect(0, by, sSize, 3.5);
 
     // Raised batten ridge on height map
-    shCtx.fillStyle = "#e8e8e8";
+    shCtx.fillStyle = "#ececec";
     shCtx.fillRect(0, by - 1, sSize, 5);
   }
 
+  // Royal Navy UV protective leech & foot trim border along trailing edge (u ≈ 0.93..1.0)
+  sCtx.fillStyle = "rgba(20, 58, 128, 0.88)";
+  sCtx.fillRect(sSize - 26, 0, 26, sSize);
+  sCtx.fillStyle = "rgba(218, 86, 42, 0.85)";
+  sCtx.fillRect(sSize - 34, 0, 8, sSize);
+
   // Subtle vertical luff reinforcement tape along mast edge (u ≈ 0)
-  sCtx.fillStyle = "rgba(215, 224, 236, 0.55)";
+  sCtx.fillStyle = "rgba(210, 202, 188, 0.65)";
   sCtx.fillRect(0, 0, 14, sSize);
 
   const catamaranSailMap = new THREE.CanvasTexture(sailCanvas);

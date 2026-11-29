@@ -18,6 +18,71 @@ interface CoastalVistaLandscapeProps {
   wireframe: boolean;
 }
 
+/**
+ * Builds a multi-ring concentric radial disc geometry so vertex-shader Gerstner ocean waves
+ * physically undulate in 3D across the entire bay (unlike CircleGeometry which has 0 interior rings).
+ * Rings are spaced with higher density in the visible bay (25m..220m) and smoothly expand to the horizon.
+ */
+function createSubdividedOceanDiscGeometry(
+  maxRadius: number,
+  radialRings: number,
+  angularSegments: number,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  // Center vertex
+  positions.push(0, 0, 0);
+  uvs.push(0.5, 0.5);
+
+  for (let ir = 1; ir <= radialRings; ir++) {
+    const t = ir / radialRings;
+    // Concentrate 85% of vertex rings in the visible 28m..235m bay so 3D wave rollers have ~1.3m crisp crest resolution
+    const r =
+      t < 0.08
+        ? THREE.MathUtils.lerp(4.0, 28.0, t / 0.08)
+        : t < 0.88
+          ? THREE.MathUtils.lerp(28.0, 235.0, (t - 0.08) / 0.80)
+          : THREE.MathUtils.lerp(235.0, maxRadius, (t - 0.88) / 0.12);
+    for (let ia = 0; ia <= angularSegments; ia++) {
+      const theta = (ia / angularSegments) * Math.PI * 2;
+      const x = Math.cos(theta) * r;
+      const z = Math.sin(theta) * r;
+      positions.push(x, 0, z);
+      uvs.push(0.5 + (x / maxRadius) * 0.5, 0.5 + (z / maxRadius) * 0.5);
+    }
+  }
+
+  const ringStride = angularSegments + 1;
+
+  // Inner fan connecting center vertex (0) to ring 1
+  for (let ia = 0; ia < angularSegments; ia++) {
+    indices.push(0, 1 + ia + 1, 1 + ia);
+  }
+
+  // Concentric quad rings from ring 1..radialRings
+  for (let ir = 1; ir < radialRings; ir++) {
+    const r0Start = 1 + (ir - 1) * ringStride;
+    const r1Start = 1 + ir * ringStride;
+    for (let ia = 0; ia < angularSegments; ia++) {
+      const a = r0Start + ia;
+      const b = r0Start + ia + 1;
+      const c = r1Start + ia;
+      const d = r1Start + ia + 1;
+      indices.push(a, d, c, a, b, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 const NOOP_RAYCAST = () => null;
 
 function createSeagullGeometry(): THREE.BufferGeometry {
@@ -130,8 +195,11 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
   );
 
   const geometries = useMemo(() => {
-    const ocean = new THREE.CircleGeometry(OCEAN_RADIUS, qualityTier === "high" ? 112 : 72);
-    ocean.rotateX(-Math.PI / 2);
+    const ocean = createSubdividedOceanDiscGeometry(
+      OCEAN_RADIUS,
+      qualityTier === "high" ? 160 : 108,
+      qualityTier === "high" ? 180 : 120,
+    );
 
     const gullBase = createSeagullGeometry();
     const gullPhases = new Float32Array(SEAGULL_ORBITS.length);

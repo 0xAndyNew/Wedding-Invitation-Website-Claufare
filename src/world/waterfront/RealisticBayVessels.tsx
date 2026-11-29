@@ -70,15 +70,12 @@ function buildRailPolyline(
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < pts.length; i++) {
     const [x, y, z] = pts[i];
-    // Vertical stanchion post
     parts.push(makeTube(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + railH, z), railRad * 0.85, 5));
     if (i < pts.length - 1) {
       const [nx, ny, nz] = pts[i + 1];
-      // Top handrail
       parts.push(
         makeTube(new THREE.Vector3(x, y + railH, z), new THREE.Vector3(nx, ny + railH, nz), railRad, 5),
       );
-      // Mid lifeline wire
       parts.push(
         makeTube(
           new THREE.Vector3(x, y + railH * 0.5, z),
@@ -92,7 +89,10 @@ function buildRailPolyline(
   return parts;
 }
 
-/** Lofted sleek hull band with flared bow sheer, hydrodynamic curvature & transom cap */
+/**
+ * Lofted sleek naval hull / cabin band with flared bow sheer, hydrodynamic curvature,
+ * top deck cap AND bottom cap so every hull and cabin tier looks solid and sculpted from all angles.
+ */
 function createLoftedHullBand(
   length: number,
   maxBeam: number,
@@ -102,23 +102,25 @@ function createLoftedHullBand(
   bowSheerRise: number,
   bowSharpness = 0.72,
   offsetX = 0,
+  topScale = 1.0,
 ): THREE.BufferGeometry {
-  const stations = 16;
+  const stations = 18;
   const positions: number[] = [];
   const indices: number[] = [];
 
   const halfBeamAt = (u: number) => {
-    if (u < 0.24) return maxBeam * (0.78 + 0.22 * Math.sin((u / 0.24) * (Math.PI * 0.5)));
-    const bowT = (u - 0.24) / 0.76;
+    if (u < 0.22) return maxBeam * (0.76 + 0.24 * Math.sin((u / 0.22) * (Math.PI * 0.5)));
+    const bowT = (u - 0.22) / 0.78;
     return maxBeam * Math.pow(Math.max(0, 1.0 - bowT * bowT), bowSharpness);
   };
 
   for (let i = 0; i <= stations; i++) {
     const u = i / stations;
     const z = THREE.MathUtils.lerp(-length * 0.48, length * 0.52, u);
-    const sheer = Math.pow(u, 2.3) * bowSheerRise;
-    const hbTop = halfBeamAt(u);
-    const hbBot = hbTop * bottomScale;
+    const sheer = Math.pow(u, 2.2) * bowSheerRise;
+    const hbBase = halfBeamAt(u);
+    const hbTop = hbBase * topScale;
+    const hbBot = hbBase * bottomScale;
     const yt = yTop + sheer;
     const yb = yBottom + sheer * 0.35;
 
@@ -133,10 +135,16 @@ function createLoftedHullBand(
   for (let i = 0; i < stations; i++) {
     const r0 = i * 4;
     const r1 = (i + 1) * 4;
+    // Left hull side
     indices.push(r0 + 0, r1 + 0, r1 + 1, r0 + 0, r1 + 1, r0 + 1);
+    // Right hull side
     indices.push(r0 + 3, r0 + 2, r1 + 2, r0 + 3, r1 + 2, r1 + 3);
+    // Top deck cap
+    indices.push(r0 + 1, r1 + 1, r1 + 2, r0 + 1, r1 + 2, r0 + 2);
+    // Bottom hull cap
     indices.push(r0 + 0, r0 + 3, r1 + 3, r0 + 0, r1 + 3, r1 + 0);
   }
+  // Transom stern cap
   indices.push(0, 1, 2, 0, 2, 3);
 
   const geo = new THREE.BufferGeometry();
@@ -148,15 +156,15 @@ function createLoftedHullBand(
 
 /**
  * Curved wind-billowing triangular sail with clean UVs (u = chord 0..1, v = height 0..1)
- * so the 5 crisp dark horizontal batten stripes in `catamaranSailMap` align horizontally across the sail!
+ * so the coastal resort stripes & 5 dark horizontal batten ribs in `catamaranSailMap` align across the sail.
  */
 function createUVBillowingSail(
   tack: [number, number, number],
   head: [number, number, number],
   clew: [number, number, number],
   camberX: number,
-  segsU = 8,
-  segsV = 12,
+  segsU = 9,
+  segsV = 14,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -182,7 +190,6 @@ function createUVBillowingSail(
 
       row.push(positions.length / 3);
       positions.push(x, yBase, zBase);
-      // Map v = 1 at head -> top of texture (vUv.y = 1), v = 0 at foot -> bottom (vUv.y = 0)
       uvs.push(u, v);
     }
     grid.push(row);
@@ -215,118 +222,170 @@ function createUVBillowingSail(
 }
 
 // ============================================================================
-// A. SAILING CATAMARAN GEOMETRY SUITE (Reference Image 2 — ~13.8m x 6.4m)
-//    Twin white hulls, bridgedeck tunnel, blue hull stripe & boom sail-bag,
-//    wrap-around glass saloon, stainless railings, orange stern lifebuoy,
-//    full-battened horizontal-striped white mainsail & genoa jib!
+// A. LUXURY RESORT SAILING CATAMARAN SUITE (Sunreef / Lagoon 55 Style — ~15.2m x 7.2m)
+//    Wave-piercing twin hulls, streamlined teardrop panoramic coachroof,
+//    per-vessel colorful hull cove stripes & boom lazy-bag, warm honey-teak decks
+//    & gunwale rails, coral-terracotta sunpads, sapphire tinted glass & resort sails!
 // ============================================================================
 function buildSailingCatamaranSuite() {
-  const hullOffsetX = 2.25;
+  const hullOffsetX = 2.45;
 
-  // 1. Glossy White Twin Hulls + Wide Bridgedeck + Raised Saloon Roof + Aft Support Pillars
-  const hullL = createLoftedHullBand(13.6, 0.92, -0.35, 1.55, 0.72, 0.28, 0.65, -hullOffsetX);
-  const hullR = createLoftedHullBand(13.6, 0.92, -0.35, 1.55, 0.72, 0.28, 0.65, hullOffsetX);
-  // Bridgedeck connecting twin hulls high above water (leaves open tunnel underneath like Ref 2!)
-  const bridgedeck = new THREE.BoxGeometry(4.6, 0.55, 8.6);
-  bridgedeck.translate(0, 1.25, -0.6);
-  // Forward crossbeam supporting trampoline & forestay
-  const fwdCrossbeam = new THREE.BoxGeometry(4.8, 0.28, 0.45);
-  fwdCrossbeam.translate(0, 1.48, 5.5);
-  // Flat white saloon hardtop cabin roof with aft cockpit overhang
-  const saloonRoof = new THREE.BoxGeometry(4.45, 0.22, 6.2);
-  saloonRoof.translate(0, 2.95, -0.95);
-  // Corner window pillars & aft roof supports
-  const pillarCoords: [number, number, number][] = [
-    [-2.05, 2.2, 1.45],
-    [2.05, 2.2, 1.45],
-    [-2.05, 2.2, -1.65],
-    [2.05, 2.2, -1.65],
-    [-2.05, 2.2, -3.75],
-    [2.05, 2.2, -3.75],
+  // 1. Sculpted Pearl-Ivory Wave-Piercing Twin Hulls + Aerodynamic Gull-Wing Bridgedeck & Coachroof
+  const hullL = createLoftedHullBand(14.8, 0.98, -0.38, 1.58, 0.64, 0.34, 0.62, -hullOffsetX, 0.94);
+  const hullR = createLoftedHullBand(14.8, 0.98, -0.38, 1.58, 0.64, 0.34, 0.62, hullOffsetX, 0.94);
+
+  // Streamlined tapered bridgedeck platform (no flat blocky front face!)
+  const bridgedeck = createLoftedHullBand(9.6, 2.38, 1.05, 1.62, 0.86, 0.14, 0.72, 0, 0.98);
+  bridgedeck.translate(0, 0, -0.45);
+
+  // Sculpted aerodynamic coachroof cabin base & overhanging sun-canopy roof
+  const coachroofBase = createLoftedHullBand(6.6, 2.08, 1.58, 2.02, 0.96, 0.08, 0.76, 0, 0.92);
+  coachroofBase.translate(0, 0, -0.55);
+  const saloonRoof = createLoftedHullBand(7.4, 2.15, 2.86, 3.12, 0.94, 0.06, 0.78, 0, 0.88);
+  saloonRoof.translate(0, 0, -0.85);
+  const flybridgeHardtop = createLoftedHullBand(4.5, 1.65, 3.88, 4.06, 0.95, 0.04, 0.80, 0, 0.92);
+  flybridgeHardtop.translate(0, 0, -1.15);
+
+  // Forward crossbeam & bowsprit A-frame
+  const fwdCrossbeam = new THREE.CylinderGeometry(0.14, 0.14, 5.1, 8);
+  fwdCrossbeam.rotateZ(Math.PI / 2);
+  fwdCrossbeam.translate(0, 1.54, 5.9);
+
+  // Raked aerodynamic mullions & flybridge hardtop supports
+  const pillarCoords: [number, number, number, number][] = [
+    [-1.88, 2.42, 1.65, -0.25],
+    [1.88, 2.42, 1.65, -0.25],
+    [-1.96, 2.42, -1.55, 0.0],
+    [1.96, 2.42, -1.55, 0.0],
+    [-1.85, 2.42, -3.85, 0.18],
+    [1.85, 2.42, -3.85, 0.18],
+    [-1.35, 3.52, -1.85, -0.15],
+    [1.35, 3.52, -1.85, -0.15],
   ];
-  const pillars = pillarCoords.map(([px, py, pz]) => {
-    const p = new THREE.BoxGeometry(0.18, 1.42, 0.22);
+  const pillars = pillarCoords.map(([px, py, pz, tiltX]) => {
+    const p = new THREE.BoxGeometry(0.16, 1.15, 0.22);
+    p.rotateX(tiltX);
     p.translate(px, py, pz);
     return p;
   });
-  const whiteBody = mergeSimpleGeometries([hullL, hullR, bridgedeck, fwdCrossbeam, saloonRoof, ...pillars]);
 
-  // 2. Signature Royal-Blue Hull Window Accent Strip & Deep Royal-Blue Boom Lazy-Bag Cover (Ref 2!)
-  const blueBandL = new THREE.BoxGeometry(0.12, 0.36, 3.1);
-  blueBandL.translate(-hullOffsetX - 0.88, 1.05, 0.8);
-  const blueBandR = new THREE.BoxGeometry(0.12, 0.36, 3.1);
-  blueBandR.translate(hullOffsetX + 0.88, 1.05, 0.8);
-  // Iconic blue triangle lazy-bag hugging the boom foot of the mainsail (Ref 2!)
+  const whiteBody = mergeSimpleGeometries([
+    hullL,
+    hullR,
+    bridgedeck,
+    coachroofBase,
+    saloonRoof,
+    flybridgeHardtop,
+    fwdCrossbeam,
+    ...pillars,
+  ]);
+
+  // 2. Per-Vessel Colored Livery Accents (Hull Sheer Stripes, Waterline Boot-Top, Coachroof Trim & Boom Lazy-Bag)
+  const hullStripeL = createLoftedHullBand(14.5, 1.01, 0.88, 1.24, 0.98, 0.32, 0.62, -hullOffsetX, 0.99);
+  const hullStripeR = createLoftedHullBand(14.5, 1.01, 0.88, 1.24, 0.98, 0.32, 0.62, hullOffsetX, 0.99);
+  const waterlineL = createLoftedHullBand(14.3, 0.84, -0.05, 0.18, 0.94, 0.14, 0.62, -hullOffsetX, 0.98);
+  const waterlineR = createLoftedHullBand(14.3, 0.84, -0.05, 0.18, 0.94, 0.14, 0.62, hullOffsetX, 0.98);
+  const roofTrim = createLoftedHullBand(7.45, 2.18, 2.94, 3.06, 0.99, 0.06, 0.78, 0, 0.96);
+  roofTrim.translate(0, 0, -0.85);
+
+  // Colored triangle lazy-bag hugging the boom foot of the mainsail + masthead pennant
   const bagShape = new THREE.Shape();
   bagShape.moveTo(0, 0);
-  bagShape.lineTo(-5.8, 0);
-  bagShape.lineTo(-5.6, 0.28);
-  bagShape.lineTo(0, 1.08);
+  bagShape.lineTo(-6.2, 0);
+  bagShape.lineTo(-5.95, 0.34);
+  bagShape.lineTo(0, 1.18);
   bagShape.closePath();
-  const boomBag = new THREE.ExtrudeGeometry(bagShape, { depth: 0.26, bevelEnabled: false });
+  const boomBag = new THREE.ExtrudeGeometry(bagShape, { depth: 0.28, bevelEnabled: false });
   boomBag.rotateY(Math.PI / 2);
-  boomBag.translate(-0.13, 3.32, 0.68);
-  const royalBlueAccents = mergeSimpleGeometries([blueBandL, blueBandR, boomBag]);
+  boomBag.translate(-0.14, 3.65, 0.72);
 
-  // 3. Dark Smoked Saloon Panorama Glass & Recessed Hull Side Windows
-  const salGlassMain = new THREE.BoxGeometry(3.98, 1.15, 3.4);
-  salGlassMain.translate(0, 2.22, -0.05);
-  const hullWinL1 = new THREE.BoxGeometry(0.12, 0.36, 2.8);
-  hullWinL1.translate(-hullOffsetX - 0.88, 1.05, -2.5);
-  const hullWinR1 = new THREE.BoxGeometry(0.12, 0.36, 2.8);
-  hullWinR1.translate(hullOffsetX + 0.88, 1.05, -2.5);
-  const hullWinL2 = new THREE.BoxGeometry(0.12, 0.32, 1.6);
-  hullWinL2.translate(-hullOffsetX - 0.86, 1.05, 3.4);
-  const hullWinR2 = new THREE.BoxGeometry(0.12, 0.32, 1.6);
-  hullWinR2.translate(hullOffsetX + 0.86, 1.05, 3.4);
-  const darkGlass = mergeSimpleGeometries([salGlassMain, hullWinL1, hullWinR1, hullWinL2, hullWinR2]);
+  const pennant = new THREE.ConeGeometry(0.24, 1.45, 4);
+  pennant.rotateX(-Math.PI / 2);
+  pennant.translate(0, 18.2, 0.05);
 
-  // 4. Warm Teak Aft Cockpit Deck & Forward Bow Trampoline Net
-  const aftTeak = new THREE.BoxGeometry(4.4, 0.1, 2.6);
-  aftTeak.translate(0, 1.54, -4.4);
-  const trampNet = new THREE.BoxGeometry(3.7, 0.06, 2.8);
-  trampNet.translate(0, 1.44, 4.15);
-  const decks = mergeSimpleGeometries([aftTeak, trampNet]);
+  const royalBlueAccents = mergeSimpleGeometries([
+    hullStripeL,
+    hullStripeR,
+    waterlineL,
+    waterlineR,
+    roofTrim,
+    boomBag,
+    pennant,
+  ]);
 
-  // 5. Stainless Steel Mast, Boom, Spreaders, Stays & Full Deck Safety Railings
-  const mast = new THREE.CylinderGeometry(0.085, 0.125, 14.4, 10);
-  mast.translate(0, 10.1, 0.78);
-  const boom = new THREE.CylinderGeometry(0.075, 0.085, 6.0, 8);
+  // 3. Tinted Sapphire-Teal Wrap-Around Saloon Panorama Glass & Hull Windows
+  const salGlassCore = createLoftedHullBand(5.9, 1.96, 1.88, 2.88, 0.98, 0.06, 0.76, 0, 0.90);
+  salGlassCore.translate(0, 0, -0.42);
+  const hullWinL = new THREE.BoxGeometry(0.14, 0.26, 4.6);
+  hullWinL.translate(-hullOffsetX - 0.92, 0.62, -0.4);
+  const hullWinR = new THREE.BoxGeometry(0.14, 0.26, 4.6);
+  hullWinR.translate(hullOffsetX + 0.92, 0.62, -0.4);
+  const darkGlass = mergeSimpleGeometries([salGlassCore, hullWinL, hullWinR]);
+
+  // 4. Warm Honey-Teak Decks, Raised Outer Gunwale Cap-Rails & Stepped Transom Swim Stairs
+  const aftTeak = new THREE.BoxGeometry(4.6, 0.14, 3.1);
+  aftTeak.translate(0, 1.62, -4.15);
+  const flyTeak = new THREE.BoxGeometry(3.1, 0.12, 3.2);
+  flyTeak.translate(0, 3.14, -1.1);
+  const trampNet = new THREE.BoxGeometry(3.8, 0.08, 2.9);
+  trampNet.translate(0, 1.48, 4.2);
+  // Visible warm teak outer gunwale cap-rails along both hulls + stern swim steps
+  const gunwaleTeakL = createLoftedHullBand(14.4, 0.96, 1.54, 1.68, 0.95, 0.34, 0.62, -hullOffsetX, 0.92);
+  const gunwaleTeakR = createLoftedHullBand(14.4, 0.96, 1.54, 1.68, 0.95, 0.34, 0.62, hullOffsetX, 0.92);
+  const sternStepL = new THREE.BoxGeometry(1.45, 0.24, 1.35);
+  sternStepL.translate(-hullOffsetX, 0.45, -7.1);
+  const sternStepR = new THREE.BoxGeometry(1.45, 0.24, 1.35);
+  sternStepR.translate(hullOffsetX, 0.45, -7.1);
+  const decks = mergeSimpleGeometries([
+    aftTeak,
+    flyTeak,
+    trampNet,
+    gunwaleTeakL,
+    gunwaleTeakR,
+    sternStepL,
+    sternStepR,
+  ]);
+
+  // 5. Gleaming Anodized Mast, Boom, Spreaders, Twin Forestays & Perimeter Railings
+  const mast = new THREE.CylinderGeometry(0.09, 0.135, 15.2, 10);
+  mast.translate(0, 10.7, 0.78);
+  const boom = new THREE.CylinderGeometry(0.08, 0.09, 6.4, 8);
   boom.rotateX(Math.PI / 2);
-  boom.translate(0, 3.38, -2.22);
-  const spread1 = new THREE.CylinderGeometry(0.028, 0.032, 2.5, 6);
+  boom.translate(0, 3.72, -2.42);
+  const spread1 = new THREE.CylinderGeometry(0.03, 0.035, 2.7, 6);
   spread1.rotateZ(Math.PI / 2);
-  spread1.translate(0, 8.8, 0.78);
-  const spread2 = new THREE.CylinderGeometry(0.024, 0.028, 1.75, 6);
+  spread1.translate(0, 9.2, 0.78);
+  const spread2 = new THREE.CylinderGeometry(0.025, 0.03, 1.9, 6);
   spread2.rotateZ(Math.PI / 2);
-  spread2.translate(0, 12.6, 0.78);
+  spread2.translate(0, 13.4, 0.78);
 
-  const forestay = makeTube(new THREE.Vector3(0, 16.9, 0.78), new THREE.Vector3(0, 1.65, 6.0), 0.02, 5);
-  const shroudL = makeTube(new THREE.Vector3(0, 16.2, 0.78), new THREE.Vector3(-3.0, 1.6, 0.2), 0.02, 5);
-  const shroudR = makeTube(new THREE.Vector3(0, 16.2, 0.78), new THREE.Vector3(3.0, 1.6, 0.2), 0.02, 5);
-  const bowsprit = makeTube(new THREE.Vector3(0, 1.52, 5.5), new THREE.Vector3(0, 1.65, 6.25), 0.045, 6);
+  const forestay = makeTube(new THREE.Vector3(0, 17.8, 0.78), new THREE.Vector3(0, 1.72, 6.75), 0.022, 5);
+  const innerStay = makeTube(new THREE.Vector3(0, 14.8, 0.78), new THREE.Vector3(0, 1.68, 4.95), 0.018, 5);
+  const shroudL = makeTube(new THREE.Vector3(0, 17.1, 0.78), new THREE.Vector3(-3.2, 1.68, 0.1), 0.022, 5);
+  const shroudR = makeTube(new THREE.Vector3(0, 17.1, 0.78), new THREE.Vector3(3.2, 1.68, 0.1), 0.022, 5);
+  const bowsprit = makeTube(new THREE.Vector3(0, 1.54, 5.7), new THREE.Vector3(0, 1.72, 6.95), 0.055, 6);
 
   const railL = buildRailPolyline(
     [
-      [-3.0, 1.62, -5.9],
-      [-3.05, 1.62, -2.8],
-      [-3.05, 1.62, 1.4],
-      [-2.85, 1.68, 4.6],
-      [-2.35, 1.78, 6.4],
+      [-3.15, 1.66, -6.2],
+      [-3.22, 1.66, -2.6],
+      [-3.22, 1.66, 1.6],
+      [-3.02, 1.74, 4.8],
+      [-2.48, 1.84, 6.8],
     ],
-    0.72,
-    0.028,
+    0.74,
+    0.03,
   );
   const railR = buildRailPolyline(
     [
-      [3.0, 1.62, -5.9],
-      [3.05, 1.62, -2.8],
-      [3.05, 1.62, 1.4],
-      [2.85, 1.68, 4.6],
-      [2.35, 1.78, 6.4],
+      [3.15, 1.66, -6.2],
+      [3.22, 1.66, -2.6],
+      [3.22, 1.66, 1.6],
+      [3.02, 1.74, 4.8],
+      [2.48, 1.84, 6.8],
     ],
-    0.72,
-    0.028,
+    0.74,
+    0.03,
   );
   const metalRigAndRails = mergeSimpleGeometries([
     mast,
@@ -334,6 +393,7 @@ function buildSailingCatamaranSuite() {
     spread1,
     spread2,
     forestay,
+    innerStay,
     shroudL,
     shroudR,
     bowsprit,
@@ -341,29 +401,41 @@ function buildSailingCatamaranSuite() {
     ...railR,
   ]);
 
-  // 6. Signature Bright Orange Rescue Lifebuoy Ring mounted on stern railing (Ref 2!)
-  const buoyL = new THREE.TorusGeometry(0.36, 0.095, 8, 16);
+  // 6. Sunset-Coral Resort Sunpad Cushions, Aft Lounge Daybed & SOLAS Rescue Lifebuoys
+  const fwdSunpad = new THREE.BoxGeometry(3.2, 0.26, 1.65);
+  fwdSunpad.translate(0, 1.76, 2.25);
+  const aftDaybed = new THREE.BoxGeometry(3.4, 0.32, 1.35);
+  aftDaybed.translate(0, 1.82, -4.85);
+  const flySunpad = new THREE.BoxGeometry(2.3, 0.24, 1.7);
+  flySunpad.translate(0, 3.28, -1.25);
+  const buoyL = new THREE.TorusGeometry(0.38, 0.10, 8, 16);
   buoyL.rotateY(Math.PI / 2);
-  buoyL.translate(-3.08, 1.98, -5.15);
-  const buoyR = new THREE.TorusGeometry(0.36, 0.095, 8, 16);
+  buoyL.translate(-3.24, 2.02, -5.35);
+  const buoyR = new THREE.TorusGeometry(0.38, 0.10, 8, 16);
   buoyR.rotateY(Math.PI / 2);
-  buoyR.translate(3.08, 1.98, -5.15);
-  const orangeLifebuoy = mergeSimpleGeometries([buoyL, buoyR]);
+  buoyR.translate(3.24, 2.02, -5.35);
+  const orangeLifebuoy = mergeSimpleGeometries([fwdSunpad, aftDaybed, flySunpad, buoyL, buoyR]);
 
-  // 7. Full-Battened Curved White Mainsail + Genoa Jib (UV-mapped with 5 dark horizontal battens!)
+  // 7. Full-Battened Resort Mainsail + Overlapping Genoa + Forward Staysail (UV-mapped with colorful bands!)
   const mainsail = createUVBillowingSail(
-    [0, 3.72, 0.68],
-    [0, 17.0, 0.72],
-    [0, 3.45, -5.15],
-    0.85,
+    [0, 4.02, 0.68],
+    [0, 18.0, 0.72],
+    [0, 3.78, -5.55],
+    0.96,
   );
   const genoa = createUVBillowingSail(
-    [0, 1.85, 5.95],
-    [0, 16.4, 0.88],
-    [0, 2.05, 1.15],
-    0.62,
+    [0, 1.88, 6.72],
+    [0, 17.3, 0.88],
+    [0, 2.15, 1.15],
+    0.74,
   );
-  const battenedSails = mergeSimpleGeometries([mainsail, genoa], true);
+  const staysail = createUVBillowingSail(
+    [0, 1.82, 4.85],
+    [0, 14.3, 0.84],
+    [0, 2.05, 1.75],
+    0.52,
+  );
+  const battenedSails = mergeSimpleGeometries([mainsail, genoa, staysail], true);
 
   return {
     whiteBody,
@@ -377,238 +449,257 @@ function buildSailingCatamaranSuite() {
 }
 
 // ============================================================================
-// B. LUXURY TRI-DECK SUPERYACHT SUITE (Reference Image 3 — ~32m x 7.0m)
-//    Tall flared raked bow, black waterline & anchor pocket, hull portholes,
-//    sunken teak foredeck w/ white sofa, 3 sweeping curved S-arch decks,
-//    wrap-around smoked panorama glass, stainless steel balcony railings,
-//    cantilevered hardtop, twin white satcom radomes & dark graphite radar mast!
+// B. 35m LUXURY TRI-DECK SUPERYACHT SUITE (Italian Benetti / Riva Style — ~35m x 7.4m)
+//    Painted deep-marine lower hull livery, coral-gold boot stripe, pearl-ivory
+//    streamlined 3-deck superstructure, visible honey-teak gunwales & beach club,
+//    sapphire tinted panorama glass, coral-terracotta sunpads, aqua Jacuzzi pool
+//    & live rotating radar scanner!
 // ============================================================================
 function buildTriDeckSuperyachtSuite() {
-  // 1. Sculpted Glossy White 3-Deck Superyacht Hull & Sweeping Curved Superstructure
-  const hullMain = createLoftedHullBand(32.0, 3.45, 0.35, 3.05, 0.84, 1.25, 0.66);
+  // 1. Per-Yacht Painted Lower Hull Band & Fashion-Plate Accent Arch (Colored via setColorAt!)
+  const lowerPaintedHull = createLoftedHullBand(34.2, 3.55, -0.25, 2.25, 0.72, 0.95, 0.64, 0, 0.98);
+  const radarArchAccent = createLoftedHullBand(7.5, 2.35, 8.95, 9.22, 0.98, 0.05, 0.78, 0, 0.94);
+  radarArchAccent.translate(0, 0, -4.8);
+  const coloredHullLivery = mergeSimpleGeometries([lowerPaintedHull, radarArchAccent]);
 
-  // Main Deck (Deck 1) recessed cabin structure & overhanging curved roof deck slab
-  const deck1Roof = createLoftedHullBand(22.5, 3.22, 4.95, 5.38, 0.96, 0.12, 0.78);
-  deck1Roof.translate(0, 0, -3.2);
-  const deck1FwdWall = new THREE.BoxGeometry(5.2, 1.85, 1.2);
-  deck1FwdWall.translate(0, 4.05, 4.5);
+  // 2. Sculpted Pearl-Ivory Upper Hull Bulwark & Streamlined 3-Deck Superstructure
+  const upperIvoryHull = createLoftedHullBand(34.8, 3.68, 2.22, 3.25, 0.97, 1.25, 0.64, 0, 1.0);
 
-  // Sweeping Signature Curved S-Arch Side Superstructure Wings (Deck 1 -> Deck 2 -> Aft, Ref 3!)
+  // Main Deck (Deck 1) streamlined overhanging superstructure
+  const deck1Base = createLoftedHullBand(24.5, 3.35, 3.18, 3.62, 0.98, 0.14, 0.74, 0, 0.97);
+  deck1Base.translate(0, 0, -2.6);
+  const deck1Roof = createLoftedHullBand(23.8, 3.32, 4.98, 5.45, 0.97, 0.14, 0.76, 0, 0.94);
+  deck1Roof.translate(0, 0, -3.1);
+
+  // Sweeping Signature Curved S-Arch Side Superstructure Wings (Benetti/Riva Fashion Plates)
   const makeSideWing = (side: -1 | 1) => {
     const s = new THREE.Shape();
-    s.moveTo(-14.5, 2.85);
-    s.lineTo(-10.5, 3.05);
-    s.bezierCurveTo(-7.2, 4.4, -3.8, 5.3, 2.6, 5.35);
-    s.lineTo(5.6, 5.35);
-    s.lineTo(5.6, 5.02);
-    s.bezierCurveTo(-1.2, 4.95, -5.8, 4.6, -9.2, 2.85);
+    s.moveTo(-15.5, 2.95);
+    s.lineTo(-11.2, 3.15);
+    s.bezierCurveTo(-7.5, 4.6, -3.8, 5.4, 2.8, 5.45);
+    s.lineTo(6.2, 5.45);
+    s.lineTo(6.2, 5.05);
+    s.bezierCurveTo(-1.2, 5.0, -6.0, 4.65, -9.6, 2.95);
     s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.34, bevelEnabled: false, curveSegments: 14 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.36, bevelEnabled: false, curveSegments: 16 });
     g.rotateY(Math.PI / 2);
-    g.translate(side * 3.02 - 0.17, 0, 0);
+    g.translate(side * 3.12 - 0.18, 0, 0);
     return g;
   };
   const wingL = makeSideWing(-1);
   const wingR = makeSideWing(1);
 
-  // Upper Deck (Deck 2) sculpted bridge & curved white roof overhang
-  const deck2Body = new THREE.BoxGeometry(4.85, 1.75, 11.4);
-  deck2Body.translate(0, 6.22, -3.4);
-  const deck2Roof = createLoftedHullBand(16.8, 2.75, 7.15, 7.56, 0.95, 0.08, 0.8);
-  deck2Roof.translate(0, 0, -4.0);
+  // Upper Bridge Deck (Deck 2) streamlined cabin & overhanging sundeck slab
+  const deck2Body = createLoftedHullBand(16.4, 2.75, 5.42, 7.18, 0.96, 0.10, 0.78, 0, 0.90);
+  deck2Body.translate(0, 0, -3.5);
+  const deck2Roof = createLoftedHullBand(17.6, 2.88, 7.14, 7.62, 0.96, 0.08, 0.78, 0, 0.92);
+  deck2Roof.translate(0, 0, -4.1);
 
-  // Deck 3 (Sundeck) cantilevered sleek white hardtop canopy + twin angled radar arch supports
-  const deck3Hardtop = new THREE.BoxGeometry(4.2, 0.28, 8.6);
-  deck3Hardtop.translate(0, 9.18, -4.3);
-  const hardtopLip = new THREE.BoxGeometry(4.45, 0.14, 9.2);
-  hardtopLip.translate(0, 9.3, -4.1);
-  const archSupL = new THREE.BoxGeometry(0.32, 1.85, 1.35);
-  archSupL.rotateX(-0.24);
-  archSupL.translate(-1.95, 8.32, -5.6);
-  const archSupR = new THREE.BoxGeometry(0.32, 1.85, 1.35);
-  archSupR.rotateX(-0.24);
-  archSupR.translate(1.95, 8.32, -5.6);
+  // Deck 3 (Sundeck) cantilevered aerodynamic hardtop canopy + angled wing masts
+  const deck3Hardtop = createLoftedHullBand(10.8, 2.28, 9.18, 9.52, 0.96, 0.06, 0.80, 0, 0.88);
+  deck3Hardtop.translate(0, 0, -4.6);
+  const archSupL = new THREE.BoxGeometry(0.34, 1.95, 1.55);
+  archSupL.rotateX(-0.26);
+  archSupL.translate(-2.05, 8.38, -5.8);
+  const archSupR = new THREE.BoxGeometry(0.34, 1.95, 1.55);
+  archSupR.rotateX(-0.26);
+  archSupR.translate(2.05, 8.38, -5.8);
 
-  // Twin Large White Satellite Communication Radome Spheres + Pedestals on Roof (Iconic Ref 3 feature!)
-  const radomeBaseL = new THREE.CylinderGeometry(0.35, 0.48, 0.72, 12);
-  radomeBaseL.translate(-1.42, 9.72, -3.85);
-  const radomeBallL = new THREE.SphereGeometry(0.68, 14, 12);
-  radomeBallL.translate(-1.42, 10.48, -3.85);
-  const radomeBaseR = new THREE.CylinderGeometry(0.35, 0.48, 0.72, 12);
-  radomeBaseR.translate(1.42, 9.72, -3.85);
-  const radomeBallR = new THREE.SphereGeometry(0.68, 14, 12);
-  radomeBallR.translate(1.42, 10.48, -3.85);
+  // Twin Satellite Communication Radome Spheres + Pedestals + Central Mast Tower
+  const radomeBaseL = new THREE.CylinderGeometry(0.36, 0.50, 0.75, 12);
+  radomeBaseL.translate(-1.45, 9.82, -4.1);
+  const radomeBallL = new THREE.SphereGeometry(0.72, 14, 12);
+  radomeBallL.translate(-1.45, 10.62, -4.1);
+  const radomeBaseR = new THREE.CylinderGeometry(0.36, 0.50, 0.75, 12);
+  radomeBaseR.translate(1.45, 9.82, -4.1);
+  const radomeBallR = new THREE.SphereGeometry(0.72, 14, 12);
+  radomeBallR.translate(1.45, 10.62, -4.1);
+  const mastPedestal = new THREE.CylinderGeometry(0.24, 0.45, 2.4, 10);
+  mastPedestal.translate(0, 10.6, -4.55);
 
-  // Built-in White Cushioned Foredeck Lounge Sofa & Upper Deck Lounge
-  const fwdSofa = new THREE.BoxGeometry(3.2, 0.65, 2.4);
-  fwdSofa.translate(0, 3.25, 11.4);
-  const upperSofa = new THREE.BoxGeometry(3.4, 0.55, 1.8);
-  upperSofa.translate(0, 5.65, 2.8);
-
-  // Vertical White Structural Mullions dividing the Deck 1 & Deck 2 Panorama Glass
+  // Structural Mullions dividing the Deck 1 & Deck 2 Panorama Glass
   const mullions: THREE.BufferGeometry[] = [];
   [-1, 1].forEach((side) => {
-    [-8.2, -5.4, -2.4, 0.6, 3.2].forEach((mz) => {
-      const m1 = new THREE.BoxGeometry(0.16, 1.82, 0.24);
-      m1.translate(side * 2.95, 4.08, mz);
+    [-8.6, -5.6, -2.5, 0.6, 3.4].forEach((mz) => {
+      const m1 = new THREE.BoxGeometry(0.18, 1.68, 0.26);
+      m1.translate(side * 3.08, 4.25, mz);
       mullions.push(m1);
     });
-    [-7.2, -4.4, -1.5, 1.2].forEach((mz) => {
-      const m2 = new THREE.BoxGeometry(0.16, 1.62, 0.22);
-      m2.translate(side * 2.48, 6.24, mz);
+    [-7.4, -4.5, -1.6, 1.3].forEach((mz) => {
+      const m2 = new THREE.BoxGeometry(0.18, 1.56, 0.24);
+      m2.translate(side * 2.56, 6.32, mz);
       mullions.push(m2);
     });
   });
 
   const whiteSuperstructure = mergeSimpleGeometries([
-    hullMain,
+    upperIvoryHull,
+    deck1Base,
     deck1Roof,
-    deck1FwdWall,
     wingL,
     wingR,
     deck2Body,
     deck2Roof,
     deck3Hardtop,
-    hardtopLip,
     archSupL,
     archSupR,
     radomeBaseL,
     radomeBallL,
     radomeBaseR,
     radomeBallR,
-    fwdSofa,
-    upperSofa,
+    mastPedestal,
     ...mullions,
   ]);
 
-  // 2. Glossy Black Lower Waterline Hull Chine, Bow Anchor Pockets & Central Dark Graphite Radar Mast
-  const blackWaterline = createLoftedHullBand(31.4, 3.05, -0.75, 0.42, 0.62, 0.22, 0.64);
-  const bootStripe = createLoftedHullBand(31.8, 3.20, 0.48, 0.68, 0.98, 0.25, 0.65);
+  // 3. Coral-Gold Boot-Top Waterline Stripe, Sunpads, Cushions & Stern Yacht Ensign Flag
+  const bootStripe = createLoftedHullBand(34.3, 3.34, -0.35, 0.24, 0.96, 0.35, 0.64, 0, 0.99);
+  const goldChineStripe = createLoftedHullBand(34.7, 3.64, 2.12, 2.34, 0.99, 1.15, 0.64, 0, 1.0);
+  const fwdSunpad = createLoftedHullBand(6.2, 1.85, 3.35, 3.85, 0.95, 0.18, 0.72, 0, 0.86);
+  fwdSunpad.translate(0, 0, 10.8);
+  const upperSunpad = new THREE.BoxGeometry(3.5, 0.45, 2.3);
+  upperSunpad.translate(0, 5.68, 3.1);
+  const aftLoungePad = new THREE.BoxGeometry(3.8, 0.48, 2.2);
+  aftLoungePad.translate(0, 3.32, -13.2);
+  const sundeckPad = new THREE.BoxGeometry(3.2, 0.42, 2.4);
+  sundeckPad.translate(0, 7.82, -7.8);
+  // Stern crimson-coral yacht ensign flag
+  const sternFlag = new THREE.BoxGeometry(0.08, 0.95, 1.55);
+  sternFlag.rotateX(0.18);
+  sternFlag.translate(0, 4.15, -17.2);
 
-  // Dark graphite central radar mast + twin radar scanner cross-arms (Ref 3!)
-  const radarMast = new THREE.CylinderGeometry(0.14, 0.34, 2.9, 8);
-  radarMast.translate(0, 10.65, -4.35);
-  const radarCross1 = new THREE.BoxGeometry(2.1, 0.14, 0.22);
-  radarCross1.translate(0, 11.45, -4.35);
-  const radarCross2 = new THREE.BoxGeometry(1.35, 0.12, 0.18);
-  radarCross2.translate(0, 12.05, -4.35);
-  const radarSpire = new THREE.CylinderGeometry(0.03, 0.06, 1.2, 6);
-  radarSpire.translate(0, 12.65, -4.35);
-
-  const blackHullAndMast = mergeSimpleGeometries([
-    blackWaterline,
+  const coralGoldAccents = mergeSimpleGeometries([
     bootStripe,
-    radarMast,
-    radarCross1,
-    radarCross2,
-    radarSpire,
+    goldChineStripe,
+    fwdSunpad,
+    upperSunpad,
+    aftLoungePad,
+    sundeckPad,
+    sternFlag,
   ]);
 
-  // 3. Warm Golden Teak Wood Decks (Sunken Foredeck, Main Aft Deck, Upper Viewing Terrace, Swim Platform)
-  const foredeckTeak = new THREE.BoxGeometry(4.4, 0.14, 7.2);
-  foredeckTeak.translate(0, 2.88, 9.2);
-  const mainAftTeak = new THREE.BoxGeometry(5.6, 0.14, 5.2);
-  mainAftTeak.translate(0, 2.95, -12.6);
-  const swimTeak = new THREE.BoxGeometry(5.4, 0.18, 2.2);
-  swimTeak.translate(0, 0.65, -15.9);
-  const upperTerraceTeak = new THREE.BoxGeometry(4.9, 0.12, 4.4);
-  upperTerraceTeak.translate(0, 5.42, 3.2);
-  const sunDeckTeak = new THREE.BoxGeometry(4.3, 0.12, 6.2);
-  sunDeckTeak.translate(0, 7.62, -4.4);
+  // 4. Warm Golden Honey-Teak Decks, Raised Outer Gunwale Cap-Rails & Beach-Club Transom Steps
+  const gunwaleTeakCap = createLoftedHullBand(34.9, 3.74, 3.18, 3.38, 0.99, 1.25, 0.64, 0, 0.97);
+  const deck1TeakBelt = createLoftedHullBand(24.0, 3.38, 5.38, 5.54, 0.99, 0.14, 0.76, 0, 0.97);
+  deck1TeakBelt.translate(0, 0, -3.1);
+  const foredeckTeak = createLoftedHullBand(11.5, 2.95, 3.12, 3.36, 0.95, 0.45, 0.66, 0, 0.92);
+  foredeckTeak.translate(0, 0, 10.4);
+  const mainAftTeak = new THREE.BoxGeometry(5.9, 0.22, 5.6);
+  mainAftTeak.translate(0, 3.05, -12.8);
+  const swimStepMid = new THREE.BoxGeometry(5.8, 0.35, 1.8);
+  swimStepMid.translate(0, 1.65, -15.6);
+  const swimPlatformTeak = new THREE.BoxGeometry(6.1, 0.28, 2.8);
+  swimPlatformTeak.translate(0, 0.58, -16.8);
+  const upperTerraceTeak = new THREE.BoxGeometry(5.1, 0.18, 4.8);
+  upperTerraceTeak.translate(0, 5.48, 3.4);
+  const sunDeckTeak = new THREE.BoxGeometry(4.6, 0.18, 8.2);
+  sunDeckTeak.translate(0, 7.64, -4.6);
+
   const teakDecks = mergeSimpleGeometries([
+    gunwaleTeakCap,
+    deck1TeakBelt,
     foredeckTeak,
     mainAftTeak,
-    swimTeak,
+    swimStepMid,
+    swimPlatformTeak,
     upperTerraceTeak,
     sunDeckTeak,
   ]);
 
-  // 4. Reflective Dark Smoked Panorama Salon Glass, Swept Bridge Windshield & Hull Portholes (Ref 3!)
-  const deck1Glass = new THREE.BoxGeometry(5.78, 1.72, 14.2);
-  deck1Glass.translate(0, 4.06, -2.5);
-  const deck1FwdGlass = new THREE.BoxGeometry(4.65, 1.65, 0.2);
-  deck1FwdGlass.translate(0, 4.06, 5.12);
-  const deck2Glass = new THREE.BoxGeometry(4.94, 1.56, 10.6);
-  deck2Glass.translate(0, 6.25, -3.2);
-  const bridgeWindshield = new THREE.BoxGeometry(4.55, 1.48, 0.25);
-  bridgeWindshield.rotateX(0.42);
-  bridgeWindshield.translate(0, 6.28, 2.48);
-  const deck3LoungeGlass = new THREE.BoxGeometry(3.85, 1.38, 4.2);
-  deck3LoungeGlass.translate(0, 8.35, -5.2);
+  // 5. Reflective Sapphire-Teal Tinted Marine Glass, Raked Bridge Windshield & Sundeck Jacuzzi Pool
+  const deck1Glass = createLoftedHullBand(16.8, 3.02, 3.55, 5.02, 0.98, 0.10, 0.76, 0, 0.94);
+  deck1Glass.translate(0, 0, -2.2);
+  const bridgeGlass = createLoftedHullBand(13.2, 2.52, 5.55, 7.16, 0.98, 0.10, 0.78, 0, 0.88);
+  bridgeGlass.translate(0, 0, -3.0);
+  const deck3LoungeGlass = createLoftedHullBand(6.8, 2.02, 7.62, 9.18, 0.98, 0.06, 0.80, 0, 0.92);
+  deck3LoungeGlass.translate(0, 0, -4.8);
+  // Luminous sundeck Jacuzzi pool basin
+  const jacuzziWater = new THREE.CylinderGeometry(1.35, 1.25, 0.55, 14);
+  jacuzziWater.translate(0, 7.88, -1.2);
 
-  // Recessed rectangular lower-deck hull portholes & anchor pockets along both sides
+  // Recessed rectangular lower-deck hull portholes along both sides
   const hullWindows: THREE.BufferGeometry[] = [];
   [-1, 1].forEach((side) => {
-    [-8.6, -4.2, -0.5, 3.8, 7.5, 10.6].forEach((wz, idx) => {
-      const wLen = idx < 2 ? 2.45 : idx < 4 ? 1.55 : 0.85;
-      const wH = idx < 2 ? 0.68 : 0.44;
-      const hw = new THREE.BoxGeometry(0.18, wH, wLen);
-      const xAtZ = side * (idx < 3 ? 3.36 : idx === 3 ? 3.18 : idx === 4 ? 2.75 : 2.15);
-      hw.translate(xAtZ, 1.72 + (idx > 3 ? 0.28 : 0), wz);
+    [-9.2, -4.6, -0.6, 3.8, 7.8, 11.2].forEach((wz, idx) => {
+      const wLen = idx < 2 ? 2.65 : idx < 4 ? 1.75 : 0.95;
+      const wH = idx < 2 ? 0.74 : 0.48;
+      const hw = new THREE.BoxGeometry(0.22, wH, wLen);
+      const xAtZ = side * (idx < 3 ? 3.52 : idx === 3 ? 3.32 : idx === 4 ? 2.86 : 2.24);
+      hw.translate(xAtZ, 1.38 + (idx > 3 ? 0.26 : 0), wz);
       hullWindows.push(hw);
     });
   });
 
   const smokedGlass = mergeSimpleGeometries([
     deck1Glass,
-    deck1FwdGlass,
-    deck2Glass,
-    bridgeWindshield,
+    bridgeGlass,
     deck3LoungeGlass,
+    jacuzziWater,
     ...hullWindows,
   ]);
 
-  // 5. Gleaming Stainless Steel Curved Bow Guardrails, Upper Deck Balcony Railings & Tall VHF Whip Antennas
+  // 6. Gleaming Stainless Steel Curved Bow Guardrails, Upper Deck Balcony Railings & VHF Antennas
   const bowRailL = buildRailPolyline(
     [
-      [-3.18, 3.12, 4.8],
-      [-2.88, 3.32, 8.6],
-      [-2.18, 3.65, 12.2],
-      [-1.08, 4.02, 14.9],
-      [0.0, 4.22, 16.3],
+      [-3.35, 3.35, 5.2],
+      [-3.05, 3.55, 9.2],
+      [-2.32, 3.92, 13.0],
+      [-1.18, 4.30, 15.8],
+      [0.0, 4.52, 17.6],
     ],
-    0.78,
-    0.036,
+    0.82,
+    0.038,
   );
   const bowRailR = buildRailPolyline(
     [
-      [3.18, 3.12, 4.8],
-      [2.88, 3.32, 8.6],
-      [2.18, 3.65, 12.2],
-      [1.08, 4.02, 14.9],
-      [0.0, 4.22, 16.3],
+      [3.35, 3.35, 5.2],
+      [3.05, 3.55, 9.2],
+      [2.32, 3.92, 13.0],
+      [1.18, 4.30, 15.8],
+      [0.0, 4.52, 17.6],
     ],
-    0.78,
-    0.036,
+    0.82,
+    0.038,
   );
   const upperBalconyRail = buildRailPolyline(
     [
-      [-2.62, 5.42, 1.5],
-      [-2.48, 5.42, 4.5],
-      [-1.45, 5.45, 5.65],
-      [0.0, 5.48, 5.95],
-      [1.45, 5.45, 5.65],
-      [2.48, 5.42, 4.5],
-      [2.62, 5.42, 1.5],
+      [-2.75, 5.52, 1.6],
+      [-2.58, 5.52, 4.8],
+      [-1.55, 5.55, 6.05],
+      [0.0, 5.58, 6.45],
+      [1.55, 5.55, 6.05],
+      [2.58, 5.52, 4.8],
+      [2.75, 5.52, 1.6],
     ],
-    0.82,
-    0.032,
+    0.84,
+    0.034,
   );
-  // Twin tall slender VHF whip antennas rising above the radomes (Ref 3!)
-  const vhfL = makeTube(new THREE.Vector3(-1.85, 9.3, -2.6), new THREE.Vector3(-1.85, 13.8, -2.6), 0.022, 5);
-  const vhfR = makeTube(new THREE.Vector3(1.85, 9.3, -2.6), new THREE.Vector3(1.85, 13.8, -2.6), 0.022, 5);
-  const stainlessMetals = mergeSimpleGeometries([...bowRailL, ...bowRailR, ...upperBalconyRail, vhfL, vhfR]);
+  const vhfL = makeTube(new THREE.Vector3(-1.92, 9.5, -2.8), new THREE.Vector3(-1.92, 14.4, -2.8), 0.025, 5);
+  const vhfR = makeTube(new THREE.Vector3(1.92, 9.5, -2.8), new THREE.Vector3(1.92, 14.4, -2.8), 0.025, 5);
+  const flagStaff = makeTube(new THREE.Vector3(0, 3.05, -16.2), new THREE.Vector3(0, 4.75, -16.8), 0.035, 5);
+  // Open-array marine radar scanner cross-bars
+  const radarBar = new THREE.BoxGeometry(2.6, 0.22, 0.34);
+  radarBar.translate(0, 11.95, -4.55);
+  const stainlessMetals = mergeSimpleGeometries([
+    ...bowRailL,
+    ...bowRailR,
+    ...upperBalconyRail,
+    vhfL,
+    vhfR,
+    flagStaff,
+    radarBar,
+  ]);
 
   return {
     whiteSuperstructure,
-    blackHullAndMast,
+    coloredHullLivery,
+    coralGoldAccents,
     teakDecks,
     smokedGlass,
     stainlessMetals,
   };
 }
 
-/** Animated Kelvin V-Wake & turbulent stern prop-wash foam shader trailing behind moving vessels */
+/** Animated Bow Spray Wave + Kelvin V-Wake & turbulent turquoise-white stern prop-wash foam shader */
 const WAKE_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -640,25 +731,38 @@ const WAKE_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
+    // vUv.y = 0 at bow stem (+14m ahead), vUv.y = 1 at far stern wake (-44m behind)
     float back = vUv.y;
     float side = abs(vUv.x - 0.5) * 2.0;
 
-    float vEdge = 0.09 + back * 0.72;
+    // Expanding Kelvin V-wake arms starting right at the bow cutwater (back ≈ 0.08)
+    float vEdge = 0.05 + back * 0.82;
     float armDist = abs(side - vEdge);
-    float armWidth = mix(0.075, 0.19, back);
+    float armWidth = mix(0.055, 0.21, back);
     float armMask = exp(-pow(armDist / armWidth, 2.0));
 
-    float centerWash = exp(-pow(side / mix(0.14, 0.36, back), 2.0)) * (1.0 - smoothstep(0.0, 0.65, back));
+    // Bright churning bow wave splash right around the hull bow (back = 0.05..0.32)
+    float bowSplash = exp(-pow((back - 0.16) / 0.11, 2.0)) * exp(-pow((side - 0.18) / 0.14, 2.0));
 
-    float n1 = noise2(vec2(vUv.x * 12.0, back * 14.0 - uTime * 2.2));
-    float n2 = noise2(vec2(vUv.x * 26.0 + 3.1, back * 28.0 - uTime * 3.6));
-    float foamTex = smoothstep(0.24, 0.80, n1 * 0.62 + n2 * 0.38);
+    // Turbulent aerated prop-wash center ribbon trailing behind the stern
+    float centerWash = exp(-pow(side / mix(0.13, 0.38, back), 2.0))
+                     * smoothstep(0.14, 0.28, back)
+                     * (1.0 - smoothstep(0.28, 0.88, back));
 
-    float fadeEnds = smoothstep(0.0, 0.08, back) * (1.0 - smoothstep(0.28, 1.0, back));
-    float alpha = (armMask * 0.72 + centerWash * 0.58) * foamTex * fadeEnds * mix(0.68, 0.34, uNightMix);
+    // Fast-streaming water foam advection (visibly flowing backward as the boat cruises!)
+    float n1 = noise2(vec2(vUv.x * 13.0, back * 18.0 - uTime * 3.8));
+    float n2 = noise2(vec2(vUv.x * 28.0 + 3.1, back * 34.0 - uTime * 5.9));
+    float foamTex = smoothstep(0.20, 0.78, n1 * 0.60 + n2 * 0.40);
+
+    float fadeEnds = smoothstep(0.01, 0.09, back) * (1.0 - smoothstep(0.32, 1.0, back));
+    float intensity = (armMask * 0.82 + centerWash * 0.74 + bowSplash * 1.15);
+    float alpha = clamp(intensity * (0.35 + 0.65 * foamTex) * fadeEnds * mix(0.84, 0.42, uNightMix), 0.0, 0.92);
     if (alpha < 0.015) discard;
 
-    vec3 col = mix(vec3(0.95, 0.985, 1.0), vec3(0.38, 0.50, 0.68), uNightMix);
+    // Blend aerated turquoise-mint subsurface water glow into crisp white surface foam
+    vec3 dayAquaFoam = mix(vec3(0.42, 0.92, 0.90), vec3(0.98, 0.995, 1.0), clamp(intensity * foamTex, 0.0, 1.0));
+    vec3 nightFoam   = vec3(0.36, 0.52, 0.72);
+    vec3 col = mix(dayAquaFoam, nightFoam, uNightMix);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -672,39 +776,147 @@ interface VesselRoute {
   phase: number;
   scale: number;
   dir: 1 | -1;
+  wobbleAmp: number;
+  wobbleFreq: number;
+  accentColor: string;
 }
 
-// 5 Sailing Catamarans cruising comfortably offshore (~75m–115m away from the nearest railing!)
+/**
+ * Wide, Sweeping Open-Sea Cruising Routes:
+ * - Large radii (`rx`/`rz` = 45m..115m) + realistic cruising angular speeds (`0.052..0.078 rad/s`)
+ *   give linear speeds of ~4.8 to 7.6 m/s (10–15 knots!) so boats visibly glide across the horizon
+ *   instead of sitting stationary in one spot!
+ * - Every route stays safely outside the 78m x 156m peninsula promenade buffer (>75m offshore).
+ */
 const CATAMARAN_ROUTES: VesselRoute[] = [
-  // East-Northeast open-water channel (min x = 118 -> ~79m off right railing)
-  { cx: 132, cz: -14, rx: 14, rz: 24, speed: 0.015, phase: 0.55, scale: 1.0, dir: 1 },
-  // East-Southeast open-water channel (min x = 128 -> ~89m off right railing)
-  { cx: 142, cz: 78, rx: 14, rz: 20, speed: 0.013, phase: 2.35, scale: 0.98, dir: -1 },
-  // Wide Southern bay overlook (min z = 174 -> ~76m off front railing)
-  { cx: -32, cz: 186, rx: 24, rz: 12, speed: 0.013, phase: 3.65, scale: 1.0, dir: -1 },
-  // Western sea channel visible from left railing & ballroom windows (max x = -120 -> ~81m off left railing)
-  { cx: -134, cz: 32, rx: 14, rz: 26, speed: 0.014, phase: 1.75, scale: 0.98, dir: -1 },
-  // Northern bay horizon behind the palace (max z = -134 -> ~76m off rear railing)
-  { cx: 36, cz: -146, rx: 22, rz: 12, speed: 0.012, phase: 5.1, scale: 0.96, dir: 1 },
+  // 1. Southern Panoramic Bay Cruiser (sweeps 190m wide across the southern ocean horizon!)
+  {
+    cx: -14,
+    cz: 168,
+    rx: 96,
+    rz: 26,
+    speed: 0.068,
+    phase: 0.35,
+    scale: 1.06,
+    dir: 1,
+    wobbleAmp: 9,
+    wobbleFreq: 2,
+    accentColor: "#1658c0", // Royal Aegean Blue
+  },
+  // 2. East-Southeast Coastal Regatta Catamaran (cruises along the eastern bay channel)
+  {
+    cx: 138,
+    cz: 42,
+    rx: 32,
+    rz: 92,
+    speed: 0.064,
+    phase: 1.85,
+    scale: 1.04,
+    dir: -1,
+    wobbleAmp: 8,
+    wobbleFreq: 2,
+    accentColor: "#e04f26", // Sunset Terracotta-Coral
+  },
+  // 3. West-Southwest Bay Cruiser (glides across the western sea & past the green mountain cape)
+  {
+    cx: -136,
+    cz: 36,
+    rx: 34,
+    rz: 94,
+    speed: 0.066,
+    phase: 3.10,
+    scale: 1.05,
+    dir: 1,
+    wobbleAmp: 8,
+    wobbleFreq: 2,
+    accentColor: "#0e8a88", // Tropical Emerald-Teal
+  },
+  // 4. Far Southern Horizon Spinnaker Cruiser (long East-West passage across the open sea)
+  {
+    cx: 28,
+    cz: 204,
+    rx: 112,
+    rz: 28,
+    speed: 0.058,
+    phase: 4.55,
+    scale: 1.02,
+    dir: -1,
+    wobbleAmp: 10,
+    wobbleFreq: 3,
+    accentColor: "#c4283c", // Venetian Crimson-Red
+  },
+  // 5. Northern Bay Channel Cruiser (sweeps behind the palace across the northern sea)
+  {
+    cx: 12,
+    cz: -144,
+    rx: 98,
+    rz: 26,
+    speed: 0.062,
+    phase: 5.45,
+    scale: 1.02,
+    dir: 1,
+    wobbleAmp: 7,
+    wobbleFreq: 2,
+    accentColor: "#d98c1f", // Golden Amber-Ochre
+  },
 ];
 
-// 3 Tri-Deck Luxury Superyachts (~32m class) cruising gracefully well offshore (~84m–110m from railing!)
+// 3 Tri-Deck 35m Luxury Superyachts cruising majestically on long open-bay passages
 const SUPERYACHT_ROUTES: VesselRoute[] = [
-  // East open-bay hero yacht (min x = 132 -> ~93m off right railing — stately & never crowded!)
-  { cx: 148, cz: 36, rx: 16, rz: 26, speed: 0.009, phase: 1.45, scale: 0.92, dir: 1 },
-  // Southern open-bay horizon yacht (min z = 182 -> ~84m off front railing)
-  { cx: 58, cz: 194, rx: 22, rz: 12, speed: 0.0085, phase: 4.05, scale: 0.94, dir: -1 },
-  // Western open-bay yacht (max x = -128 -> ~89m off left railing)
-  { cx: -142, cz: -46, rx: 14, rz: 22, speed: 0.008, phase: 0.75, scale: 0.92, dir: 1 },
+  // 1. Hero Southern Bay Flagship Superyacht (sweeps broadly across the front ocean panorama)
+  {
+    cx: 18,
+    cz: 184,
+    rx: 108,
+    rz: 28,
+    speed: 0.052,
+    phase: 1.15,
+    scale: 0.98,
+    dir: -1,
+    wobbleAmp: 7,
+    wobbleFreq: 2,
+    accentColor: "#143462", // Deep Royal Navy Livery
+  },
+  // 2. Eastern Open-Bay Superyacht (cruises North-South along the eastern horizon)
+  {
+    cx: 152,
+    cz: -12,
+    rx: 34,
+    rz: 96,
+    speed: 0.048,
+    phase: 2.75,
+    scale: 0.96,
+    dir: 1,
+    wobbleAmp: 8,
+    wobbleFreq: 2,
+    accentColor: "#145668", // Metallic Aegean Teal-Blue Livery
+  },
+  // 3. Western Open-Bay Superyacht (cruises along the western bay overlook)
+  {
+    cx: -148,
+    cz: -18,
+    rx: 32,
+    rz: 92,
+    speed: 0.050,
+    phase: 4.85,
+    scale: 0.96,
+    dir: -1,
+    wobbleAmp: 7,
+    wobbleFreq: 2,
+    accentColor: "#5e2230", // Classic Venetian Burgundy-Bronze Livery
+  },
 ];
 
 const dummyObj = new THREE.Object3D();
+const tempColor = new THREE.Color();
 
 /**
- * Reference-Matched Instanced Fleet:
- * - 5 Sailing Catamarans (Twin hulls, blue hull stripe & boom sail-bag, glass saloon, orange lifebuoy, 5-batten white sails)
- * - 3 Tri-Deck Luxury Superyachts (32m flared bow, black waterline, teak foredeck sofa, curved 3-deck balconies, twin white radomes)
- * - Animated Kelvin V-wake foam trails + warm nighttime cabin & underwater stern glows
+ * Photorealistic Colorful & Actively Cruising Bay Fleet:
+ * - 5 Luxury Resort Sailing Catamarans with colorful hull liveries, warm honey-teak decks,
+ *   coral sunpads, tinted sapphire glass & multi-band resort Dacron sails
+ * - 3 Tri-Deck 35m Luxury Superyachts with Royal Navy / Aegean Teal / Burgundy painted lower hulls,
+ *   coral-gold waterline stripes, pearl-ivory superstructures, honey-teak beach clubs & aqua Jacuzzis
+ * - Wide open-sea cruising trajectories (10–15 knots visible motion) + foaming bow spray & Kelvin V-wakes
  */
 export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
   const qualityTier = useWeddingStore((s) => s.qualityTier);
@@ -722,7 +934,8 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
 
   // Tri-Deck Superyacht instanced refs
   const yWhiteRef = useRef<THREE.InstancedMesh>(null);
-  const yBlackRef = useRef<THREE.InstancedMesh>(null);
+  const yLiveryRef = useRef<THREE.InstancedMesh>(null);
+  const yCoralGoldRef = useRef<THREE.InstancedMesh>(null);
   const yTeakRef = useRef<THREE.InstancedMesh>(null);
   const yGlassRef = useRef<THREE.InstancedMesh>(null);
   const yMetalRef = useRef<THREE.InstancedMesh>(null);
@@ -738,9 +951,10 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
   const yachtSuite = useMemo(() => buildTriDeckSuperyachtSuite(), []);
 
   const wakeGeo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(12.5, 32.0);
+    // Extends from +12m at bow cutwater (bow wave splash) back to -44m behind stern (Kelvin V-wake)
+    const g = new THREE.PlaneGeometry(16.5, 56.0);
     g.rotateX(-Math.PI / 2);
-    g.translate(0, 0, -20.0);
+    g.translate(0, 0, -16.0);
     return g;
   }, []);
 
@@ -759,6 +973,32 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
     [],
   );
 
+  const activeCatCount = qualityTier === "high" ? CATAMARAN_ROUTES.length : 4;
+  const activeYachtCount = qualityTier === "high" ? SUPERYACHT_ROUTES.length : 2;
+  const totalVessels = activeCatCount + activeYachtCount;
+
+  // Assign distinct realistic nautical livery colors per catamaran & superyacht instance
+  useEffect(() => {
+    if (cBlueRef.current) {
+      for (let i = 0; i < activeCatCount; i++) {
+        tempColor.set(CATAMARAN_ROUTES[i].accentColor);
+        cBlueRef.current.setColorAt(i, tempColor);
+      }
+      if (cBlueRef.current.instanceColor) {
+        cBlueRef.current.instanceColor.needsUpdate = true;
+      }
+    }
+    if (yLiveryRef.current) {
+      for (let i = 0; i < activeYachtCount; i++) {
+        tempColor.set(SUPERYACHT_ROUTES[i].accentColor);
+        yLiveryRef.current.setColorAt(i, tempColor);
+      }
+      if (yLiveryRef.current.instanceColor) {
+        yLiveryRef.current.instanceColor.needsUpdate = true;
+      }
+    }
+  }, [activeCatCount, activeYachtCount]);
+
   useEffect(() => {
     wakeMat.wireframe = wireframe;
   }, [wakeMat, wireframe]);
@@ -771,10 +1011,6 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       wakeMat.dispose();
     };
   }, [catSuite, yachtSuite, wakeGeo, wakeMat]);
-
-  const activeCatCount = qualityTier === "high" ? CATAMARAN_ROUTES.length : 3;
-  const activeYachtCount = qualityTier === "high" ? SUPERYACHT_ROUTES.length : 2;
-  const totalVessels = activeCatCount + activeYachtCount;
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -789,20 +1025,25 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
 
     let wakeIdx = 0;
 
-    // 1. Animate Sailing Catamarans (stable twin-hull ride with gentle swell bobbing!)
+    // 1. Animate Sailing Catamarans (active open-sea cruising with natural wind-heel & wave pitch!)
     for (let i = 0; i < activeCatCount; i++) {
       const r = CATAMARAN_ROUTES[i];
       const ang = r.phase + t * r.speed * r.dir;
-      const bx = r.cx + Math.cos(ang) * r.rx;
-      const bz = r.cz + Math.sin(ang) * r.rz;
-      const vx = -Math.sin(ang) * r.rx * r.dir;
-      const vz = Math.cos(ang) * r.rz * r.dir;
+      const wobAngle = ang * r.wobbleFreq + r.phase;
+      const bx = r.cx + Math.cos(ang) * r.rx + Math.sin(wobAngle) * r.wobbleAmp;
+      const bz = r.cz + Math.sin(ang) * r.rz + Math.cos(wobAngle) * (r.wobbleAmp * 0.65);
+
+      // Analytical tangent velocity for exact forward heading along the curved route
+      const dAng = r.speed * r.dir;
+      const vx = -Math.sin(ang) * r.rx * dAng + Math.cos(wobAngle) * r.wobbleAmp * r.wobbleFreq * dAng;
+      const vz = Math.cos(ang) * r.rz * dAng - Math.sin(wobAngle) * (r.wobbleAmp * 0.65) * r.wobbleFreq * dAng;
       const heading = Math.atan2(vx, vz);
 
-      const bobY = OCEAN_WATER_Y - 0.02 + Math.sin(t * 1.25 + r.phase * 3.0) * 0.11;
-      // Catamarans stay much flatter than monohulls (subtle 2° stability roll!)
-      const roll = Math.sin(t * 1.05 + r.phase * 2.1) * 0.028;
-      const pitch = Math.cos(t * 0.92 + r.phase * 1.7) * 0.022;
+      const bobY = OCEAN_WATER_Y - 0.02 + Math.sin(t * 1.65 + r.phase * 3.0) * 0.14;
+      // Subtle windward sailing heel + wave swell roll & pitch
+      const windHeel = Math.sin(heading) * 0.042;
+      const roll = windHeel + Math.sin(t * 1.35 + r.phase * 2.1) * 0.032;
+      const pitch = -0.012 + Math.cos(t * 1.18 + r.phase * 1.7) * 0.026;
 
       dummyObj.position.set(bx, bobY, bz);
       dummyObj.rotation.set(pitch, heading, roll);
@@ -818,9 +1059,9 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       cSailRef.current?.setMatrixAt(i, dummyObj.matrix);
 
       if (wakeInstRef.current) {
-        dummyObj.position.set(bx, OCEAN_WATER_Y + 0.055, bz);
+        dummyObj.position.set(bx, OCEAN_WATER_Y + 0.06, bz);
         dummyObj.rotation.set(0, heading, 0);
-        dummyObj.scale.set(r.scale * 0.95, 1, r.scale * 0.85);
+        dummyObj.scale.set(r.scale * 0.92, 1, r.scale * 0.88);
         dummyObj.updateMatrix();
         wakeInstRef.current.setMatrixAt(wakeIdx, dummyObj.matrix);
       }
@@ -828,31 +1069,35 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       if (nightGlowGroupRef.current) {
         const sp = nightGlowGroupRef.current.children[wakeIdx] as THREE.Sprite | undefined;
         if (sp) {
-          sp.position.set(bx, bobY + 2.3 * r.scale, bz);
+          sp.position.set(bx, bobY + 2.4 * r.scale, bz);
           sp.visible = nm > 0.04;
           if (sp.visible) {
-            const s = 3.8 + Math.sin(t * 1.8 + i) * 0.25;
+            const s = 4.2 + Math.sin(t * 1.8 + i) * 0.28;
             sp.scale.set(s, s, 1);
-            (sp.material as THREE.SpriteMaterial).opacity = 0.68 * nm;
+            (sp.material as THREE.SpriteMaterial).opacity = 0.72 * nm;
           }
         }
       }
       wakeIdx++;
     }
 
-    // 2. Animate Tri-Deck Luxury Superyachts (stately smooth displacement glide!)
+    // 2. Animate 35m Tri-Deck Luxury Superyachts (majestic open-bay cruising + turn banking!)
     for (let i = 0; i < activeYachtCount; i++) {
       const r = SUPERYACHT_ROUTES[i];
       const ang = r.phase + t * r.speed * r.dir;
-      const bx = r.cx + Math.cos(ang) * r.rx;
-      const bz = r.cz + Math.sin(ang) * r.rz;
-      const vx = -Math.sin(ang) * r.rx * r.dir;
-      const vz = Math.cos(ang) * r.rz * r.dir;
+      const wobAngle = ang * r.wobbleFreq + r.phase;
+      const bx = r.cx + Math.cos(ang) * r.rx + Math.sin(wobAngle) * r.wobbleAmp;
+      const bz = r.cz + Math.sin(ang) * r.rz + Math.cos(wobAngle) * (r.wobbleAmp * 0.65);
+
+      const dAng = r.speed * r.dir;
+      const vx = -Math.sin(ang) * r.rx * dAng + Math.cos(wobAngle) * r.wobbleAmp * r.wobbleFreq * dAng;
+      const vz = Math.cos(ang) * r.rz * dAng - Math.sin(wobAngle) * (r.wobbleAmp * 0.65) * r.wobbleFreq * dAng;
       const heading = Math.atan2(vx, vz);
 
-      const bobY = OCEAN_WATER_Y - 0.05 + Math.sin(t * 0.95 + r.phase * 2.5) * 0.08;
-      const roll = Math.sin(t * 0.82 + r.phase * 1.8) * 0.016;
-      const pitch = -0.008 + Math.cos(t * 0.76 + r.phase * 1.5) * 0.012;
+      const bobY = OCEAN_WATER_Y - 0.04 + Math.sin(t * 1.25 + r.phase * 2.5) * 0.11;
+      const roll = Math.sin(t * 0.95 + r.phase * 1.8) * 0.022;
+      // Slight dynamic bow rise as the superyacht powers through the water
+      const pitch = -0.015 + Math.cos(t * 0.88 + r.phase * 1.5) * 0.016;
 
       dummyObj.position.set(bx, bobY, bz);
       dummyObj.rotation.set(pitch, heading, roll);
@@ -860,15 +1105,16 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       dummyObj.updateMatrix();
 
       yWhiteRef.current?.setMatrixAt(i, dummyObj.matrix);
-      yBlackRef.current?.setMatrixAt(i, dummyObj.matrix);
+      yLiveryRef.current?.setMatrixAt(i, dummyObj.matrix);
+      yCoralGoldRef.current?.setMatrixAt(i, dummyObj.matrix);
       yTeakRef.current?.setMatrixAt(i, dummyObj.matrix);
       yGlassRef.current?.setMatrixAt(i, dummyObj.matrix);
       yMetalRef.current?.setMatrixAt(i, dummyObj.matrix);
 
       if (wakeInstRef.current) {
-        dummyObj.position.set(bx, OCEAN_WATER_Y + 0.055, bz);
+        dummyObj.position.set(bx, OCEAN_WATER_Y + 0.065, bz);
         dummyObj.rotation.set(0, heading, 0);
-        dummyObj.scale.set(r.scale * 1.45, 1, r.scale * 1.35);
+        dummyObj.scale.set(r.scale * 1.48, 1, r.scale * 1.42);
         dummyObj.updateMatrix();
         wakeInstRef.current.setMatrixAt(wakeIdx, dummyObj.matrix);
       }
@@ -876,12 +1122,12 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       if (nightGlowGroupRef.current) {
         const sp = nightGlowGroupRef.current.children[wakeIdx] as THREE.Sprite | undefined;
         if (sp) {
-          sp.position.set(bx, bobY + 4.4 * r.scale, bz);
+          sp.position.set(bx, bobY + 4.5 * r.scale, bz);
           sp.visible = nm > 0.04;
           if (sp.visible) {
-            const s = 7.2 + Math.sin(t * 1.4 + i * 2.1) * 0.4;
+            const s = 7.6 + Math.sin(t * 1.4 + i * 2.1) * 0.45;
             sp.scale.set(s, s, 1);
-            (sp.material as THREE.SpriteMaterial).opacity = 0.78 * nm;
+            (sp.material as THREE.SpriteMaterial).opacity = 0.82 * nm;
           }
         }
       }
@@ -897,7 +1143,8 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
       cBuoyRef.current,
       cSailRef.current,
       yWhiteRef.current,
-      yBlackRef.current,
+      yLiveryRef.current,
+      yCoralGoldRef.current,
       yTeakRef.current,
       yGlassRef.current,
       yMetalRef.current,
@@ -910,62 +1157,81 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
   return (
     <group>
       {/* ================================================================= */}
-      {/* 1. SAILING CATAMARAN FLEET (Matched to Reference Image 2)         */}
+      {/* 1. LUXURY RESORT SAILING CATAMARAN FLEET (Multi-Color Livery)     */}
       {/* ================================================================= */}
       <instancedMesh ref={cWhiteRef} args={[catSuite.whiteBody, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#f8f9fb" roughness={0.20} metalness={0.08} envMapIntensity={1.25} wireframe={wireframe} />
+        <meshStandardMaterial color="#faf7f0" roughness={0.18} metalness={0.08} envMapIntensity={1.35} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={cBlueRef} args={[catSuite.royalBlueAccents, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#1846b0" roughness={0.34} metalness={0.08} envMapIntensity={1.1} wireframe={wireframe} />
+        <meshStandardMaterial color="#ffffff" roughness={0.26} metalness={0.16} envMapIntensity={1.25} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={cGlassRef} args={[catSuite.darkGlass, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#101f30" roughness={0.05} metalness={0.34} envMapIntensity={2.15} wireframe={wireframe} />
+        <meshStandardMaterial
+          color="#1d5478"
+          emissive="#103650"
+          emissiveIntensity={0.32}
+          roughness={0.06}
+          metalness={0.55}
+          envMapIntensity={2.4}
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh ref={cDeckRef} args={[catSuite.decks, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#b38c62" roughness={0.76} metalness={0.02} wireframe={wireframe} />
+        <meshStandardMaterial color="#c48244" roughness={0.62} metalness={0.04} envMapIntensity={1.1} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={cMetalRef} args={[catSuite.metalRigAndRails, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#d8e0e8" roughness={0.22} metalness={0.90} envMapIntensity={1.55} wireframe={wireframe} />
+        <meshStandardMaterial color="#e4ebf2" roughness={0.18} metalness={0.92} envMapIntensity={1.65} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={cBuoyRef} args={[catSuite.orangeLifebuoy, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#e85826" roughness={0.48} metalness={0.04} wireframe={wireframe} />
+        <meshStandardMaterial color="#eb5e28" roughness={0.42} metalness={0.05} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={cSailRef} args={[catSuite.battenedSails, undefined, activeCatCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           map={catamaranSailMap}
           normalMap={catamaranSailNormalMap}
-          normalScale={[0.45, 0.45]}
-          color="#ffffff"
-          emissive="#f4f6fa"
-          emissiveIntensity={0.09}
-          roughness={0.62}
-          metalness={0.0}
+          normalScale={[0.5, 0.5]}
+          color="#fffdf8"
+          emissive="#fdf6e8"
+          emissiveIntensity={0.14}
+          roughness={0.52}
+          metalness={0.02}
           side={THREE.DoubleSide}
           wireframe={wireframe}
         />
       </instancedMesh>
 
       {/* ================================================================= */}
-      {/* 2. TRI-DECK LUXURY SUPERYACHT FLEET (Matched to Reference Image 3)*/}
+      {/* 2. 35m TRI-DECK LUXURY SUPERYACHT FLEET (Multi-Color Livery)      */}
       {/* ================================================================= */}
       <instancedMesh ref={yWhiteRef} args={[yachtSuite.whiteSuperstructure, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#f7f9fc" roughness={0.16} metalness={0.10} envMapIntensity={1.38} wireframe={wireframe} />
+        <meshStandardMaterial color="#faf8f2" roughness={0.15} metalness={0.12} envMapIntensity={1.45} wireframe={wireframe} />
       </instancedMesh>
-      <instancedMesh ref={yBlackRef} args={[yachtSuite.blackHullAndMast, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#121922" roughness={0.22} metalness={0.22} envMapIntensity={1.45} wireframe={wireframe} />
+      <instancedMesh ref={yLiveryRef} args={[yachtSuite.coloredHullLivery, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
+        <meshStandardMaterial color="#ffffff" roughness={0.20} metalness={0.28} envMapIntensity={1.55} wireframe={wireframe} />
+      </instancedMesh>
+      <instancedMesh ref={yCoralGoldRef} args={[yachtSuite.coralGoldAccents, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
+        <meshStandardMaterial color="#e0582e" roughness={0.34} metalness={0.18} envMapIntensity={1.25} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={yTeakRef} args={[yachtSuite.teakDecks, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#a97a49" roughness={0.70} metalness={0.02} wireframe={wireframe} />
+        <meshStandardMaterial color="#c6803e" roughness={0.58} metalness={0.05} envMapIntensity={1.15} wireframe={wireframe} />
       </instancedMesh>
       <instancedMesh ref={yGlassRef} args={[yachtSuite.smokedGlass, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#0d1826" roughness={0.04} metalness={0.38} envMapIntensity={2.35} wireframe={wireframe} />
+        <meshStandardMaterial
+          color="#1b5478"
+          emissive="#123a56"
+          emissiveIntensity={0.35}
+          roughness={0.05}
+          metalness={0.62}
+          envMapIntensity={2.5}
+          wireframe={wireframe}
+        />
       </instancedMesh>
       <instancedMesh ref={yMetalRef} args={[yachtSuite.stainlessMetals, undefined, activeYachtCount]} frustumCulled={false} raycast={NOOP_RAYCAST}>
-        <meshStandardMaterial color="#e0e7ee" roughness={0.18} metalness={0.92} envMapIntensity={1.65} wireframe={wireframe} />
+        <meshStandardMaterial color="#e6edf5" roughness={0.16} metalness={0.94} envMapIntensity={1.75} wireframe={wireframe} />
       </instancedMesh>
 
       {/* ================================================================= */}
-      {/* 3. ANIMATED KELVIN V-WAKE FOAM TRAILS & NIGHT DECK GLOWS          */}
+      {/* 3. ANIMATED BOW SPRAY & KELVIN V-WAKE FOAM + NIGHT DECK GLOWS     */}
       {/* ================================================================= */}
       <instancedMesh
         ref={wakeInstRef}
@@ -982,7 +1248,7 @@ export function RealisticBayVessels({ wireframe }: RealisticBayVesselsProps) {
               map={sparkleGlowMap}
               color="#ffd68a"
               transparent
-              opacity={0.72}
+              opacity={0.76}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               toneMapped={false}
