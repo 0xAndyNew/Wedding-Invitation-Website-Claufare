@@ -415,7 +415,8 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
       }
 
       const hVal = Math.round(244 - whisperVein * 4 - seam * 54);
-      const roughVal = Math.round(Math.min(255, 14 + mist * 7 + whisperVein * 8 + seam * 58));
+      // Satin-matte polished stone roughness (0.69..0.88) so overhead chandeliers never create blinding laser streaks
+      const roughVal = Math.round(Math.min(255, 176 + mist * 22 + whisperVein * 16 + seam * 38));
 
       const pIdx = (py * wSize + px) * 4;
       wrImg.data[pIdx] = Math.max(0, Math.min(255, Math.round(r)));

@@ -247,14 +247,12 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
     [-6.8, 6.8].forEach((tx) => {
       radials.push({ x: tx, y: deckY, z: STAGE_Z + 1.15, sx: 3.35, sz: 3.35, opacityScale: 0.92 });
     });
-    // Grand Piano 2-tier circular podium (-12.0), Concert Harp (+12.0), Outer Urn Pedestals (±22.6), Center Altar (0)
+    // Grand Piano 2-tier circular podium (-12.0), Right-Wing 3D Wishing Tree (+12.0), Outer Urn Pedestals (±22.6), Center Altar (0)
     radials.push({ x: -12.0, y: deckY, z: STAGE_Z + 0.85, sx: 4.5, sz: 4.5, opacityScale: 0.86 });
-    radials.push({ x: 12.0, y: deckY, z: STAGE_Z + 0.85, sx: 2.2, sz: 2.2, opacityScale: 0.85 });
+    radials.push({ x: 12.0, y: deckY, z: STAGE_Z + 0.85, sx: 1.85, sz: 1.85, opacityScale: 0.88 });
     [-22.6, 22.6].forEach((ux) => {
       radials.push({ x: ux, y: deckY, z: STAGE_Z + 0.6, sx: 2.55, sz: 2.55, opacityScale: 0.9 });
     });
-    // Right Wing 3D Wishing Tree classical marble planter base AO
-    radials.push({ x: 14.8, y: deckY, z: STAGE_Z + 1.25, sx: 1.72, sz: 1.72, opacityScale: 0.88 });
     strips.push({ x: 0, y: deckY, z: STAGE_Z - 1.15, sx: 6.4, sz: 1.85, opacityScale: 0.85 });
     strips.push({ x: 0, y: deckY, z: STAGE_Z - 2.05, sx: 46.0, sz: 1.15, opacityScale: 0.78 });
     [-20.5, -14.6, -9.5, -4.1, 4.1, 9.5, 14.6, 20.5].forEach((cx) => {

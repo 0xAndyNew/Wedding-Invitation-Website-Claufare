@@ -571,50 +571,6 @@ export function StageZone({ wireframe }: ZoneProps) {
         onActivate={handlePianoClick}
       />
 
-      {/* 6. RIGHT SYMPHONY WING: CLASSICAL ROYAL CONCERT HARP */}
-      <group position={[12.0, STAGE_DECK_Y, 0.85]} rotation-y={-0.38}>
-        <mesh position={[0, 0.16, 0]} receiveShadow raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.62, 0.72, 0.32, 18]} />
-          <meshStandardMaterial
-            map={carraraMarbleMap}
-            normalMap={carraraNormalMap}
-            roughnessMap={carraraRoughnessMap}
-            color="#f4f1ea"
-            roughness={1.0}
-            wireframe={wireframe}
-          />
-        </mesh>
-        <mesh position={[-0.38, 1.32, 0]} raycast={NOOP_RAYCAST}>
-          <cylinderGeometry args={[0.055, 0.065, 2.15, 12]} />
-          <meshStandardMaterial
-            color="#e5c178"
-            metalness={0.96}
-            roughness={0.88}
-            roughnessMap={metalRoughnessMap}
-            normalMap={metalNormalMap}
-            envMapIntensity={1.45}
-          />
-        </mesh>
-        <mesh position={[0.24, 1.18, 0]} rotation-z={0.42} raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[0.22, 2.05, 0.28]} />
-          <meshStandardMaterial color="#f5f8fc" roughness={0.1} wireframe={wireframe} />
-        </mesh>
-        <mesh position={[0.02, 2.22, 0]} rotation-z={-0.25} raycast={NOOP_RAYCAST}>
-          <boxGeometry args={[1.05, 0.12, 0.1]} />
-          <meshStandardMaterial
-            color="#e5c178"
-            metalness={0.96}
-            roughness={0.88}
-            roughnessMap={metalRoughnessMap}
-            envMapIntensity={1.4}
-          />
-        </mesh>
-        <mesh position={[-0.08, 1.35, 0]} rotation-z={0.2} raycast={NOOP_RAYCAST}>
-          <planeGeometry args={[0.55, 1.65]} />
-          <meshBasicMaterial color="#e0f2fe" transparent opacity={0.55} side={THREE.DoubleSide} wireframe />
-        </mesh>
-      </group>
-
       {/* Interactive Piano Music Beacon */}
       <HotspotMarker3D
         position={[-12.0, STAGE_DECK_Y + 2.95, 0.85]}

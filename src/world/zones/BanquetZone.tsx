@@ -1028,13 +1028,11 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   return (
     <group>
-      {/* 1. 36 Luminous Liquid-Silk Satin Draped Tablecloths with Deep Scalloped Waves */}
+      {/* 1. 36 Luminous Draped Tablecloths (evenly lit indoors; grounded by ContactShadowsRig) */}
       <instancedMesh
         ref={tableclothInstRef}
         args={[geo.tablecloth, customMats.tableclothMat, TABLE_COUNT]}
         frustumCulled={false}
-        castShadow
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
 
@@ -1057,7 +1055,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={turntableGlassInstRef}
         args={[geo.turntableGlass, customMats.lazySusanGlassMat, TABLE_COUNT]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -1103,7 +1100,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={cpIvyInstRef}
         args={[centerpiece.ivyLeaves.geometry, customMats.ivyMat, TABLE_COUNT]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -1205,8 +1201,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={feastPorcelainInstRef}
         args={[geo.feastPorcelain, customMats.feastPorcelainMat, TABLE_COUNT]}
         frustumCulled={false}
-        castShadow
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -1231,8 +1225,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           }}
           args={[item.geometry, dishMats[idx], TABLE_COUNT]}
           frustumCulled={false}
-          castShadow
-          receiveShadow
           raycast={NOOP_RAYCAST}
         />
       ))}
@@ -1242,8 +1234,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={chairFrameInstRef}
         args={[geo.chairFrame, undefined, TOTAL_SEATS]}
         frustumCulled={false}
-        castShadow
-        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
@@ -1261,8 +1251,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={chairCushionInstRef}
         args={[geo.chairCushion, undefined, TOTAL_SEATS]}
         frustumCulled={false}
-        castShadow
-        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
@@ -1281,8 +1269,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={chairDrapeInstRef}
         args={[geo.chairDrape, undefined, TOTAL_SEATS]}
         frustumCulled={false}
-        castShadow
-        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
@@ -1310,7 +1296,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={porcelainPlateInstRef}
         args={[geo.porcelainPlate, customMats.porcelainPlateMat, TOTAL_SEATS]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -1323,7 +1308,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={fanNapkinInstRef}
         args={[geo.fanNapkin, customMats.fanNapkinMat, TOTAL_SEATS]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       />
       <instancedMesh
@@ -1389,7 +1373,6 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         ref={pillarBaseInstRef}
         args={[geo.pillarBase, undefined, PILLAR_COUNT]}
         frustumCulled={false}
-        receiveShadow
         raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial
@@ -1488,7 +1471,13 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       >
         <meshStandardMaterial color="#e2be70" metalness={0.94} roughness={0.35} envMapIntensity={1.5} />
       </instancedMesh>
-      <LushFloralBatch items={pillarBouquets} wireframe={wireframe} withFairyLights castShadows={false} />
+      <LushFloralBatch
+        items={pillarBouquets}
+        wireframe={wireframe}
+        withFairyLights
+        castShadows={false}
+        receiveShadows={false}
+      />
       <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
 
       {/* 36 Center-Table Crystal Hurricane Candles glowing softly in Day & radiantly at Night */}

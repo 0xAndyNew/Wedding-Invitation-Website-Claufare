@@ -28,7 +28,6 @@ export function VideoTourHud() {
   const nightMode = useWeddingStore((s) => s.nightMode);
   const soundEnabled = useWeddingStore((s) => s.soundEnabled);
   const hoveredLabel = useWeddingStore((s) => s.hoveredLabel);
-  const info = useWeddingStore((s) => s.siteData.info);
 
   const togglePlayPause = useWeddingStore((s) => s.togglePlayPause);
   const scrubToProgress = useWeddingStore((s) => s.scrubToProgress);
@@ -106,19 +105,9 @@ export function VideoTourHud() {
     <>
       {/* TOP BAR (No costly backdrop-blur over live WebGL framebuffer!) */}
       <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5">
-        {/* Couple Brand Pill */}
-        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-sky-200 bg-white/95 px-4 py-2.5 shadow-sm">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-100 font-serif text-sm font-bold italic text-[#1e3a5f]">
-            {info.monogram}
-          </div>
-          <div>
-            <div className="text-xs font-bold text-[#1e3a5f] sm:text-sm">
-              {info.groomName} &amp; {info.brideName}
-            </div>
-            <div className="text-[11px] text-sky-700">
-              Đang ở: <strong>{currentStationMeta.label}</strong>
-            </div>
-          </div>
+        {/* Current Area Pill */}
+        <div className="pointer-events-auto rounded-full border border-sky-200 bg-white/95 px-3.5 py-2 text-xs text-sky-700 shadow-sm">
+          Đang ở: <strong className="text-[#1e3a5f]">{currentStationMeta.label}</strong>
         </div>
 
         {/* Dynamic Hover Prompt Pill */}

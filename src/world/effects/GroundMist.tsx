@@ -517,11 +517,11 @@ export function GroundMist() {
             float groundFeather = smoothstep(vFloorY - 0.04, vFloorY + 0.18, vWorldY);
             alpha *= groundFeather;
 
-            // Layer-tuned dreamy airy opacity ("mây khói trắng bay bổng" clearly visible over sapphire mirror floor)
-            float layerOpacity = vLayer < 0.5 ? 0.45 : (vLayer < 1.5 ? 0.37 : 0.25);
+            // Layer-tuned dreamy airy opacity (soft mist in daytime so runway doesn't white-out; richer in night mode)
+            float layerOpacity = vLayer < 0.5 ? 0.26 : (vLayer < 1.5 ? 0.21 : 0.14);
             // Slightly softer at entrance/stage edges, richer gently in night mode
-            float zoneScale = vZone > 0.5 ? 0.82 : 1.0;
-            alpha *= layerOpacity * zoneScale * (1.0 + uNightMix * 0.18);
+            float zoneScale = vZone > 0.5 ? 0.78 : 1.0;
+            alpha *= layerOpacity * zoneScale * (1.0 + uNightMix * 0.48);
 
             // Physical wake thinning right at walker's path + soft billow swell along parted rims
             float wakeAlphaMod = (1.0 - clamp(vWakeClear, 0.0, 0.86)) * (1.0 + clamp(vWakeRim, 0.0, 1.0) * 0.24);
@@ -529,11 +529,11 @@ export function GroundMist() {
 
             if (alpha < 0.008) discard;
 
-            // Luminous pure snow-white billowing cloud crests + delicate cool pearl-silver depth
+            // Soft pearl-white billowing cloud crests + delicate cool ice-blue depth (no blinding whiteout glare)
             float lightRamp = clamp(vUv.y * 0.52 + wispDetail * 0.48, 0.0, 1.0);
 
-            vec3 dayCrest = vec3(1.00, 1.00, 1.00);
-            vec3 dayShadow = vec3(0.84, 0.90, 0.97);
+            vec3 dayCrest = vec3(0.95, 0.97, 1.00);
+            vec3 dayShadow = vec3(0.80, 0.87, 0.95);
             vec3 nightCrest = vec3(0.97, 0.98, 1.00);
             vec3 nightShadow = vec3(0.66, 0.74, 0.89);
 

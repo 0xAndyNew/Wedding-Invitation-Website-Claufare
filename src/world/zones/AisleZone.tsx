@@ -522,6 +522,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
         withFairyLights
         fairyLightOpacity={nightMode ? 0.42 : 0.24}
         castShadows={false}
+        receiveShadows={false}
       />
 
       {/* 6 Symmetric Pairs of Slender Champagne-Gold Arched Floral Stands */}

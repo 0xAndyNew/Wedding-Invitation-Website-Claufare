@@ -25,6 +25,7 @@ interface BatchProps {
   withFairyLights?: boolean;
   fairyLightOpacity?: number;
   castShadows?: boolean;
+  receiveShadows?: boolean;
   /** Enable overhead architectural ceiling spotlight wash in Night mode (used for the grand stage floral rows) */
   stageCeilingSpotlight?: boolean;
 }
@@ -53,6 +54,7 @@ export function LushFloralBatch({
   withFairyLights = true,
   fairyLightOpacity = 0.58,
   castShadows = true,
+  receiveShadows = true,
   stageCeilingSpotlight = false,
 }: BatchProps) {
   const stemsAInstRef = useRef<THREE.InstancedMesh>(null);
@@ -377,21 +379,21 @@ export function LushFloralBatch({
             ref={stemsAInstRef}
             args={[clumpA.stems.geometry, stemsMat, groupA.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesAInstRef}
             args={[clumpA.roses.geometry, rosesMat, groupA.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesAInstRef}
             args={[clumpA.leaves.geometry, leavesMat, groupA.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>
@@ -403,21 +405,21 @@ export function LushFloralBatch({
             ref={stemsBInstRef}
             args={[clumpB.stems.geometry, stemsMat, groupB.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesBInstRef}
             args={[clumpB.roses.geometry, rosesMat, groupB.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesBInstRef}
             args={[clumpB.leaves.geometry, leavesMat, groupB.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>
@@ -429,21 +431,21 @@ export function LushFloralBatch({
             ref={stemsFInstRef}
             args={[frenchRose.stems.geometry, stemsMat, groupFrench.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesFInstRef}
             args={[frenchRose.roses.geometry, rosesMat, groupFrench.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesFInstRef}
             args={[frenchRose.leaves.geometry, leavesMat, groupFrench.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>
@@ -455,21 +457,21 @@ export function LushFloralBatch({
             ref={stemsACInstRef}
             args={[aisleCloud.stems.geometry, stemsMat, groupAisleCloud.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesACInstRef}
             args={[aisleCloud.roses.geometry, aisleRosesMat, groupAisleCloud.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesACInstRef}
             args={[aisleCloud.leaves.geometry, aisleLeavesMat, groupAisleCloud.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>
@@ -481,21 +483,21 @@ export function LushFloralBatch({
             ref={stemsARInstRef}
             args={[aisleCrown.stems.geometry, stemsMat, groupAisleCrown.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesARInstRef}
             args={[aisleCrown.roses.geometry, aisleRosesMat, groupAisleCrown.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesARInstRef}
             args={[aisleCrown.leaves.geometry, aisleLeavesMat, groupAisleCrown.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>
@@ -507,21 +509,21 @@ export function LushFloralBatch({
             ref={stemsSCInstRef}
             args={[stairCascade.stems.geometry, stemsMat, groupStairCascade.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={rosesSCInstRef}
             args={[stairCascade.roses.geometry, stairRosesMat, groupStairCascade.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
           <instancedMesh
             ref={leavesSCInstRef}
             args={[stairCascade.leaves.geometry, stairLeavesMat, groupStairCascade.length]}
             castShadow={castShadows}
-            receiveShadow
+            receiveShadow={receiveShadows}
             raycast={NOOP_RAYCAST}
           />
         </>

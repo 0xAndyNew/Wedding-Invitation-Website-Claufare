@@ -66,7 +66,7 @@ const STAGE_CORNER_TREE_UPLIGHTS: NightUplightSpec[] = [-22.6, 22.6].flatMap((tx
   ];
 });
 
-// Petite Base Uplights seated inside the Right-Wing Wishing Tree Marble Urn (local to [14.8, STAGE_DECK_Y, 1.25])
+// Petite Base Uplights seated inside the Right-Wing Wishing Tree Marble Urn (local to [12.0, STAGE_DECK_Y, 0.85])
 const WISHING_TREE_UPLIGHTS: NightUplightSpec[] = [
   {
     base: [-0.32, 0.62, 0.24],
@@ -1101,7 +1101,7 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
   };
 
   return (
-    <group position={[14.8, STAGE_DECK_Y, 1.25]}>
+    <group position={[12.0, STAGE_DECK_Y, 0.85]}>
       {/* Invisible Click Hitbox */}
       <mesh
         position={[0, 1.7, 0]}

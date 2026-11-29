@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
-import { useWeddingStore } from "@/state/useWeddingStore";
 import { CAMERA_POSITION_CURVE } from "@/world/cameraSpline";
 import { PalaceExteriorFacade } from "@/world/PalaceExteriorFacade";
 import { getWeddingProceduralTextures } from "@/world/materials/proceduralWeddingTextures";
@@ -281,8 +279,6 @@ function NeoclassicalCofferedCeiling({
 }
 
 export function HallArchitecture({ wireframe }: HallArchitectureProps) {
-  const qualityTier = useWeddingStore((s) => s.qualityTier);
-
   const {
     carraraMarbleMap,
     carraraNormalMap,
@@ -300,8 +296,6 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
     galleryAlphaLeftMap,
     galleryAlphaRightMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
-
-  const runnerNormalScale = useMemo(() => new THREE.Vector2(0.06, 0.06), []);
 
   // Cloned neoclassical wall textures with repeat scaled for the 20m-wide front interior wing walls
   const { frontWallMap, frontWallNormalMap, frontArchSpandrelGeo } = useMemo(() => {
@@ -400,78 +394,98 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
     [metalRoughnessMap, metalNormalMap],
   );
 
+  // Split 91.5m marble slab at the palace threshold (z = +35.5) with continuous UVs:
+  // - Indoor Ballroom (z = -47.0..+35.5): no outdoor roof/wall sun-shadow blotches darkening banquet tables
+  // - Outdoor Upper Terrace (z = +35.5..+44.5): keeps crisp outdoor sunlight shadows from gate, flowers & balusters
+  const { ballroomFloorGeo, terraceFloorGeo, marbleFloorMat } = useMemo(() => {
+    const vSplit = 9.0 / 91.5;
+
+    const indoorGeo = new THREE.PlaneGeometry(56, 82.5, 1, 1);
+    const inUv = indoorGeo.attributes.uv;
+    for (let i = 0; i < inUv.count; i++) {
+      inUv.setY(i, vSplit + inUv.getY(i) * (1 - vSplit));
+    }
+    inUv.needsUpdate = true;
+
+    const outdoorGeo = new THREE.PlaneGeometry(56, 9.0, 1, 1);
+    const outUv = outdoorGeo.attributes.uv;
+    for (let i = 0; i < outUv.count; i++) {
+      outUv.setY(i, outUv.getY(i) * vSplit);
+    }
+    outUv.needsUpdate = true;
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: carraraMarbleMap,
+      normalMap: carraraNormalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughnessMap: carraraRoughnessMap,
+      aoMap: carraraAoMap,
+      aoMapIntensity: 0.45,
+      color: "#faf6ee",
+      roughness: 0.46,
+      metalness: 0.03,
+      envMapIntensity: 1.2,
+    });
+
+    return { ballroomFloorGeo: indoorGeo, terraceFloorGeo: outdoorGeo, marbleFloorMat: floorMat };
+  }, [carraraMarbleMap, carraraNormalMap, carraraRoughnessMap, carraraAoMap]);
+
   useEffect(() => {
     galleryGlassMat.wireframe = wireframe;
     windowFrameMat.wireframe = wireframe;
     champagneGoldMat.wireframe = wireframe;
-  }, [galleryGlassMat, windowFrameMat, champagneGoldMat, wireframe]);
+    marbleFloorMat.wireframe = wireframe;
+  }, [galleryGlassMat, windowFrameMat, champagneGoldMat, marbleFloorMat, wireframe]);
 
   useEffect(() => {
     return () => {
       galleryGlassMat.dispose();
       windowFrameMat.dispose();
       champagneGoldMat.dispose();
+      ballroomFloorGeo.dispose();
+      terraceFloorGeo.dispose();
+      marbleFloorMat.dispose();
     };
-  }, [galleryGlassMat, windowFrameMat, champagneGoldMat]);
+  }, [galleryGlassMat, windowFrameMat, champagneGoldMat, ballroomFloorGeo, terraceFloorGeo, marbleFloorMat]);
 
   return (
     <group>
       {/* Grand Neo-Classical European Royal Palace & Castle Exterior (UNCHANGED) */}
       <PalaceExteriorFacade wireframe={wireframe} />
 
-      {/* Indoor Ballroom + Upper Entrance Terrace Warm Cream Italian Calacatta Marble Floor */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -1.25]} receiveShadow raycast={NOOP_RAYCAST}>
-        <planeGeometry args={[56, 91.5, 1, 1]} />
+      {/* Indoor Ballroom Warm Cream Italian Calacatta Marble Floor (evenly sunlit, zero dark roof shadows) */}
+      <mesh
+        geometry={ballroomFloorGeo}
+        material={marbleFloorMat}
+        rotation-x={-Math.PI / 2}
+        position={[0, 0, -5.75]}
+        raycast={NOOP_RAYCAST}
+      />
+
+      {/* Outdoor Upper Entrance Terrace Warm Cream Marble Floor (keeps crisp outdoor shadows) */}
+      <mesh
+        geometry={terraceFloorGeo}
+        material={marbleFloorMat}
+        rotation-x={-Math.PI / 2}
+        position={[0, 0, 40.0]}
+        receiveShadow
+        raycast={NOOP_RAYCAST}
+      />
+
+      {/* Wide 6.8m Center Satin-Sapphire Ceremony Runway (consistent non-glare satin finish across all angles & FPS!) */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.009, 1.5]} raycast={NOOP_RAYCAST}>
+        <planeGeometry args={[6.8, 86, 1, 1]} />
         <meshStandardMaterial
-          map={carraraMarbleMap}
-          normalMap={carraraNormalMap}
-          normalScale={[0.28, 0.28]}
-          roughnessMap={carraraRoughnessMap}
-          aoMap={carraraAoMap}
-          aoMapIntensity={0.45}
-          color="#faf6ee"
-          roughness={0.46}
-          metalness={0.03}
-          envMapIntensity={1.2}
+          map={whiteAisleRunnerMap}
+          normalMap={whiteAisleRunnerNormalMap}
+          normalScale={[0.08, 0.08]}
+          roughnessMap={whiteAisleRunnerRoughnessMap}
+          color="#86a2c2"
+          roughness={0.82}
+          metalness={0.02}
+          envMapIntensity={0.38}
           wireframe={wireframe}
         />
-      </mesh>
-
-      {/* Wide 6.8m Center Crystal-Sapphire Smoked Mirror Glass Ceremony Runway (lets floating white clouds pop!) */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.009, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
-        <planeGeometry args={[6.8, 86, 1, 1]} />
-        {qualityTier === "high" && !wireframe ? (
-          <MeshReflectorMaterial
-            mirror={0.76}
-            blur={[140, 44]}
-            resolution={384}
-            mixBlur={0.72}
-            mixStrength={0.95}
-            mixContrast={1.12}
-            depthScale={0.28}
-            minDepthThreshold={0.4}
-            maxDepthThreshold={1.4}
-            map={whiteAisleRunnerMap}
-            normalMap={whiteAisleRunnerNormalMap}
-            normalScale={runnerNormalScale}
-            roughnessMap={whiteAisleRunnerRoughnessMap}
-            color="#8ba7c7"
-            roughness={0.12}
-            metalness={0.16}
-          />
-        ) : (
-          <meshStandardMaterial
-            map={whiteAisleRunnerMap}
-            normalMap={whiteAisleRunnerNormalMap}
-            normalScale={[0.06, 0.06]}
-            roughnessMap={whiteAisleRunnerRoughnessMap}
-            color="#9bb5d2"
-            roughness={0.12}
-            metalness={0.14}
-            envMapIntensity={1.65}
-            wireframe={wireframe}
-          />
-        )}
       </mesh>
 
       {/* Pearl-Ice Satin & Brushed Champagne-Gold Inlay Borders along the 6.8m Mirror Runway */}
@@ -479,21 +493,20 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
         const inward = x < 0 ? 1 : -1;
         return (
           <group key={idx}>
-            {/* Satin pearl-ice border strip framing the crystal-sapphire mirror runway */}
-            <mesh rotation-x={-Math.PI / 2} position={[x, 0.013, 1.5]} receiveShadow raycast={NOOP_RAYCAST}>
+            {/* Satin pearl-ice border strip framing the ceremony runway */}
+            <mesh rotation-x={-Math.PI / 2} position={[x, 0.013, 1.5]} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[0.14, 86]} />
               <meshStandardMaterial
-                color="#e6eef8"
-                roughness={0.14}
-                metalness={0.08}
-                envMapIntensity={1.55}
+                color="#dce5f0"
+                roughness={0.42}
+                metalness={0.04}
+                envMapIntensity={0.65}
               />
             </mesh>
             {/* Inner Champagne Gold metallic pinstripe */}
             <mesh
               rotation-x={-Math.PI / 2}
               position={[x + inward * 0.085, 0.014, 1.5]}
-              receiveShadow
               raycast={NOOP_RAYCAST}
               material={champagneGoldMat}
             >
@@ -503,7 +516,6 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
             <mesh
               rotation-x={-Math.PI / 2}
               position={[x - inward * 0.082, 0.014, 1.5]}
-              receiveShadow
               raycast={NOOP_RAYCAST}
               material={champagneGoldMat}
             >
