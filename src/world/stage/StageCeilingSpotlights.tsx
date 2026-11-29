@@ -429,7 +429,7 @@ export function StageCeilingSpotlights({ wireframe = false }: StageCeilingSpotli
         inst.computeBoundingSphere();
       }
     });
-  }, [spots]);
+  }, [spots, wireframe, geos, mats]);
 
   useFrame((state, delta) => {
     timeUniform.value = state.clock.elapsedTime;

@@ -326,7 +326,7 @@ export function NightUplightBatch({
         inst.computeBoundingSphere();
       }
     });
-  }, [items]);
+  }, [items, wireframe, geos, mats]);
 
   useFrame((state, delta) => {
     timeUniform.value = state.clock.elapsedTime;

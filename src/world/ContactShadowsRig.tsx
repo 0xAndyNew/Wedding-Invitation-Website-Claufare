@@ -263,6 +263,13 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
   }, []);
 
   useEffect(() => {
+    return () => {
+      quadGeo.dispose();
+    };
+  }, [quadGeo]);
+
+  useEffect(() => {
+    if (wireframe) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
@@ -299,7 +306,7 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
       if (stripInstRef.current.instanceColor) stripInstRef.current.instanceColor.needsUpdate = true;
       stripInstRef.current.computeBoundingSphere();
     }
-  }, [radialSpecs, stripSpecs]);
+  }, [radialSpecs, stripSpecs, wireframe]);
 
   if (wireframe) return null;
 

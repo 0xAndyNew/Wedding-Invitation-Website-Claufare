@@ -377,7 +377,18 @@ export function CameraRig() {
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         prevPinchDist = Math.hypot(dx, dy);
         activeButton = null;
+        activePointerId = null;
+        liveTourState.isDraggingLook = false;
       }
+    };
+
+    const handleWindowBlur = () => {
+      pressedKeys.current.clear();
+      activeButton = null;
+      activePointerId = null;
+      prevPinchDist = null;
+      liveTourState.isDraggingLook = false;
+      dom.style.cursor = "grab";
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -408,24 +419,30 @@ export function CameraRig() {
     dom.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
     dom.addEventListener("wheel", handleWheel, { passive: false });
     dom.addEventListener("touchstart", handleTouchStart, { passive: true });
     dom.addEventListener("touchmove", handleTouchMove, { passive: false });
     dom.addEventListener("touchend", handleTouchEnd, { passive: true });
+    dom.addEventListener("touchcancel", handleTouchEnd, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
 
     return () => {
       dom.removeEventListener("contextmenu", handleContextMenu);
       dom.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
       dom.removeEventListener("wheel", handleWheel);
       dom.removeEventListener("touchstart", handleTouchStart);
       dom.removeEventListener("touchmove", handleTouchMove);
       dom.removeEventListener("touchend", handleTouchEnd);
+      dom.removeEventListener("touchcancel", handleTouchEnd);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
     };
   }, [camera, gl]);
 

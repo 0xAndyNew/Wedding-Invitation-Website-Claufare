@@ -386,7 +386,7 @@ export function DragonPhoenixGate({ position = [0, 0, -0.18], wireframe }: Drago
   const handlePointerOut = () => {
     plaqueHoveredRef.current = false;
     useWeddingStore.getState().setHoveredLabel(null);
-    document.body.style.cursor = "grab";
+    document.body.style.cursor = "";
   };
 
   return (

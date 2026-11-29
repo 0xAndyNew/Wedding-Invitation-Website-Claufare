@@ -437,6 +437,8 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
 
   useEffect(() => {
     return () => {
+      guideLine.geometry.dispose();
+      lineMat.dispose();
       galleryGlassMat.dispose();
       windowFrameMat.dispose();
       champagneGoldMat.dispose();
@@ -444,7 +446,16 @@ export function HallArchitecture({ wireframe }: HallArchitectureProps) {
       terraceFloorGeo.dispose();
       marbleFloorMat.dispose();
     };
-  }, [galleryGlassMat, windowFrameMat, champagneGoldMat, ballroomFloorGeo, terraceFloorGeo, marbleFloorMat]);
+  }, [
+    guideLine,
+    lineMat,
+    galleryGlassMat,
+    windowFrameMat,
+    champagneGoldMat,
+    ballroomFloorGeo,
+    terraceFloorGeo,
+    marbleFloorMat,
+  ]);
 
   return (
     <group>

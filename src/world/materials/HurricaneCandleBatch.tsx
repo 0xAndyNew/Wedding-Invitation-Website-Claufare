@@ -793,7 +793,7 @@ export function HurricaneCandleBatch({
         inst.computeBoundingSphere();
       }
     });
-  }, [items, hasNightAura]);
+  }, [items, hasNightAura, wireframe, geos, mats]);
 
   // Single lightweight GPU uniform & optional cluster pointLight update per frame
   useFrame((state, delta) => {

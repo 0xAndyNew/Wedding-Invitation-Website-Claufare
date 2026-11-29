@@ -264,6 +264,9 @@ export const useWeddingStore = create<WeddingStore>((set, get) => ({
   },
 
   openHotspotModal: (modal, cameraFocus) => {
+    if (typeof document !== "undefined") {
+      document.body.style.cursor = "";
+    }
     if (cameraFocus) {
       liveTourState.manualFocusActive = true;
       liveTourState.freeRoamActive = false;

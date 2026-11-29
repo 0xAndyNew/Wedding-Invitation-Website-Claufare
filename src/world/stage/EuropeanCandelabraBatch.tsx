@@ -641,7 +641,7 @@ export function EuropeanCandelabraBatch({
         inst.computeBoundingSphere();
       }
     });
-  }, [positions]);
+  }, [positions, wireframe, geos, mats]);
 
   useFrame((state, delta) => {
     timeUniform.value = state.clock.elapsedTime;

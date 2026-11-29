@@ -52,6 +52,13 @@ export async function GET(
 
   const ext = path.extname(targetPath).toLowerCase();
   const contentType = MIME_BY_EXT[ext] ?? "application/octet-stream";
+  const securityHeaders: Record<string, string> = {
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (contentType === "image/svg+xml" || contentType === "application/octet-stream") {
+    securityHeaders["Content-Security-Policy"] =
+      "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+  }
   const total = stat.size;
   const rangeHeader = request.headers.get("range");
 
@@ -63,7 +70,7 @@ export async function GET(
     if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || end >= total || start > end) {
       return new Response(null, {
         status: 416,
-        headers: { "Content-Range": `bytes */${total}` },
+        headers: { "Content-Range": `bytes */${total}`, ...securityHeaders },
       });
     }
 
@@ -79,6 +86,7 @@ export async function GET(
         "Content-Range": `bytes ${start}-${end}/${total}`,
         "Accept-Ranges": "bytes",
         "Cache-Control": "public, max-age=31536000, immutable",
+        ...securityHeaders,
       },
     });
   }
@@ -93,6 +101,7 @@ export async function GET(
       "Content-Length": String(total),
       "Accept-Ranges": "bytes",
       "Cache-Control": "public, max-age=31536000, immutable",
+      ...securityHeaders,
     },
   });
 }

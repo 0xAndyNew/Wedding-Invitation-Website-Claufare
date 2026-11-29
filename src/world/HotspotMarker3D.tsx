@@ -47,6 +47,9 @@ export function HotspotMarker3D({
         onClick={(e) => {
           if (e.delta > 6 || liveTourState.isDraggingLook) return;
           e.stopPropagation();
+          setHovered(false);
+          useWeddingStore.getState().setHoveredLabel(null);
+          document.body.style.cursor = "";
           playClickChime(useWeddingStore.getState().soundEnabled);
           onActivate();
         }}
@@ -60,7 +63,7 @@ export function HotspotMarker3D({
         onPointerOut={() => {
           setHovered(false);
           useWeddingStore.getState().setHoveredLabel(null);
-          document.body.style.cursor = "grab";
+          document.body.style.cursor = "";
         }}
       >
         <sphereGeometry args={[0.42, 8, 8]} />

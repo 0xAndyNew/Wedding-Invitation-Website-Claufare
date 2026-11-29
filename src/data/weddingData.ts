@@ -561,8 +561,19 @@ export const DEFAULT_WEDDING_SITE_DATA: WeddingSiteData = {
 export function safeTextureUrl(url: string | undefined, fallback: string): string {
   const trimmed = (url ?? "").trim();
   if (!trimmed) return fallback;
-  if (trimmed.startsWith("/") || trimmed.startsWith("data:") || trimmed.includes("vietqr.io")) {
+  if ((trimmed.startsWith("/") && !trimmed.startsWith("//")) || trimmed.startsWith("data:image/")) {
     return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "img.vietqr.io" || parsed.hostname === "api.vietqr.io")
+    ) {
+      return trimmed;
+    }
+  } catch {
+    // Ignore invalid URL and use fallback
   }
   return fallback;
 }

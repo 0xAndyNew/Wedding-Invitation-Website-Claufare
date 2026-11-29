@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
@@ -114,6 +114,14 @@ export function SparkleParticles() {
     g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return { burstGeo: g, burstDirs: dirs };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      petalGeo.dispose();
+      ambientPointsGeo.dispose();
+      burstGeo.dispose();
+    };
+  }, [petalGeo, ambientPointsGeo, burstGeo]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;

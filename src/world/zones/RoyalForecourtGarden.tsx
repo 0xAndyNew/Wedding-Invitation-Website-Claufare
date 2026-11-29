@@ -899,7 +899,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         const swayZ = Math.cos(t * dp.swayFreq * 0.8 + dp.phase * 9.0) * dp.swayAmp * 0.75;
         // Fade petal scale gently right at spawn (top) and landing (ground) for seamless looping
         const edgeFade = Math.min(1, cycle * 8, (1 - cycle) * 8);
-        const s = dp.scale * edgeFade;
+        const s = Math.max(1e-4, dp.scale * edgeFade);
 
         dummyPetal.position.set(dp.baseX + breezeDrift + swayX, y, dp.baseZ + breezeDrift * 0.38 + swayZ);
         dummyPetal.rotation.set(

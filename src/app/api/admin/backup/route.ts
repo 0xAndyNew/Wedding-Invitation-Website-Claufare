@@ -3,7 +3,10 @@ import { getAdminSession } from "@/lib/auth";
 import { exportSqliteBackupBuffer, getAdminDashboardData } from "@/lib/db";
 
 function escapeCsvCell(val: string | number | boolean): string {
-  const s = String(val ?? "");
+  let s = String(val ?? "");
+  if (typeof val === "string" && /^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
     return `"${s.replace(/"/g, '""')}"`;
   }

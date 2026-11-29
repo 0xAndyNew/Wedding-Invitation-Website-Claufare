@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { detectInitialDpr, useWeddingStore } from "@/state/useWeddingStore";
 import { CameraRig } from "@/world/CameraRig";
 import { QualityScaler } from "@/world/QualityScaler";
+import { SceneErrorBoundary } from "@/world/SceneErrorBoundary";
 import { LightingAndPost } from "@/world/LightingAndPost";
 import { HallArchitecture } from "@/world/HallArchitecture";
 import { preloadTierModels } from "@/world/materials/useBotanicalGLB";
@@ -59,6 +60,9 @@ export function WeddingWorldCanvas() {
 
   useEffect(() => {
     setIsMounted(true);
+    return () => {
+      document.body.style.cursor = "";
+    };
   }, []);
 
   // Quietly pre-fetch Tier 1..4 GLB binaries over the network once Tier 0 has rendered
@@ -154,30 +158,40 @@ export function WeddingWorldCanvas() {
           <GroundMist />
           <SparkleParticles />
 
-          <Suspense fallback={null}>
-            <RoyalForecourtGarden wireframe={wireframeMode} />
-          </Suspense>
+          <SceneErrorBoundary>
+            <Suspense fallback={null}>
+              <RoyalForecourtGarden wireframe={wireframeMode} />
+            </Suspense>
+          </SceneErrorBoundary>
 
           {/* Tiers 1-4: Staggered interior zones mounted smoothly behind the scenes after opening */}
           {mountedTier >= 1 && (
-            <Suspense fallback={null}>
-              <EntranceZone wireframe={wireframeMode} />
-            </Suspense>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <EntranceZone wireframe={wireframeMode} />
+              </Suspense>
+            </SceneErrorBoundary>
           )}
           {mountedTier >= 2 && (
-            <Suspense fallback={null}>
-              <BanquetZone wireframe={wireframeMode} />
-            </Suspense>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <BanquetZone wireframe={wireframeMode} />
+              </Suspense>
+            </SceneErrorBoundary>
           )}
           {mountedTier >= 3 && (
-            <Suspense fallback={null}>
-              <AisleZone wireframe={wireframeMode} />
-            </Suspense>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <AisleZone wireframe={wireframeMode} />
+              </Suspense>
+            </SceneErrorBoundary>
           )}
           {mountedTier >= 4 && (
-            <Suspense fallback={null}>
-              <StageZone wireframe={wireframeMode} />
-            </Suspense>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <StageZone wireframe={wireframeMode} />
+              </Suspense>
+            </SceneErrorBoundary>
           )}
         </Canvas>
       )}

@@ -160,7 +160,7 @@ export function ConcertGrandPiano({
         }}
         onPointerOut={() => {
           useWeddingStore.getState().setHoveredLabel(null);
-          document.body.style.cursor = "grab";
+          document.body.style.cursor = "";
         }}
       >
         <cylinderGeometry args={[2.0, 2.1, 2.3, 14]} />

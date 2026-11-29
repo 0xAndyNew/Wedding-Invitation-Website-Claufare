@@ -9,7 +9,27 @@ import { getAdminSession } from "@/lib/auth";
 import { ensureDataDirectories, UPLOADS_DIR } from "@/lib/db";
 
 const SAFE_UPLOAD_ID = /^[a-zA-Z0-9_-]{8,64}$/;
-const SAFE_EXT = /^\.[a-z0-9]{1,10}$/;
+const ALLOWED_IMAGE_EXTS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+  ".avif",
+  ".bmp",
+  ".svg",
+]);
+const ALLOWED_AUDIO_EXTS = new Set([
+  ".mp3",
+  ".m4a",
+  ".aac",
+  ".ogg",
+  ".oga",
+  ".wav",
+  ".flac",
+  ".webm",
+  ".mp4",
+]);
 
 export async function POST(request: Request) {
   const session = await getAdminSession();
@@ -39,11 +59,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Thông tin phân mảnh không hợp lệ." }, { status: 400 });
     }
 
-    const ext = SAFE_EXT.test(rawExt)
-      ? rawExt
-      : kind === "audio"
-        ? ".mp3"
-        : ".jpg";
+    const allowedSet = kind === "audio" ? ALLOWED_AUDIO_EXTS : ALLOWED_IMAGE_EXTS;
+    if (rawExt && !allowedSet.has(rawExt)) {
+      return NextResponse.json(
+        { error: "Định dạng file tải lên không được hỗ trợ." },
+        { status: 400 },
+      );
+    }
+    const ext = rawExt || (kind === "audio" ? ".mp3" : ".jpg");
 
     const tmpPath = path.join(UPLOADS_DIR, "tmp", `${uploadId}.part`);
     if (chunkIndex > 0 && !fs.existsSync(tmpPath)) {

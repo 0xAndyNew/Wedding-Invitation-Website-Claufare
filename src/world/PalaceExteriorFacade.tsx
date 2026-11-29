@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
 import { useWeddingStore } from "@/state/useWeddingStore";
+import { SceneErrorBoundary } from "@/world/SceneErrorBoundary";
 import {
   NightUplightBatch,
   type NightUplightSpec,
@@ -178,7 +179,7 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
     sparkleGlowMap,
   } = useMemo(() => getWeddingProceduralTextures(), []);
 
-  const { materials, sideBoxMaterials } = useMemo(() => {
+  const { materials, sideBoxMaterials, clonedTextures } = useMemo(() => {
     const wingStoneMap = limestoneAshlarMap.clone();
     wingStoneMap.repeat.set(4, 3.2);
 
@@ -294,6 +295,15 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
         sideLimestone,
         sideLimestone,
       ],
+      clonedTextures: [
+        wingStoneMap,
+        wingNormMap,
+        wingRoughMap,
+        wingAoMap,
+        sideStoneMap,
+        sideNormMap,
+        sideRoughMap,
+      ],
     };
   }, [
     limestoneAshlarMap,
@@ -406,6 +416,14 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
       mansardRoofGeo,
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      Object.values(geometries).forEach((g) => g.dispose());
+      Object.values(materials).forEach((m) => m.dispose());
+      clonedTextures.forEach((t) => t.dispose());
+    };
+  }, [geometries, materials, clonedTextures]);
 
   const instances = useMemo(() => {
     const balusterPositions: [number, number, number][] = [];
@@ -668,9 +686,13 @@ export function PalaceExteriorFacade({ wireframe }: PalaceExteriorFacadeProps) {
               <cylinderGeometry args={[0.98, 0.98, 0.1, 32]} />
               <primitive object={materials.carvedIvory} attach="material" />
             </mesh>
-            <Text position={[0, 0, 0.08]} fontSize={0.58} color="#70521a" anchorX="center" anchorY="middle">
-              {monogram}
-            </Text>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <Text position={[0, 0, 0.08]} fontSize={0.58} color="#70521a" anchorX="center" anchorY="middle">
+                  {monogram}
+                </Text>
+              </Suspense>
+            </SceneErrorBoundary>
           </group>
           <mesh position={[0, 4.48, 0.2]} castShadow raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.12, 0.34, 0.95, 14]} />

@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { playClickChime } from "@/audio/weddingSound";
 import { BANQUET_TABLES, FEAST_COURSES } from "@/data/weddingData";
 import type { BanquetTableMeta, FeastCourse } from "@/types/wedding";
-import { liveTourState, useWeddingStore } from "@/state/useWeddingStore";
+import {
+  detectInitialQualityTier,
+  liveTourState,
+  useWeddingStore,
+} from "@/state/useWeddingStore";
 import { HotspotMarker3D } from "@/world/HotspotMarker3D";
 import { CrystalChandelierRig } from "@/world/CrystalChandelierRig";
 import {
@@ -229,8 +233,10 @@ export function BanquetZone({ wireframe }: ZoneProps) {
 
   const centerpiece = useTableCenterpieceGLB();
   const rawDishTextures = useTexture(DISH_IMAGE_URLS);
-  const qualityTier = useWeddingStore((s) => s.qualityTier);
-  const dishTexSize = qualityTier === "balanced" ? 256 : 384;
+  const dishTexSize = useMemo(
+    () => (detectInitialQualityTier() === "balanced" ? 256 : 384),
+    [],
+  );
 
   const dishTextureSets = useMemo(
     () =>
@@ -922,7 +928,7 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         inst.computeBoundingSphere();
       }
     });
-  }, []);
+  }, [geo, centerpiece, customMats, dishMats]);
 
   const resolveClickedCourse = (table: BanquetTableMeta, hitPoint: THREE.Vector3): FeastCourse | null => {
     const [tx, tz] = table.position;
@@ -962,14 +968,31 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     );
   };
 
+  const dynamicTables = useWeddingStore((s) => s.siteData.banquetTables);
+  const resolvedTables = useMemo(
+    () =>
+      BANQUET_TABLES.map((base, idx) => {
+        const custom = dynamicTables.find((t) => t.id === base.id) ?? dynamicTables[idx];
+        return custom
+          ? {
+              ...base,
+              name: custom.name || base.name,
+              guestGroup: custom.guestGroup || base.guestGroup,
+            }
+          : base;
+      }),
+    [dynamicTables],
+  );
+  const resolvedTablesRef = useRef(resolvedTables);
+  resolvedTablesRef.current = resolvedTables;
+
   const updateHoverUi = (e: ThreeEvent<PointerEvent>) => {
     if (liveTourState.isDraggingLook || e.instanceId === undefined) return;
     const now = performance.now();
     if (now - lastHoverMsRef.current < 45) return;
     lastHoverMsRef.current = now;
 
-    const tables = useWeddingStore.getState().siteData.banquetTables;
-    const table: BanquetTableMeta | undefined = tables[e.instanceId] ?? BANQUET_TABLES[e.instanceId];
+    const table = resolvedTablesRef.current[e.instanceId];
     if (!table) return;
     const course = resolveClickedCourse(table, e.point);
     const nextLabel = course
@@ -987,13 +1010,12 @@ export function BanquetZone({ wireframe }: ZoneProps) {
       lastLabelRef.current = null;
       useWeddingStore.getState().setHoveredLabel(null);
     }
-    document.body.style.cursor = "grab";
+    document.body.style.cursor = "";
   };
 
   const handleTableClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 6 || liveTourState.isDraggingLook || e.instanceId === undefined) return;
-    const tables = useWeddingStore.getState().siteData.banquetTables;
-    const table = tables[e.instanceId] ?? BANQUET_TABLES[e.instanceId];
+    const table = resolvedTablesRef.current[e.instanceId];
     if (!table) return;
     e.stopPropagation();
     clearHoverUi();
@@ -1014,9 +1036,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
     );
   };
 
-  const dynamicTables = useWeddingStore((s) => s.siteData.banquetTables);
-  const vipLeft = dynamicTables[0] ?? BANQUET_TABLES[0];
-  const vipRight = dynamicTables[1] ?? BANQUET_TABLES[1];
+  const vipLeft = resolvedTables[0];
+  const vipRight = resolvedTables[1];
 
   return (
     <group>
@@ -1215,7 +1236,8 @@ export function BanquetZone({ wireframe }: ZoneProps) {
           ref={(el) => {
             feastDishInstRefs.current[idx] = el;
           }}
-          args={[item.geometry, dishMats[idx], TABLE_COUNT]}
+          args={[item.geometry, undefined, TABLE_COUNT]}
+          material={dishMats[idx]}
           frustumCulled={false}
           raycast={NOOP_RAYCAST}
         />
@@ -1470,7 +1492,9 @@ export function BanquetZone({ wireframe }: ZoneProps) {
         castShadows={false}
         receiveShadows={false}
       />
-      <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
+      <Suspense fallback={null}>
+        <LushCeilingCloudBatch items={ceilingClouds} wireframe={wireframe} />
+      </Suspense>
 
       {/* 36 Center-Table Crystal Hurricane Candles glowing softly in Day & radiantly at Night */}
       <HurricaneCandleBatch items={tableCandles} wireframe={wireframe} nightRadiance={2.15} />

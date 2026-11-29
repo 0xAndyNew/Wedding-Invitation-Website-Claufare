@@ -183,7 +183,7 @@ export function RoyalChampagneTower({ position, wireframe, onActivate }: RoyalCh
         }}
         onPointerOut={() => {
           useWeddingStore.getState().setHoveredLabel(null);
-          document.body.style.cursor = "grab";
+          document.body.style.cursor = "";
         }}
       >
         <cylinderGeometry args={[1.3, 1.32, 3.1, 12]} />

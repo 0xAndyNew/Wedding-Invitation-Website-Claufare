@@ -307,6 +307,12 @@ export function LushFloralBatch({
   }, [items, withFairyLights]);
 
   useEffect(() => {
+    return () => {
+      fairyPointsGeo?.dispose();
+    };
+  }, [fairyPointsGeo]);
+
+  useEffect(() => {
     const dummy = new THREE.Object3D();
     const roseTint = new THREE.Color();
     const leafTint = new THREE.Color();
@@ -370,6 +376,13 @@ export function LushFloralBatch({
     aisleCloud,
     aisleCrown,
     stairCascade,
+    stemsMat,
+    rosesMat,
+    leavesMat,
+    aisleRosesMat,
+    aisleLeavesMat,
+    stairRosesMat,
+    stairLeavesMat,
   ]);
 
   if (items.length === 0) return null;
@@ -680,6 +693,13 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
   }, [items]);
 
   useEffect(() => {
+    return () => {
+      ribbonGeo.dispose();
+      cloudFairyGeo?.dispose();
+    };
+  }, [ribbonGeo, cloudFairyGeo]);
+
+  useEffect(() => {
     if (items.length === 0) return;
     const dummy = new THREE.Object3D();
     let rIdx = 0;
@@ -719,7 +739,7 @@ export function LushCeilingCloudBatch({ items, wireframe = false }: BatchProps) 
         }
       },
     );
-  }, [items, ceilingCloud]);
+  }, [items, ceilingCloud, ribbonGeo, rosesMat, leavesMat, garlandsMat, ribbonMat]);
 
   if (items.length === 0) return null;
 

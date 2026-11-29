@@ -884,7 +884,7 @@ function LeftWingGalleryEasels() {
             }}
             onPointerOut={() => {
               useWeddingStore.getState().setHoveredLabel(null);
-              document.body.style.cursor = "grab";
+              document.body.style.cursor = "";
             }}
           >
             <boxGeometry args={[1.18, 0.86, 0.055]} />
@@ -1120,7 +1120,7 @@ function RightWingWishingTree({ wireframe }: { wireframe: boolean }) {
         }}
         onPointerOut={() => {
           useWeddingStore.getState().setHoveredLabel(null);
-          document.body.style.cursor = "grab";
+          document.body.style.cursor = "";
         }}
       >
         <cylinderGeometry args={[1.35, 1.1, 3.4, 10]} />
@@ -1312,7 +1312,7 @@ function RightWingMiniQrTable({ wireframe }: { wireframe: boolean }) {
         }}
         onPointerOut={() => {
           useWeddingStore.getState().setHoveredLabel(null);
-          document.body.style.cursor = "grab";
+          document.body.style.cursor = "";
         }}
       >
         <boxGeometry args={[1.65, 1.95, 1.1]} />

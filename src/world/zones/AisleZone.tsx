@@ -714,7 +714,7 @@ export function AisleZone({ wireframe }: ZoneProps) {
               }}
               onPointerOut={() => {
                 useWeddingStore.getState().setHoveredLabel(null);
-                document.body.style.cursor = "grab";
+                document.body.style.cursor = "";
               }}
             >
               <boxGeometry args={[1.42, 0.98, 0.065]} />

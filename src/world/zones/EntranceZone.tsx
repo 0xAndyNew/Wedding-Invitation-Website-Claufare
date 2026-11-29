@@ -237,7 +237,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           }}
           onPointerOut={() => {
             useWeddingStore.getState().setHoveredLabel(null);
-            document.body.style.cursor = "grab";
+            document.body.style.cursor = "";
           }}
         >
           <boxGeometry args={[1.06, 1.48, 0.055]} />
@@ -310,7 +310,7 @@ export function EntranceZone({ wireframe }: ZoneProps) {
           }}
           onPointerOut={() => {
             useWeddingStore.getState().setHoveredLabel(null);
-            document.body.style.cursor = "grab";
+            document.body.style.cursor = "";
           }}
         >
           <boxGeometry args={[2.3, 1.46, 0.065]} />

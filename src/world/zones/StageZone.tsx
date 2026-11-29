@@ -192,9 +192,10 @@ export function StageZone({ wireframe }: ZoneProps) {
 
   useEffect(() => {
     return () => {
+      geo.archCol.dispose();
       stepMaterials.forEach((m) => m.dispose());
     };
-  }, [stepMaterials]);
+  }, [geo, stepMaterials]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -467,7 +468,7 @@ export function StageZone({ wireframe }: ZoneProps) {
           }}
           onPointerOut={() => {
             useWeddingStore.getState().setHoveredLabel(null);
-            document.body.style.cursor = "grab";
+            document.body.style.cursor = "";
           }}
         >
           <boxGeometry args={[6.95, 4.5, 0.14]} />
@@ -532,7 +533,7 @@ export function StageZone({ wireframe }: ZoneProps) {
             }}
             onPointerOut={() => {
               useWeddingStore.getState().setHoveredLabel(null);
-              document.body.style.cursor = "grab";
+              document.body.style.cursor = "";
             }}
           >
             <boxGeometry args={[4.88, 3.28, 0.12]} />
@@ -621,7 +622,7 @@ export function StageZone({ wireframe }: ZoneProps) {
           }}
           onPointerOut={() => {
             useWeddingStore.getState().setHoveredLabel(null);
-            document.body.style.cursor = "grab";
+            document.body.style.cursor = "";
           }}
         >
           <cylinderGeometry args={[1.28, 1.28, 3.3, 10]} />
