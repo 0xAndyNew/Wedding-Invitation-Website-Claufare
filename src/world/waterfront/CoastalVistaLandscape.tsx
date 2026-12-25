@@ -152,15 +152,10 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
 
   const gullInstRef = useRef<THREE.InstancedMesh>(null);
 
-  // Create ocean shader material ONCE and update uDetailLevel uniform on tier switch (zero mid-tour shader recompile!)
   const oceanMat = useMemo(
-    () => createCoastalOceanMaterial(SUN_WORLD_DIRECTION, "high"),
-    [],
+    () => createCoastalOceanMaterial(SUN_WORLD_DIRECTION, qualityTier),
+    [qualityTier],
   );
-
-  useEffect(() => {
-    oceanMat.uniforms.uDetailLevel.value = qualityTier === "high" ? 1.0 : 0.0;
-  }, [oceanMat, qualityTier]);
 
   const gullMat = useMemo(
     () =>
@@ -202,8 +197,8 @@ export function CoastalVistaLandscape({ wireframe }: CoastalVistaLandscapeProps)
   const geometries = useMemo(() => {
     const ocean = createSubdividedOceanDiscGeometry(
       OCEAN_RADIUS,
-      qualityTier === "high" ? 96 : 64,
-      qualityTier === "high" ? 112 : 76,
+      qualityTier === "high" ? 160 : 108,
+      qualityTier === "high" ? 180 : 120,
     );
 
     const gullBase = createSeagullGeometry();

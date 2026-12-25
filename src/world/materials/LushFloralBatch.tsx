@@ -35,159 +35,6 @@ interface BatchProps {
 
 const NOOP_RAYCAST = () => null;
 
-interface SharedFloralMaterialSet {
-  stemsMat: THREE.MeshStandardMaterial;
-  rosesMat: THREE.MeshStandardMaterial;
-  leavesMat: THREE.MeshStandardMaterial;
-  aisleRosesMat: THREE.MeshStandardMaterial;
-  aisleLeavesMat: THREE.MeshStandardMaterial;
-  stairRosesMat: THREE.MeshStandardMaterial;
-  stairLeavesMat: THREE.MeshStandardMaterial;
-}
-
-// Cache compiled floral PBR+SSS materials per source material & spotlight mode
-// so mounting 6 LushFloralBatch instances across zones never clones or recompiles 42 duplicate shaders!
-const sharedFloralMaterialCache = new WeakMap<
-  THREE.MeshStandardMaterial,
-  Partial<Record<"std" | "spot", SharedFloralMaterialSet>>
->();
-
-function getOrCreateSharedFloralMaterials(
-  stemsSrc: THREE.MeshStandardMaterial,
-  rosesSrc: THREE.MeshStandardMaterial,
-  leavesSrc: THREE.MeshStandardMaterial,
-  stageCeilingSpotlight: boolean,
-): SharedFloralMaterialSet {
-  const bucketKey = stageCeilingSpotlight ? "spot" : "std";
-  let entry = sharedFloralMaterialCache.get(rosesSrc);
-  if (entry?.[bucketKey]) {
-    return entry[bucketKey]!;
-  }
-
-  const stMat = stemsSrc.clone();
-  stMat.envMapIntensity = 0.62;
-
-  const rsMat = rosesSrc.clone();
-  rsMat.side = THREE.DoubleSide;
-  rsMat.envMapIntensity = 0.58;
-  rsMat.aoMapIntensity = 0.4;
-  applyOrganicTranslucency(rsMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.48,
-    translucencyStrength: 0.32,
-    tintColor: "#f8fbff",
-    innerOcclusionStrength: 0.18,
-    cacheKeySuffix: "glb-v11-sculpted-crystal-roses",
-  });
-
-  const lfMat = leavesSrc.clone();
-  lfMat.side = THREE.DoubleSide;
-  lfMat.envMapIntensity = 0.72;
-  applyOrganicTranslucency(lfMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.54,
-    translucencyStrength: 0.44,
-    tintColor: "#def5a8",
-    innerOcclusionStrength: 0.14,
-    cacheKeySuffix: "glb-v5-sculpted-rose-leaves",
-  });
-
-  const aRsMat = rosesSrc.clone();
-  aRsMat.side = THREE.DoubleSide;
-  aRsMat.envMapIntensity = 0.42;
-  aRsMat.aoMapIntensity = 0.4;
-  aRsMat.roughness = Math.min(1.0, (aRsMat.roughness ?? 0.6) + 0.12);
-  applyOrganicTranslucency(aRsMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.44,
-    translucencyStrength: 0.24,
-    tintColor: "#f3f6fc",
-    innerOcclusionStrength: 0.24,
-    cacheKeySuffix: "glb-v9-aisle-velvet-roses",
-  });
-
-  const aLfMat = leavesSrc.clone();
-  aLfMat.side = THREE.DoubleSide;
-  aLfMat.envMapIntensity = 0.45;
-  applyOrganicTranslucency(aLfMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.42,
-    translucencyStrength: 0.22,
-    tintColor: "#b8e07c",
-    innerOcclusionStrength: 0.24,
-    cacheKeySuffix: "glb-v9-aisle-emerald-leaves",
-  });
-
-  const sRsMat = rosesSrc.clone();
-  sRsMat.side = THREE.DoubleSide;
-  sRsMat.envMapIntensity = 0.46;
-  sRsMat.aoMapIntensity = 0.42;
-  sRsMat.normalScale.set(0.56, 0.56);
-  sRsMat.roughness = Math.min(1.0, (sRsMat.roughness ?? 0.55) + 0.09);
-  applyOrganicTranslucency(sRsMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.44,
-    translucencyStrength: 0.26,
-    tintColor: "#f5f8ff",
-    innerOcclusionStrength: 0.22,
-    cacheKeySuffix: "glb-v14-stair-balanced-peonies",
-  });
-
-  const sLfMat = leavesSrc.clone();
-  sLfMat.side = THREE.DoubleSide;
-  sLfMat.color.set("#d8ff5e");
-  sLfMat.emissive.set("#5ea814");
-  sLfMat.emissiveIntensity = 0.14;
-  sLfMat.envMapIntensity = 0.66;
-  applyOrganicTranslucency(sLfMat, {
-    sunWorldDir: SUN_WORLD_DIRECTION,
-    wrapAmount: 0.62,
-    translucencyStrength: 0.55,
-    tintColor: "#eeff6e",
-    innerOcclusionStrength: 0.1,
-    cacheKeySuffix: "glb-v12-stair-banana-lime-leaves",
-  });
-
-  if (stageCeilingSpotlight) {
-    applyStageCeilingSpotlight(aRsMat, {
-      strength: 0.58,
-      wrap: 0.42,
-      cacheKeySuffix: "stage-aisle-roses",
-    });
-    applyStageCeilingSpotlight(aLfMat, {
-      strength: 0.48,
-      wrap: 0.42,
-      cacheKeySuffix: "stage-aisle-leaves",
-    });
-    applyStageCeilingSpotlight(sRsMat, {
-      strength: 0.56,
-      wrap: 0.42,
-      cacheKeySuffix: "stage-stair-roses",
-    });
-    applyStageCeilingSpotlight(sLfMat, {
-      strength: 0.46,
-      wrap: 0.42,
-      cacheKeySuffix: "stage-stair-leaves",
-    });
-  }
-
-  const matSet: SharedFloralMaterialSet = {
-    stemsMat: stMat,
-    rosesMat: rsMat,
-    leavesMat: lfMat,
-    aisleRosesMat: aRsMat,
-    aisleLeavesMat: aLfMat,
-    stairRosesMat: sRsMat,
-    stairLeavesMat: sLfMat,
-  };
-  if (!entry) {
-    entry = {};
-    sharedFloralMaterialCache.set(rosesSrc, entry);
-  }
-  entry[bucketKey] = matSet;
-  return matSet;
-}
-
 // Crisp neutral morning-crystal bush tint variations so sky-blue, lime-green & pastel-pink stay vivid!
 const ROSE_BUSH_TINTS = ["#ffffff", "#f9fdff", "#fffafd", "#fafefb"];
 const LEAF_BUSH_TINTS = ["#ffffff", "#f5fced", "#eef8e6", "#f8fdef"];
@@ -272,16 +119,129 @@ export function LushFloralBatch({
     };
   }, [items]);
 
-  const { stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat } = useMemo(
-    () =>
-      getOrCreateSharedFloralMaterials(
-        clumpA.stems.material,
-        clumpA.roses.material,
-        clumpA.leaves.material,
-        stageCeilingSpotlight,
-      ),
-    [clumpA.stems.material, clumpA.roses.material, clumpA.leaves.material, stageCeilingSpotlight],
-  );
+  const { stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat } = useMemo(() => {
+    const stMat = clumpA.stems.material.clone();
+    stMat.envMapIntensity = 0.62;
+
+    // Silky translucent sculpted 3D Crystal-Sky & Pastel-Pink rose petals (neutral sunlit SSS keeps blues crystal-clear!)
+    const rsMat = clumpA.roses.material.clone();
+    rsMat.side = THREE.DoubleSide;
+    rsMat.envMapIntensity = 0.58;
+    rsMat.aoMapIntensity = 0.4;
+    applyOrganicTranslucency(rsMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.48,
+      translucencyStrength: 0.32,
+      tintColor: "#f8fbff",
+      innerOcclusionStrength: 0.18,
+      cacheKeySuffix: "glb-v11-sculpted-crystal-roses",
+    });
+
+    // Fresh spring-emerald 3D sculpted rose leaves & calyx sepals
+    const lfMat = clumpA.leaves.material.clone();
+    lfMat.side = THREE.DoubleSide;
+    lfMat.envMapIntensity = 0.72;
+    applyOrganicTranslucency(lfMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.54,
+      translucencyStrength: 0.44,
+      tintColor: "#def5a8",
+      innerOcclusionStrength: 0.14,
+      cacheKeySuffix: "glb-v5-sculpted-rose-leaves",
+    });
+
+    // Dedicated velvety low-glare petal & emerald leaf materials for indoor white-mirror ceremony aisle florals
+    // (lower HDRI reflection + softer SSS + stronger inner crevice occlusion prevent bright washout & keep colors rich!)
+    const aRsMat = clumpA.roses.material.clone();
+    aRsMat.side = THREE.DoubleSide;
+    aRsMat.envMapIntensity = 0.42;
+    aRsMat.aoMapIntensity = 0.4;
+    aRsMat.roughness = Math.min(1.0, (aRsMat.roughness ?? 0.6) + 0.12);
+    applyOrganicTranslucency(aRsMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.44,
+      translucencyStrength: 0.24,
+      tintColor: "#f3f6fc",
+      innerOcclusionStrength: 0.24,
+      cacheKeySuffix: "glb-v9-aisle-velvet-roses",
+    });
+
+    const aLfMat = clumpA.leaves.material.clone();
+    aLfMat.side = THREE.DoubleSide;
+    aLfMat.envMapIntensity = 0.45;
+    applyOrganicTranslucency(aLfMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.42,
+      translucencyStrength: 0.22,
+      tintColor: "#b8e07c",
+      innerOcclusionStrength: 0.24,
+      cacheKeySuffix: "glb-v9-aisle-emerald-leaves",
+    });
+
+    // Balanced velvety pastel petal material for outdoor staircase cascades (aligned closely with aisle hydrangea luminance!)
+    const sRsMat = clumpA.roses.material.clone();
+    sRsMat.side = THREE.DoubleSide;
+    sRsMat.envMapIntensity = 0.46;
+    sRsMat.aoMapIntensity = 0.42;
+    sRsMat.normalScale.set(0.56, 0.56);
+    sRsMat.roughness = Math.min(1.0, (sRsMat.roughness ?? 0.55) + 0.09);
+    applyOrganicTranslucency(sRsMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.44,
+      translucencyStrength: 0.26,
+      tintColor: "#f5f8ff",
+      innerOcclusionStrength: 0.22,
+      cacheKeySuffix: "glb-v14-stair-balanced-peonies",
+    });
+
+    const sLfMat = clumpA.leaves.material.clone();
+    sLfMat.side = THREE.DoubleSide;
+    sLfMat.color.set("#d8ff5e");
+    sLfMat.emissive.set("#5ea814");
+    sLfMat.emissiveIntensity = 0.14;
+    sLfMat.envMapIntensity = 0.66;
+    applyOrganicTranslucency(sLfMat, {
+      sunWorldDir: SUN_WORLD_DIRECTION,
+      wrapAmount: 0.62,
+      translucencyStrength: 0.55,
+      tintColor: "#eeff6e",
+      innerOcclusionStrength: 0.1,
+      cacheKeySuffix: "glb-v12-stair-banana-lime-leaves",
+    });
+
+    if (stageCeilingSpotlight) {
+      applyStageCeilingSpotlight(aRsMat, {
+        strength: 0.58,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-aisle-roses",
+      });
+      applyStageCeilingSpotlight(aLfMat, {
+        strength: 0.48,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-aisle-leaves",
+      });
+      applyStageCeilingSpotlight(sRsMat, {
+        strength: 0.56,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-stair-roses",
+      });
+      applyStageCeilingSpotlight(sLfMat, {
+        strength: 0.46,
+        wrap: 0.42,
+        cacheKeySuffix: "stage-stair-leaves",
+      });
+    }
+
+    return {
+      stemsMat: stMat,
+      rosesMat: rsMat,
+      leavesMat: lfMat,
+      aisleRosesMat: aRsMat,
+      aisleLeavesMat: aLfMat,
+      stairRosesMat: sRsMat,
+      stairLeavesMat: sLfMat,
+    };
+  }, [clumpA.stems.material, clumpA.roses.material, clumpA.leaves.material, stageCeilingSpotlight]);
 
   useEffect(() => {
     stemsMat.wireframe = wireframe;
@@ -292,6 +252,18 @@ export function LushFloralBatch({
     stairRosesMat.wireframe = wireframe;
     stairLeavesMat.wireframe = wireframe;
   }, [stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat, wireframe]);
+
+  useEffect(() => {
+    return () => {
+      stemsMat.dispose();
+      rosesMat.dispose();
+      leavesMat.dispose();
+      aisleRosesMat.dispose();
+      aisleLeavesMat.dispose();
+      stairRosesMat.dispose();
+      stairLeavesMat.dispose();
+    };
+  }, [stemsMat, rosesMat, leavesMat, aisleRosesMat, aisleLeavesMat, stairRosesMat, stairLeavesMat]);
 
   const fairyPointsGeo = useMemo(() => {
     if (!withFairyLights || items.length === 0) return null;

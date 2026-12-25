@@ -772,7 +772,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     });
 
     // Initial LOD0/LOD1 split from starting courtyard camera position so static shadows bake all 14 trees immediately
-    syncTreeLodInstances(new THREE.Vector3(0, 1.0, 61.5), qualityTier === "high" ? 14 : 7);
+    syncTreeLodInstances(new THREE.Vector3(0, 1.0, 61.5), qualityTier === "high" ? 26 : 13);
     lastLodCamPosRef.current.set(Infinity, Infinity, Infinity);
 
     // Populate scattered fallen pink petals around all 14 tree bases (soil mound, coping rim, turf & marble plaza)
@@ -886,11 +886,10 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
     ) {
       lastLodCamPosRef.current.copy(camPos);
       lastLodTierRef.current = qualityTier;
-      syncTreeLodInstances(camPos, qualityTier === "high" ? 14 : 7);
+      syncTreeLodInstances(camPos, qualityTier === "high" ? 26 : 13);
     }
 
-    // Skip per-frame drifting petal matrix updates when the outdoor garden is hidden behind the palace walls
-    if (driftingPetalInstRef.current && camPos.z > 22) {
+    if (driftingPetalInstRef.current) {
       for (let idx = 0; idx < driftingPetals.length; idx++) {
         const dp = driftingPetals[idx];
         const cycle = (t * dp.speed + dp.phase) % 1;
@@ -918,8 +917,8 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
 
   return (
     <group>
-      {/* PBR Lit Garden Flower Beds (grounded by ContactShadowsRig AO pools -> skip expensive shadow pass) */}
-      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows={false} />
+      {/* PBR Lit & Shadow-Casting Garden Flower Beds */}
+      <LushFloralBatch items={bouquets} wireframe={wireframe} withFairyLights castShadows />
 
       {/* Ultra-Lush Pastel Wedding Floral Cascades on Both Sides of the Grand 8-Step Marble Staircase */}
       <LushFloralBatch
@@ -927,7 +926,7 @@ export function RoyalForecourtGarden({ wireframe }: GardenProps) {
         wireframe={wireframe}
         withFairyLights
         fairyLightOpacity={0.32}
-        castShadows={false}
+        castShadows
       />
 
       {/* Animated Multi-Color 3D Butterflies fluttering gracefully around all 6 Parterre Rose Gardens */}

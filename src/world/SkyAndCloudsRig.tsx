@@ -75,14 +75,12 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     );
   }
 
-  // Smooth multi-octave 2D FBM for cirrus & macro weather map (adaptive octaves for high FPS)
+  // Smooth multi-octave 2D FBM for cirrus & macro weather map
   float fbm2(vec2 p) {
     float v = 0.0;
     float a = 0.5;
     mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
-    int octs = uQuality > 0.5 ? 3 : 2;
-    for (int i = 0; i < 3; i++) {
-      if (i >= octs) break;
+    for (int i = 0; i < 4; i++) {
       v += a * valueNoise2(p);
       p = m * p * 2.04 + vec2(1.7, 9.2);
       a *= 0.5;
@@ -90,15 +88,16 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     return v;
   }
 
-  // Billowy FBM for photographic fair-weather cumulus clouds (adaptive 4 / 2 octaves)
+  // High-detail 6-octave billowy FBM for photographic fair-weather cumulus clouds (zero banding, zero grain!)
   float cloudFbm(vec2 p) {
     float v = 0.0;
     float a = 0.5;
     mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
-    int octs = uQuality > 0.5 ? 4 : 2;
-    for (int i = 0; i < 4; i++) {
+    int octs = uQuality > 0.5 ? 6 : 4;
+    for (int i = 0; i < 6; i++) {
       if (i >= octs) break;
       float n = valueNoise2(p);
+      // Slight billow shaping on primary octaves creates authentic cauliflower cumulus puffs
       float b = i < 2 ? mix(n, 1.0 - abs(n * 2.0 - 1.0), 0.28) : n;
       v += a * b;
       p = m * p * 2.06 + vec2(3.1, -1.9);
@@ -107,14 +106,15 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     return v;
   }
 
-  // Sculpted fair-weather Mediterranean cumulus density (~38% bold sunlit white banks over vivid blue sky)
+  // Sculpted fair-weather Mediterranean cumulus density (~38% bold sunlit white banks over vivid blue sky, Ref 2!)
   float sampleCumulusLayer(vec2 p, float windT) {
     vec2 wp = p + vec2(windT * 0.018, windT * 0.007);
-    vec2 warp = uQuality > 0.5
-      ? vec2(valueNoise2(wp * 0.62 + vec2(1.4, -2.1)), valueNoise2(wp * 0.62 + vec2(-3.2, 4.7))) - 0.5
-      : vec2(0.0);
-    float macro = fbm2(wp * 0.34 + warp * 0.32);
-    float detail = cloudFbm(wp * 1.12 + warp * 0.42);
+    vec2 warp = vec2(
+      fbm2(wp * 0.55 + vec2(1.4, -2.1)),
+      fbm2(wp * 0.55 + vec2(-3.2, 4.7))
+    ) - 0.5;
+    float macro = fbm2(wp * 0.34 + warp * 0.36);
+    float detail = cloudFbm(wp * 1.12 + warp * 0.46);
     float shape = macro * 0.58 + detail * 0.42;
     return smoothstep(0.47, 0.72, shape);
   }
@@ -191,11 +191,12 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
     }
 
     // 3. High-altitude silky wind-sheared Cirrus clouds (above the cumulus deck)
-    if (dir.y > 0.025 && uQuality > 0.5) {
+    if (dir.y > 0.025) {
       vec2 cUv = dir.xz / (dir.y + 0.18) * 0.95 + vec2(uTime * 0.0038, uTime * 0.0014);
-      vec2 warp = vec2(valueNoise2(cUv * 1.4), valueNoise2(cUv * 1.4 + vec2(4.2, -3.1)));
+      vec2 warp = vec2(fbm2(cUv * 1.4), fbm2(cUv * 1.4 + vec2(4.2, -3.1)));
       float wisp = fbm2(cUv * vec2(1.0, 2.3) + warp * 0.65);
-      float cirrus = smoothstep(0.50, 0.84, wisp)
+      float detail = fbm2(cUv * vec2(2.6, 5.2) - vec2(uTime * 0.002, 0.0));
+      float cirrus = smoothstep(0.52, 0.84, wisp * 0.66 + detail * 0.34)
                    * smoothstep(0.03, 0.22, up)
                    * (1.0 - smoothstep(0.75, 0.98, up));
       vec3 dayCirrus = mix(vec3(0.97, 0.985, 1.0), vec3(1.0, 0.95, 0.84), pow(sunCos, 4.0) * 0.65);
@@ -215,8 +216,8 @@ const SKY_DOME_FRAGMENT_SHADER = /* glsl */ `
       if (dens > 0.002) {
         // Directional offset samples toward sun/moon compute crisp 3D sunlit tops & cool blue-grey undersides!
         vec2 sunStep = normalize(lightDir.xz + vec2(0.0001));
-        float densSunNear = sampleCumulusLayer(cloudP + sunStep * 0.14, uTime);
-        float densSunFar  = uQuality > 0.5 ? sampleCumulusLayer(cloudP + sunStep * 0.32, uTime) : densSunNear;
+        float densSunNear = sampleCumulusLayer(cloudP + sunStep * 0.12, uTime);
+        float densSunFar  = sampleCumulusLayer(cloudP + sunStep * 0.32, uTime);
 
         // Directional derivative relief (faces toward sun glow pure cream-white; leeward underside shades cool slate-blue)
         float relief = clamp((dens - densSunNear) * 2.15 + 0.56, 0.0, 1.0);

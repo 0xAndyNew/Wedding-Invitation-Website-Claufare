@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
-import { useWeddingStore } from "@/state/useWeddingStore";
 import { BANQUET_TABLES, LOVE_STORY_MILESTONES } from "@/data/weddingData";
 import {
   BLOSSOM_TREES,
@@ -93,7 +92,6 @@ function createSoftStripAoTexture(): THREE.CanvasTexture {
  *    with polygonOffset & depthWrite=false -> 0ms per-frame depth render cost, 0 z-fighting.
  */
 export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }) {
-  const qualityTier = useWeddingStore((s) => s.qualityTier);
   const radialInstRef = useRef<THREE.InstancedMesh>(null);
   const stripInstRef = useRef<THREE.InstancedMesh>(null);
 
@@ -314,19 +312,17 @@ export function ContactShadowsRig({ wireframe = false }: { wireframe?: boolean }
 
   return (
     <group>
-      {/* Baked silhouette ContactShadows at the Entrance Arch & Reception Focal Zone (high tier only; AO pools cover all tiers) */}
-      {qualityTier === "high" && (
-        <ContactShadows
-          position={[0, 0.012, 36.8]}
-          scale={18}
-          resolution={512}
-          blur={2.2}
-          far={6.5}
-          opacity={0.38}
-          color="#15253b"
-          frames={1}
-        />
-      )}
+      {/* Baked silhouette ContactShadows at the Entrance Arch & Reception Focal Zone */}
+      <ContactShadows
+        position={[0, 0.012, 36.8]}
+        scale={18}
+        resolution={512}
+        blur={2.2}
+        far={6.5}
+        opacity={0.38}
+        color="#15253b"
+        frames={1}
+      />
 
       {/* Analytical Soft Radial Contact-AO Pools (Columns, 36 Tables, 216 Chairs, Trees, Pedestals) */}
       <instancedMesh
