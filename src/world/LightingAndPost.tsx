@@ -115,7 +115,7 @@ export function LightingAndPost({ shadowBakeKey = 0 }: { shadowBakeKey?: number 
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
 
   const shadowRes = useMemo(
-    () => (typeof window !== "undefined" && window.innerWidth < 768 ? 1024 : 2048),
+    () => (typeof window !== "undefined" && window.innerWidth < 1280 ? 1024 : 1536),
     [],
   );
 

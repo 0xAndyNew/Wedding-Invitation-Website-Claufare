@@ -43,6 +43,40 @@ function FirstFrameNotifier() {
   return null;
 }
 
+/**
+ * Zero-allocation visibility culling by architectural zone:
+ * Prevents the GPU from shading hundreds of thousands of outdoor garden/tree triangles while
+ * deep inside the banquet hall, or distant stage/aisle geometry while outside in the courtyard.
+ */
+function ZoneVisibilityController({
+  gardenRef,
+  entranceRef,
+  aisleRef,
+  stageRef,
+}: {
+  gardenRef: React.RefObject<THREE.Group | null>;
+  entranceRef: React.RefObject<THREE.Group | null>;
+  aisleRef: React.RefObject<THREE.Group | null>;
+  stageRef: React.RefObject<THREE.Group | null>;
+}) {
+  useFrame((state) => {
+    const camZ = state.camera.position.z;
+    if (gardenRef.current) {
+      gardenRef.current.visible = camZ > 22;
+    }
+    if (entranceRef.current) {
+      entranceRef.current.visible = camZ > -10;
+    }
+    if (aisleRef.current) {
+      aisleRef.current.visible = camZ < 55;
+    }
+    if (stageRef.current) {
+      stageRef.current.visible = camZ < 44;
+    }
+  });
+  return null;
+}
+
 export function WeddingWorldCanvas() {
   const hasEntered = useWeddingStore((s) => s.hasEntered);
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
@@ -57,6 +91,10 @@ export function WeddingWorldCanvas() {
   // Tier 1..4 (staggered smoothly after user enters): Entrance -> Banquet -> Aisle -> Stage
   const [mountedTier, setMountedTier] = useState(0);
   const initialDpr = useMemo(() => detectInitialDpr(), []);
+  const gardenGroupRef = useRef<THREE.Group>(null);
+  const entranceGroupRef = useRef<THREE.Group>(null);
+  const aisleGroupRef = useRef<THREE.Group>(null);
+  const stageGroupRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -69,10 +107,10 @@ export function WeddingWorldCanvas() {
   useEffect(() => {
     if (!worldLoadRequested || !canvasReady) return;
     const preloadTimers = [
-      window.setTimeout(() => preloadTierModels(1), 120),
-      window.setTimeout(() => preloadTierModels(2), 480),
-      window.setTimeout(() => preloadTierModels(3), 840),
-      window.setTimeout(() => preloadTierModels(4), 1200),
+      window.setTimeout(() => preloadTierModels(1), 300),
+      window.setTimeout(() => preloadTierModels(2), 900),
+      window.setTimeout(() => preloadTierModels(3), 1500),
+      window.setTimeout(() => preloadTierModels(4), 2100),
     ];
     return () => {
       preloadTimers.forEach((id) => window.clearTimeout(id));
@@ -96,10 +134,10 @@ export function WeddingWorldCanvas() {
   useEffect(() => {
     if (!worldLoadRequested || !canvasReady || !hasEntered) return;
     const timers = [
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 1)), 280),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 2)), 750),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 3)), 1250),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 4)), 1750),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 1)), 550),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 2)), 1250),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 3)), 1950),
+      window.setTimeout(() => setMountedTier((t) => Math.max(t, 4)), 2650),
     ];
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -149,6 +187,12 @@ export function WeddingWorldCanvas() {
 
           <QualityScaler />
           <FirstFrameNotifier />
+          <ZoneVisibilityController
+            gardenRef={gardenGroupRef}
+            entranceRef={entranceGroupRef}
+            aisleRef={aisleGroupRef}
+            stageRef={stageGroupRef}
+          />
           <CameraRig />
 
           {/* Tier 0: Immediate opening vista (sky, lighting, palace architecture, ocean & front garden) */}
@@ -158,19 +202,23 @@ export function WeddingWorldCanvas() {
           <GroundMist />
           <SparkleParticles />
 
-          <SceneErrorBoundary>
-            <Suspense fallback={null}>
-              <RoyalForecourtGarden wireframe={wireframeMode} />
-            </Suspense>
-          </SceneErrorBoundary>
+          <group ref={gardenGroupRef}>
+            <SceneErrorBoundary>
+              <Suspense fallback={null}>
+                <RoyalForecourtGarden wireframe={wireframeMode} />
+              </Suspense>
+            </SceneErrorBoundary>
+          </group>
 
           {/* Tiers 1-4: Staggered interior zones mounted smoothly behind the scenes after opening */}
           {mountedTier >= 1 && (
-            <SceneErrorBoundary>
-              <Suspense fallback={null}>
-                <EntranceZone wireframe={wireframeMode} />
-              </Suspense>
-            </SceneErrorBoundary>
+            <group ref={entranceGroupRef}>
+              <SceneErrorBoundary>
+                <Suspense fallback={null}>
+                  <EntranceZone wireframe={wireframeMode} />
+                </Suspense>
+              </SceneErrorBoundary>
+            </group>
           )}
           {mountedTier >= 2 && (
             <SceneErrorBoundary>
@@ -180,18 +228,22 @@ export function WeddingWorldCanvas() {
             </SceneErrorBoundary>
           )}
           {mountedTier >= 3 && (
-            <SceneErrorBoundary>
-              <Suspense fallback={null}>
-                <AisleZone wireframe={wireframeMode} />
-              </Suspense>
-            </SceneErrorBoundary>
+            <group ref={aisleGroupRef}>
+              <SceneErrorBoundary>
+                <Suspense fallback={null}>
+                  <AisleZone wireframe={wireframeMode} />
+                </Suspense>
+              </SceneErrorBoundary>
+            </group>
           )}
           {mountedTier >= 4 && (
-            <SceneErrorBoundary>
-              <Suspense fallback={null}>
-                <StageZone wireframe={wireframeMode} />
-              </Suspense>
-            </SceneErrorBoundary>
+            <group ref={stageGroupRef}>
+              <SceneErrorBoundary>
+                <Suspense fallback={null}>
+                  <StageZone wireframe={wireframeMode} />
+                </Suspense>
+              </SceneErrorBoundary>
+            </group>
           )}
         </Canvas>
       )}

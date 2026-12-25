@@ -93,10 +93,10 @@ function extractNamedMesh(root: THREE.Object3D, meshName: string): ExtractedGLBM
     geo.computeBoundingSphere();
   }
   const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-  // Boost anisotropy on embedded PBR textures for razor-sharp oblique petals, veins, and bark
+  // Cap anisotropy at 4 to keep oblique petals/bark sharp while halving texture fetch bandwidth on mobile/iGPU
   [mat.map, mat.normalMap, mat.roughnessMap, mat.aoMap].forEach((tex) => {
     if (tex) {
-      tex.anisotropy = 8;
+      tex.anisotropy = 4;
     }
   });
   return { geometry: geo, material: mat };

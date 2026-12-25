@@ -91,9 +91,9 @@ export function detectInitialDpr(): number {
   const tier = detectInitialQualityTier();
   const rawDpr = window.devicePixelRatio || 1;
   if (tier === "balanced") {
-    return window.innerWidth < 768 ? Math.min(1.25, rawDpr) : Math.min(1.35, rawDpr);
+    return Math.min(1.0, rawDpr);
   }
-  return Math.min(1.75, rawDpr);
+  return Math.min(1.35, rawDpr);
 }
 
 interface WeddingStore {

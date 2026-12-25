@@ -45,7 +45,7 @@ function extractGateMesh(root: THREE.Object3D, meshName: string): ExtractedGateM
   if (!geo.boundingSphere) geo.computeBoundingSphere();
   const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
   [mat.map, mat.normalMap, mat.roughnessMap, mat.aoMap].forEach((tex) => {
-    if (tex) tex.anisotropy = 8;
+    if (tex) tex.anisotropy = 4;
   });
   return { geometry: geo, material: mat };
 }

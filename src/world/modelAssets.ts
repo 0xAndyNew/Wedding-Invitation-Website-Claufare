@@ -1,17 +1,17 @@
 export const MODEL_ASSETS = {
-  TREE_A: "/models/blossom-tree-a.glb?v=13",
-  TREE_B: "/models/blossom-tree-b.glb?v=13",
-  DRAGON_PHOENIX_GATE: "/models/dragon-phoenix-gate.glb?v=11",
-  CLUMP_A: "/models/floral-clump-a.glb?v=16",
-  CLUMP_B: "/models/floral-clump-b.glb?v=14",
-  FRENCH_ROSE: "/models/floral-french-rose.glb?v=5",
-  AISLE_CLOUD: "/models/floral-aisle-cloud.glb?v=7",
-  AISLE_CROWN: "/models/floral-aisle-crown.glb?v=7",
-  STAIR_CASCADE: "/models/floral-stair-cascade.glb?v=7",
-  CEILING_CLOUD: "/models/ceiling-floral-cloud.glb?v=14",
-  TABLE_CENTERPIECE: "/models/table-centerpiece.glb?v=6",
-  STAGE_WISTERIA_TREE: "/models/stage-wisteria-tree.glb?v=5",
-  WISHING_TREE: "/models/wishing-tree.glb?v=5",
+  TREE_A: "/models/blossom-tree-a.glb?v=14",
+  TREE_B: "/models/blossom-tree-b.glb?v=14",
+  DRAGON_PHOENIX_GATE: "/models/dragon-phoenix-gate.glb?v=12",
+  CLUMP_A: "/models/floral-clump-a.glb?v=17",
+  CLUMP_B: "/models/floral-clump-b.glb?v=15",
+  FRENCH_ROSE: "/models/floral-french-rose.glb?v=6",
+  AISLE_CLOUD: "/models/floral-aisle-cloud.glb?v=8",
+  AISLE_CROWN: "/models/floral-aisle-crown.glb?v=8",
+  STAIR_CASCADE: "/models/floral-stair-cascade.glb?v=8",
+  CEILING_CLOUD: "/models/ceiling-floral-cloud.glb?v=15",
+  TABLE_CENTERPIECE: "/models/table-centerpiece.glb?v=7",
+  STAGE_WISTERIA_TREE: "/models/stage-wisteria-tree.glb?v=6",
+  WISHING_TREE: "/models/wishing-tree.glb?v=6",
 } as const;
 
 /** Tiered 3D model URLs ordered strictly from outdoor opening vista (Tier 0) to indoor ceremony stage (Tier 4). */
@@ -46,4 +46,3 @@ export const TIER4_STAGE_MODEL_URLS: readonly string[] = [
 
 /** Complete list of all 3D GLB assets used across the venue. */
 export const ALL_MODEL_URLS: readonly string[] = Object.values(MODEL_ASSETS);
-

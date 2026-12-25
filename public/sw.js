@@ -1,19 +1,19 @@
-const CACHE_NAME = "wedding-3d-assets-v4";
+const CACHE_NAME = "wedding-3d-assets-v5";
 
 const MODEL_PRECACHE_URLS = [
-  "/models/blossom-tree-a.glb?v=13",
-  "/models/blossom-tree-b.glb?v=13",
-  "/models/dragon-phoenix-gate.glb?v=11",
-  "/models/floral-clump-a.glb?v=16",
-  "/models/floral-clump-b.glb?v=14",
-  "/models/floral-french-rose.glb?v=5",
-  "/models/floral-aisle-cloud.glb?v=7",
-  "/models/floral-aisle-crown.glb?v=7",
-  "/models/floral-stair-cascade.glb?v=7",
-  "/models/ceiling-floral-cloud.glb?v=14",
-  "/models/table-centerpiece.glb?v=6",
-  "/models/stage-wisteria-tree.glb?v=5",
-  "/models/wishing-tree.glb?v=5",
+  "/models/blossom-tree-a.glb?v=14",
+  "/models/blossom-tree-b.glb?v=14",
+  "/models/dragon-phoenix-gate.glb?v=12",
+  "/models/floral-clump-a.glb?v=17",
+  "/models/floral-clump-b.glb?v=15",
+  "/models/floral-french-rose.glb?v=6",
+  "/models/floral-aisle-cloud.glb?v=8",
+  "/models/floral-aisle-crown.glb?v=8",
+  "/models/floral-stair-cascade.glb?v=8",
+  "/models/ceiling-floral-cloud.glb?v=15",
+  "/models/table-centerpiece.glb?v=7",
+  "/models/stage-wisteria-tree.glb?v=6",
+  "/models/wishing-tree.glb?v=6",
 ];
 
 function isCacheableStaticAsset(url) {
