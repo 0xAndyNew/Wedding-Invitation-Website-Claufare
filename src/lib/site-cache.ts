@@ -2,6 +2,7 @@ import type { GuestWish, WeddingSiteData } from "@/types/wedding";
 
 const EDGE_SITE_CACHE_KEY = "https://wedding-site-cache.internal/v1/public-site-data";
 const EDGE_WISHES_CACHE_KEY = "https://wedding-site-cache.internal/v1/public-wishes";
+export const EDGE_HOME_HTML_CACHE_KEY = "https://wedding-site-cache.internal/v1/home-html";
 const MEMORY_TTL_MS = 60 * 1000; // 60s in-isolate cache (invalidated immediately on any write)
 const EDGE_TTL_SECONDS = 120; // 120s Cloudflare Edge Cache (invalidated immediately on any write)
 
@@ -123,6 +124,7 @@ export async function invalidateSiteCache(): Promise<void> {
     await Promise.all([
       edgeCache.delete(EDGE_SITE_CACHE_KEY).catch(() => false),
       edgeCache.delete(EDGE_WISHES_CACHE_KEY).catch(() => false),
+      edgeCache.delete(EDGE_HOME_HTML_CACHE_KEY).catch(() => false),
     ]);
   }
 }

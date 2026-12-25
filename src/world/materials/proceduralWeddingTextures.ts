@@ -1,49 +1,54 @@
 "use client";
 
 import * as THREE from "three";
+import {
+  BAKED_TEXTURE_MANIFEST,
+  BAKED_TEXTURE_VERSION,
+  type BakedTextureKey,
+} from "@/world/materials/bakedTextureManifest";
 import { heightCanvasToNormalTexture } from "@/world/materials/pbrMaterialHelpers";
 
 export interface WeddingProceduralTextures {
-  carraraMarbleMap: THREE.CanvasTexture;
-  carraraNormalMap: THREE.CanvasTexture;
-  carraraRoughnessMap: THREE.CanvasTexture;
-  carraraAoMap: THREE.CanvasTexture;
-  carraraTileRunnerMap: THREE.CanvasTexture;
-  carraraRunnerNormalMap: THREE.CanvasTexture;
-  carraraRunnerRoughnessMap: THREE.CanvasTexture;
-  whiteAisleRunnerMap: THREE.CanvasTexture;
-  whiteAisleRunnerNormalMap: THREE.CanvasTexture;
-  whiteAisleRunnerRoughnessMap: THREE.CanvasTexture;
-  pleatedSilkMap: THREE.CanvasTexture;
-  pleatedSilkNormalMap: THREE.CanvasTexture;
-  mistCloudMap: THREE.CanvasTexture;
-  petalSpriteMap: THREE.CanvasTexture;
-  sparkleGlowMap: THREE.CanvasTexture;
-  cumulusCloudMap: THREE.CanvasTexture;
-  sunRayBeamMap: THREE.CanvasTexture;
-  limestoneAshlarMap: THREE.CanvasTexture;
-  limestoneNormalMap: THREE.CanvasTexture;
-  limestoneRoughnessMap: THREE.CanvasTexture;
-  limestoneAoMap: THREE.CanvasTexture;
-  royalSlateRoofMap: THREE.CanvasTexture;
-  royalSlateNormalMap: THREE.CanvasTexture;
-  royalSlateRoughnessMap: THREE.CanvasTexture;
-  metalRoughnessMap: THREE.CanvasTexture;
-  metalNormalMap: THREE.CanvasTexture;
-  cofferCeilingPanelMap: THREE.CanvasTexture;
-  cofferCeilingNormalMap: THREE.CanvasTexture;
-  neoclassicalWallPanelMap: THREE.CanvasTexture;
-  neoclassicalWallNormalMap: THREE.CanvasTexture;
-  galleryAlphaLeftMap: THREE.CanvasTexture;
-  galleryAlphaRightMap: THREE.CanvasTexture;
-  extSideAlphaPlusX: THREE.CanvasTexture;
-  extSideAlphaMinusX: THREE.CanvasTexture;
-  porcelainPlateMap: THREE.CanvasTexture;
-  tableDamaskMap: THREE.CanvasTexture;
-  tableDamaskNormalMap: THREE.CanvasTexture;
-  wineLabelMap: THREE.CanvasTexture;
-  tableNumberSignMap: THREE.CanvasTexture;
-  tableMenuCardMap: THREE.CanvasTexture;
+  carraraMarbleMap: THREE.Texture;
+  carraraNormalMap: THREE.Texture;
+  carraraRoughnessMap: THREE.Texture;
+  carraraAoMap: THREE.Texture;
+  carraraTileRunnerMap: THREE.Texture;
+  carraraRunnerNormalMap: THREE.Texture;
+  carraraRunnerRoughnessMap: THREE.Texture;
+  whiteAisleRunnerMap: THREE.Texture;
+  whiteAisleRunnerNormalMap: THREE.Texture;
+  whiteAisleRunnerRoughnessMap: THREE.Texture;
+  pleatedSilkMap: THREE.Texture;
+  pleatedSilkNormalMap: THREE.Texture;
+  mistCloudMap: THREE.Texture;
+  petalSpriteMap: THREE.Texture;
+  sparkleGlowMap: THREE.Texture;
+  cumulusCloudMap: THREE.Texture;
+  sunRayBeamMap: THREE.Texture;
+  limestoneAshlarMap: THREE.Texture;
+  limestoneNormalMap: THREE.Texture;
+  limestoneRoughnessMap: THREE.Texture;
+  limestoneAoMap: THREE.Texture;
+  royalSlateRoofMap: THREE.Texture;
+  royalSlateNormalMap: THREE.Texture;
+  royalSlateRoughnessMap: THREE.Texture;
+  metalRoughnessMap: THREE.Texture;
+  metalNormalMap: THREE.Texture;
+  cofferCeilingPanelMap: THREE.Texture;
+  cofferCeilingNormalMap: THREE.Texture;
+  neoclassicalWallPanelMap: THREE.Texture;
+  neoclassicalWallNormalMap: THREE.Texture;
+  galleryAlphaLeftMap: THREE.Texture;
+  galleryAlphaRightMap: THREE.Texture;
+  extSideAlphaPlusX: THREE.Texture;
+  extSideAlphaMinusX: THREE.Texture;
+  porcelainPlateMap: THREE.Texture;
+  tableDamaskMap: THREE.Texture;
+  tableDamaskNormalMap: THREE.Texture;
+  wineLabelMap: THREE.Texture;
+  tableNumberSignMap: THREE.Texture;
+  tableMenuCardMap: THREE.Texture;
 }
 
 let cachedTextures: WeddingProceduralTextures | null = null;
@@ -1402,21 +1407,99 @@ function ensureTablewareSuite() {
   return cachedTablewareSuite;
 }
 
+export function generateProceduralWeddingTexturesCpu(): WeddingProceduralTextures {
+  return {
+    ...ensureMarbleAndSilkSuite(),
+    ...ensureAtmosphereAndExteriorSuite(),
+    ...ensureInteriorArchitectureSuite(),
+    ...ensureTablewareSuite(),
+  };
+}
+
+const bakedTextureCache = new Map<BakedTextureKey, THREE.Texture>();
+
+function getOrLoadBakedTexture(
+  key: BakedTextureKey,
+  cpuFallback: () => THREE.Texture,
+): THREE.Texture {
+  const existing = bakedTextureCache.get(key);
+  if (existing) return existing;
+
+  const meta = BAKED_TEXTURE_MANIFEST[key];
+  const tex = new THREE.Texture();
+  tex.colorSpace = meta.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = meta.wrapS as THREE.Wrapping;
+  tex.wrapT = meta.wrapT as THREE.Wrapping;
+  tex.repeat.set(meta.repeat[0], meta.repeat[1]);
+  tex.anisotropy = meta.anisotropy;
+
+  const pendingClones = new Set<THREE.Texture>();
+  let resolvedImage: TexImageSource | null = null;
+
+  const applyImage = (img: TexImageSource) => {
+    resolvedImage = img;
+    tex.image = img;
+    tex.needsUpdate = true;
+    for (const cloneTex of pendingClones) {
+      cloneTex.image = img;
+      cloneTex.needsUpdate = true;
+    }
+    pendingClones.clear();
+  };
+
+  // Propagate async image decode to any `.clone()` created by HallArchitecture / PalaceExteriorFacade / WaterfrontPromenade
+  const origClone = tex.clone.bind(tex);
+  tex.clone = () => {
+    const cloned = origClone();
+    if (resolvedImage) {
+      cloned.image = resolvedImage;
+      cloned.needsUpdate = true;
+    } else {
+      pendingClones.add(cloned);
+    }
+    return cloned;
+  };
+
+  if (typeof window !== "undefined") {
+    const img = new Image();
+    img.decoding = "async";
+    img.crossOrigin = "anonymous";
+    img.onload = () => applyImage(img);
+    img.onerror = () => {
+      try {
+        const fb = cpuFallback();
+        if (fb.image) {
+          applyImage(fb.image as TexImageSource);
+        }
+      } catch {
+        // Ignore fallback failure
+      }
+    };
+    img.src = `/baked-textures/${meta.file}?v=${BAKED_TEXTURE_VERSION}`;
+  }
+
+  bakedTextureCache.set(key, tex);
+  return tex;
+}
+
 /**
- * Returns individual time-sliced warmup steps (~4-8ms each) for Tier-0 outdoor/architectural
- * textures while the user views the intro envelope. Banquet tableware textures stay lazy until
- * Tier 2 (BanquetZone) actually mounts.
+ * Returns non-blocking warmup slices that pre-fetch Tier-0 pre-baked static textures
+ * from Cloudflare CDN / Service Worker cache while the user views the intro envelope
+ * (0ms client CPU noise/normal-map calculation!).
  */
 export function getProceduralTextureWarmupSlices(): (() => void)[] {
   return [
     () => {
-      ensureAtmosphereAndExteriorSuite();
+      const t = getWeddingProceduralTextures();
+      for (const k of ATMO_EXT_KEYS) void t[k];
     },
     () => {
-      ensureMarbleAndSilkSuite();
+      const t = getWeddingProceduralTextures();
+      for (const k of MARBLE_KEYS) void t[k];
     },
     () => {
-      ensureInteriorArchitectureSuite();
+      const t = getWeddingProceduralTextures();
+      for (const k of INT_ARCH_KEYS) void t[k];
     },
   ];
 }
@@ -1474,10 +1557,9 @@ const TABLEWARE_KEYS = [
 ] as const;
 
 /**
- * Returns a lazy-evaluated handle to all procedural textures: each texture suite
- * (Atmosphere/Exterior, Marble/Silk, Interior Architecture, Banquet Tableware) is only
- * generated on CPU the first time a component actually reads a texture from that suite,
- * and cached permanently thereafter.
+ * Returns a lazy-evaluated handle to all 40 venue PBR textures.
+ * Loads pre-baked static WebP/PNG textures from `/baked-textures/` (cached on Cloudflare CDN & SW)
+ * with automatic CPU procedural fallback if any static file fails to load.
  */
 export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   if (cachedTextures) return cachedTextures;
@@ -1486,16 +1568,28 @@ export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   const defs: PropertyDescriptorMap = {};
 
   for (const key of MARBLE_KEYS) {
-    defs[key] = { enumerable: true, get: () => ensureMarbleAndSilkSuite()[key] };
+    defs[key] = {
+      enumerable: true,
+      get: () => getOrLoadBakedTexture(key, () => ensureMarbleAndSilkSuite()[key]),
+    };
   }
   for (const key of ATMO_EXT_KEYS) {
-    defs[key] = { enumerable: true, get: () => ensureAtmosphereAndExteriorSuite()[key] };
+    defs[key] = {
+      enumerable: true,
+      get: () => getOrLoadBakedTexture(key, () => ensureAtmosphereAndExteriorSuite()[key]),
+    };
   }
   for (const key of INT_ARCH_KEYS) {
-    defs[key] = { enumerable: true, get: () => ensureInteriorArchitectureSuite()[key] };
+    defs[key] = {
+      enumerable: true,
+      get: () => getOrLoadBakedTexture(key, () => ensureInteriorArchitectureSuite()[key]),
+    };
   }
   for (const key of TABLEWARE_KEYS) {
-    defs[key] = { enumerable: true, get: () => ensureTablewareSuite()[key] };
+    defs[key] = {
+      enumerable: true,
+      get: () => getOrLoadBakedTexture(key, () => ensureTablewareSuite()[key]),
+    };
   }
 
   Object.defineProperties(lazy, defs);

@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "wedding-invitation-website-claufare",
-  "main": ".open-next/worker.js",
+  "main": "./cloudflare-worker.ts",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -26,7 +26,10 @@
       "database_name": "wedding-invitation-db",
       "database_id": "931e2597-3c9c-4fb6-9b76-043233ab57ca"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
 
   // ---------------------------------------------------------------------------
   // Cloudflare R2 (TÙY CHỌN — chỉ cần nếu muốn upload ảnh/nhạc > 25MB không giới hạn)
