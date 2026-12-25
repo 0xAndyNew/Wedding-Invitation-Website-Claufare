@@ -1,12 +1,10 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { cookies } from "next/headers";
+import { getCloudflareEnv } from "@/lib/cf-env";
 import {
-  DATA_DIR,
-  ensureDataDirectories,
   getAdminById,
   getAdminByUsername,
+  getPersistentSessionSecret,
   verifyPassword,
 } from "@/lib/db";
 
@@ -25,52 +23,42 @@ declare global {
   var __weddingLoginAttempts: Map<string, { count: number; blockedUntil: number }> | undefined;
 }
 
-function getSessionSecret(): Buffer {
+async function getSessionSecret(): Promise<Buffer> {
   if (globalThis.__weddingSessionSecret) {
     return globalThis.__weddingSessionSecret;
   }
-  const envSecret = process.env.ADMIN_SESSION_SECRET?.trim();
+  const cfEnv = getCloudflareEnv();
+  const envSecret =
+    (typeof cfEnv?.ADMIN_SESSION_SECRET === "string" ? cfEnv.ADMIN_SESSION_SECRET.trim() : "") ||
+    process.env.ADMIN_SESSION_SECRET?.trim();
   if (envSecret) {
     globalThis.__weddingSessionSecret = crypto.createHash("sha256").update(envSecret).digest();
     return globalThis.__weddingSessionSecret;
   }
 
-  ensureDataDirectories();
-  const secretFile = path.join(DATA_DIR, ".session-secret");
-  if (fs.existsSync(secretFile)) {
-    const hex = fs.readFileSync(secretFile, "utf8").trim();
-    if (hex.length >= 64) {
-      globalThis.__weddingSessionSecret = Buffer.from(hex, "hex");
-      return globalThis.__weddingSessionSecret;
-    }
-  }
-
-  const generated = crypto.randomBytes(32);
-  fs.writeFileSync(secretFile, generated.toString("hex"), { encoding: "utf8", mode: 0o600 });
-  globalThis.__weddingSessionSecret = generated;
-  return generated;
+  const persisted = await getPersistentSessionSecret();
+  globalThis.__weddingSessionSecret = persisted;
+  return persisted;
 }
 
-export function signAdminToken(payload: SessionPayload): string {
+export async function signAdminToken(payload: SessionPayload): Promise<string> {
+  const secret = await getSessionSecret();
   const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(body)
-    .digest("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
-export function verifyAdminToken(token: string | undefined): { id: number; username: string } | null {
+export async function verifyAdminToken(
+  token: string | undefined,
+): Promise<{ id: number; username: string } | null> {
   if (!token) return null;
   const dotIdx = token.indexOf(".");
   if (dotIdx <= 0) return null;
 
   const body = token.slice(0, dotIdx);
   const sig = token.slice(dotIdx + 1);
-  const expectedSig = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(body)
-    .digest();
+  const secret = await getSessionSecret();
+  const expectedSig = crypto.createHmac("sha256", secret).update(body).digest();
 
   let actualSig: Buffer;
   try {
@@ -94,7 +82,7 @@ export function verifyAdminToken(token: string | undefined): { id: number; usern
   }
   if (Date.now() > payload.exp) return null;
 
-  const admin = getAdminById(payload.uid);
+  const admin = await getAdminById(payload.uid);
   if (!admin || admin.sessionVersion !== payload.ver) return null;
 
   return { id: admin.id, username: admin.username };
@@ -139,11 +127,13 @@ export function getClientIp(request: Request): string {
   );
 }
 
-export function authenticateAdminCredentials(
+export async function authenticateAdminCredentials(
   ip: string,
   username: string,
   password: string,
-): { ok: true; token: string; username: string } | { ok: false; error: string; status: number } {
+): Promise<
+  { ok: true; token: string; username: string } | { ok: false; error: string; status: number }
+> {
   const map = getAttemptsMap();
   const now = Date.now();
   const rec = map.get(ip);
@@ -157,7 +147,7 @@ export function authenticateAdminCredentials(
     };
   }
 
-  const admin = getAdminByUsername(username);
+  const admin = await getAdminByUsername(username);
   if (!admin || !verifyPassword(password, admin.passwordHash)) {
     const nextCount = (rec?.count ?? 0) + 1;
     const blockedUntil = nextCount >= 10 ? now + 3 * 60 * 1000 : 0;
@@ -170,7 +160,7 @@ export function authenticateAdminCredentials(
   }
 
   map.delete(ip);
-  const token = signAdminToken({
+  const token = await signAdminToken({
     uid: admin.id,
     usr: admin.username,
     ver: admin.sessionVersion,
@@ -180,11 +170,11 @@ export function authenticateAdminCredentials(
   return { ok: true, token, username: admin.username };
 }
 
-export function createTokenForAdmin(admin: {
+export async function createTokenForAdmin(admin: {
   id: number;
   username: string;
   sessionVersion: number;
-}): string {
+}): Promise<string> {
   return signAdminToken({
     uid: admin.id,
     usr: admin.username,

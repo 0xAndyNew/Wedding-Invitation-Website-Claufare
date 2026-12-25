@@ -5,7 +5,7 @@ import { getPublicWeddingSiteData } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteData = getPublicWeddingSiteData();
+  const siteData = await getPublicWeddingSiteData();
   const { ceremonyTitle, groomName, brideName, weddingDateDisplay, venueName } = siteData.info;
   return {
     title: `Thiệp Cưới 3D | ${groomName} & ${brideName}`,
@@ -14,6 +14,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function WeddingHomePage() {
-  const siteData = getPublicWeddingSiteData();
+  const siteData = await getPublicWeddingSiteData();
   return <WeddingClientApp initialData={siteData} />;
 }

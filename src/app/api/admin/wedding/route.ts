@@ -29,7 +29,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
   }
-  return NextResponse.json(getAdminDashboardData(session.username));
+  return NextResponse.json(await getAdminDashboardData(session.username));
 }
 
 export async function PUT(request: Request) {
@@ -48,34 +48,34 @@ export async function PUT(request: Request) {
 
     switch (body.section) {
       case "info":
-        saveInfoSettings(body.data as WeddingInfoSettings);
+        await saveInfoSettings(body.data as WeddingInfoSettings);
         break;
       case "qr":
-        saveBankQrAccounts(body.data as BankQrAccount[]);
+        await saveBankQrAccounts(body.data as BankQrAccount[]);
         break;
       case "gallery":
-        saveGalleryPhotos(body.data as GalleryPhotoItem[]);
+        await saveGalleryPhotos(body.data as GalleryPhotoItem[]);
         break;
       case "news":
-        saveNewsPosts(body.data as NewsPost[]);
+        await saveNewsPosts(body.data as NewsPost[]);
         break;
       case "love_story":
-        saveLoveStoryMilestones(body.data as LoveStoryMilestone[]);
+        await saveLoveStoryMilestones(body.data as LoveStoryMilestone[]);
         break;
       case "feast":
-        saveFeastCourses(body.data as FeastCourse[]);
+        await saveFeastCourses(body.data as FeastCourse[]);
         break;
       case "tables":
-        saveBanquetTables(body.data as BanquetTableMeta[]);
+        await saveBanquetTables(body.data as BanquetTableMeta[]);
         break;
       case "music":
-        saveMusicTracks(body.data as MusicTrackItem[]);
+        await saveMusicTracks(body.data as MusicTrackItem[]);
         break;
       case "wish_visibility":
-        setGuestWishVisibility(Number(body.dbId), Boolean(body.isVisible));
+        await setGuestWishVisibility(Number(body.dbId), Boolean(body.isVisible));
         break;
       case "wish_delete":
-        deleteGuestWish(Number(body.dbId));
+        await deleteGuestWish(Number(body.dbId));
         break;
       default:
         return NextResponse.json({ error: "Phân mục cập nhật không hợp lệ." }, { status: 400 });
@@ -83,7 +83,7 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      dashboard: getAdminDashboardData(session.username),
+      dashboard: await getAdminDashboardData(session.username),
     });
   } catch (err) {
     return NextResponse.json(

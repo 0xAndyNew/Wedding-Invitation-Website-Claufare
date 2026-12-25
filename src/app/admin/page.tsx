@@ -11,6 +11,6 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  const initialData = getAdminDashboardData(session.username);
+  const initialData = await getAdminDashboardData(session.username);
   return <AdminDashboardClient initialData={initialData} />;
 }

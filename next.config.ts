@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+if (process.env.CLOUDFLARE_DEV === "1") {
+  void import("@opennextjs/cloudflare").then(({ initOpenNextCloudflareForDev }) =>
+    initOpenNextCloudflareForDev(),
+  );
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["three"],

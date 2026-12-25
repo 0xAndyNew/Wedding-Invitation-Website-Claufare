@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     const ip = getClientIp(request);
-    const result = authenticateAdminCredentials(ip, username, password);
+    const result = await authenticateAdminCredentials(ip, username, password);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
@@ -32,7 +32,10 @@ export async function POST(request: Request) {
       buildSessionCookieOptions(request),
     );
     return response;
-  } catch {
-    return NextResponse.json({ error: "Lỗi xử lý đăng nhập." }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Lỗi xử lý đăng nhập." },
+      { status: 500 },
+    );
   }
 }

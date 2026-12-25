@@ -24,7 +24,7 @@ export async function PUT(request: Request) {
     const newUsername = String(body.newUsername ?? "").trim();
     const newPassword = String(body.newPassword ?? "").trim();
 
-    const admin = getAdminById(session.id);
+    const admin = await getAdminById(session.id);
     if (!admin || !verifyPassword(currentPassword, admin.passwordHash)) {
       return NextResponse.json(
         { error: "Mật khẩu hiện tại không chính xác." },
@@ -39,8 +39,12 @@ export async function PUT(request: Request) {
       );
     }
 
-    const updated = updateAdminAccount(session.id, newUsername || admin.username, newPassword);
-    const freshToken = createTokenForAdmin(updated);
+    const updated = await updateAdminAccount(
+      session.id,
+      newUsername || admin.username,
+      newPassword,
+    );
+    const freshToken = await createTokenForAdmin(updated);
 
     const response = NextResponse.json({ ok: true, username: updated.username });
     response.cookies.set(

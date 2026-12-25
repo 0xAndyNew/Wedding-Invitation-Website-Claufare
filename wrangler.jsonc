@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wedding-invitation-website",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "wedding-invitation-website"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cloudflare D1 (Database cho lời chúc, trang /admin và lưu file upload <= 25MB)
+  // Tạo D1 bằng lệnh: npx wrangler d1 create wedding-invitation-db
+  // Sau đó bỏ comment khối dưới và điền đúng database_id của bạn:
+  // ---------------------------------------------------------------------------
+  // ,"d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "wedding-invitation-db",
+  //     "database_id": "YOUR_D1_DATABASE_ID"
+  //   }
+  // ]
+
+  // ---------------------------------------------------------------------------
+  // Cloudflare R2 (TÙY CHỌN — chỉ cần nếu muốn upload ảnh/nhạc > 25MB không giới hạn)
+  // Tạo R2 bucket bằng lệnh: npx wrangler r2 bucket create wedding-invitation-uploads
+  // Sau đó bỏ comment khối dưới:
+  // ---------------------------------------------------------------------------
+  // ,"r2_buckets": [
+  //   {
+  //     "binding": "UPLOADS_BUCKET",
+  //     "bucket_name": "wedding-invitation-uploads"
+  //   }
+  // ]
+}

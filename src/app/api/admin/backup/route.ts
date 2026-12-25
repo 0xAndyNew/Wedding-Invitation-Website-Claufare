@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { exportSqliteBackupBuffer, getAdminDashboardData } from "@/lib/db";
+import { exportDatabaseBackup, getAdminDashboardData } from "@/lib/db";
 
 function escapeCsvCell(val: string | number | boolean): string {
   let s = String(val ?? "");
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const type = searchParams.get("type") ?? "db";
 
   if (type === "csv") {
-    const data = getAdminDashboardData(session.username);
+    const data = await getAdminDashboardData(session.username);
     const header = [
       "ID",
       "Tên Khách Mời",
@@ -68,14 +68,13 @@ export async function GET(request: Request) {
     });
   }
 
-  const fileBuf = exportSqliteBackupBuffer();
-  const dateTag = new Date().toISOString().slice(0, 10);
-  return new Response(new Uint8Array(fileBuf), {
+  const backup = await exportDatabaseBackup();
+  return new Response(new Uint8Array(backup.buffer), {
     status: 200,
     headers: {
-      "Content-Type": "application/x-sqlite3",
-      "Content-Length": String(fileBuf.length),
-      "Content-Disposition": `attachment; filename="wedding-backup-${dateTag}.db"`,
+      "Content-Type": backup.contentType,
+      "Content-Length": String(backup.buffer.length),
+      "Content-Disposition": `attachment; filename="${backup.filename}"`,
     },
   });
 }

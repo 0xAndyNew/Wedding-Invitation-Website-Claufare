@@ -33,7 +33,7 @@ function checkWishRateLimit(ip: string): boolean {
 }
 
 export async function GET() {
-  const wishes = readPublicWishes();
+  const wishes = await readPublicWishes();
   return NextResponse.json({ wishes });
 }
 
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       body.attending === "maybe" || body.attending === "no" ? body.attending : "yes";
     const parsedCount = Number(body.guestCount ?? 1);
 
-    const wish = insertGuestWish({
+    const wish = await insertGuestWish({
       guestName: guestName.slice(0, 120),
       relation: String(body.relation ?? "Khách mời").slice(0, 120),
       attending,
@@ -85,9 +85,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ ok: true, wish });
-  } catch {
+  } catch (err) {
     return NextResponse.json(
-      { error: "Không thể lưu lời chúc lúc này." },
+      { error: err instanceof Error ? err.message : "Không thể lưu lời chúc lúc này." },
       { status: 500 },
     );
   }

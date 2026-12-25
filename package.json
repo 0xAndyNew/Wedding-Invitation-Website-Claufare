@@ -7,12 +7,18 @@
     "build": "next build --webpack",
     "start": "next start -H 0.0.0.0 -p 3000",
     "start:public": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-public.ps1",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "typecheck": "tsc --noEmit",
     "lint": "npx tsc --noEmit",
     "generate:glb": "node scripts/build-botanical-pbr-atlases.mjs && node scripts/generate-botanical-glb.mjs",
     "generate:gate": "node scripts/generate-dragon-phoenix-gate-glb.mjs"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.8.0",
     "lucide-react": "^1.0.0",
@@ -30,6 +36,7 @@
     "@types/three": "^0.186.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "wrangler": "^4.177.0"
   }
 }
