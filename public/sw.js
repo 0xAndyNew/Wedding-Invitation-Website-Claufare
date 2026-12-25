@@ -1,4 +1,4 @@
-const CACHE_NAME = "wedding-3d-assets-v4";
+const CACHE_NAME = "wedding-3d-assets-v5";
 
 const MODEL_PRECACHE_URLS = [
   "/models/blossom-tree-a.glb?v=13",
@@ -19,7 +19,8 @@ const MODEL_PRECACHE_URLS = [
 function isCacheableStaticAsset(url) {
   return (
     url.pathname.startsWith("/models/") ||
-    url.pathname.startsWith("/assets/")
+    url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/_next/static/")
   );
 }
 

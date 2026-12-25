@@ -10,7 +10,6 @@ import { getProceduralTextureWarmupSlices } from "@/world/materials/proceduralWe
 import { getGardenSoilPBR } from "@/world/materials/treePlanterSystem";
 import { preloadTierModels } from "@/world/materials/useBotanicalGLB";
 import { SUN_WORLD_DIRECTION } from "@/world/SkyAndCloudsRig";
-import { getVolumetricSmokeTexture } from "@/world/stage/ChampagneTowerSmoke";
 import { getCoastalTerrainTextures } from "@/world/waterfront/coastalTerrainTextures";
 
 type OpenStage = "sealed" | "flap-open" | "card-rise" | "exiting";
@@ -79,9 +78,6 @@ export function IntroInvitationOverlay() {
       },
       () => {
         getCoastalTerrainTextures();
-      },
-      () => {
-        getVolumetricSmokeTexture();
       },
       () => {
         useWeddingStore.getState().requestWorldLoad();

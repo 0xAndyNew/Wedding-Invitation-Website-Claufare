@@ -1403,42 +1403,102 @@ function ensureTablewareSuite() {
 }
 
 /**
- * Returns individual time-sliced warmup steps (~4-8ms each) so the main thread
- * can pre-generate all 40 procedural textures across multiple animation frames
- * while the user is viewing the intro envelope with zero frame drops.
+ * Returns individual time-sliced warmup steps (~4-8ms each) for Tier-0 outdoor/architectural
+ * textures while the user views the intro envelope. Banquet tableware textures stay lazy until
+ * Tier 2 (BanquetZone) actually mounts.
  */
 export function getProceduralTextureWarmupSlices(): (() => void)[] {
   return [
     () => {
-      ensureMarbleAndSilkSuite();
+      ensureAtmosphereAndExteriorSuite();
     },
     () => {
-      ensureAtmosphereAndExteriorSuite();
+      ensureMarbleAndSilkSuite();
     },
     () => {
       ensureInteriorArchitectureSuite();
     },
-    () => {
-      ensureTablewareSuite();
-      getWeddingProceduralTextures();
-    },
   ];
 }
 
+const MARBLE_KEYS = [
+  "carraraMarbleMap",
+  "carraraNormalMap",
+  "carraraRoughnessMap",
+  "carraraAoMap",
+  "carraraTileRunnerMap",
+  "carraraRunnerNormalMap",
+  "carraraRunnerRoughnessMap",
+  "whiteAisleRunnerMap",
+  "whiteAisleRunnerNormalMap",
+  "whiteAisleRunnerRoughnessMap",
+  "pleatedSilkMap",
+  "pleatedSilkNormalMap",
+] as const;
+
+const ATMO_EXT_KEYS = [
+  "mistCloudMap",
+  "petalSpriteMap",
+  "sparkleGlowMap",
+  "cumulusCloudMap",
+  "sunRayBeamMap",
+  "limestoneAshlarMap",
+  "limestoneNormalMap",
+  "limestoneRoughnessMap",
+  "limestoneAoMap",
+  "royalSlateRoofMap",
+  "royalSlateNormalMap",
+  "royalSlateRoughnessMap",
+  "metalRoughnessMap",
+  "metalNormalMap",
+] as const;
+
+const INT_ARCH_KEYS = [
+  "cofferCeilingPanelMap",
+  "cofferCeilingNormalMap",
+  "neoclassicalWallPanelMap",
+  "neoclassicalWallNormalMap",
+  "galleryAlphaLeftMap",
+  "galleryAlphaRightMap",
+  "extSideAlphaPlusX",
+  "extSideAlphaMinusX",
+] as const;
+
+const TABLEWARE_KEYS = [
+  "porcelainPlateMap",
+  "tableDamaskMap",
+  "tableDamaskNormalMap",
+  "wineLabelMap",
+  "tableNumberSignMap",
+  "tableMenuCardMap",
+] as const;
+
+/**
+ * Returns a lazy-evaluated handle to all procedural textures: each texture suite
+ * (Atmosphere/Exterior, Marble/Silk, Interior Architecture, Banquet Tableware) is only
+ * generated on CPU the first time a component actually reads a texture from that suite,
+ * and cached permanently thereafter.
+ */
 export function getWeddingProceduralTextures(): WeddingProceduralTextures {
   if (cachedTextures) return cachedTextures;
 
-  const marble = ensureMarbleAndSilkSuite();
-  const atmoExt = ensureAtmosphereAndExteriorSuite();
-  const intArch = ensureInteriorArchitectureSuite();
-  const tableware = ensureTablewareSuite();
+  const lazy = {} as WeddingProceduralTextures;
+  const defs: PropertyDescriptorMap = {};
 
-  cachedTextures = {
-    ...marble,
-    ...atmoExt,
-    ...intArch,
-    ...tableware,
-  };
+  for (const key of MARBLE_KEYS) {
+    defs[key] = { enumerable: true, get: () => ensureMarbleAndSilkSuite()[key] };
+  }
+  for (const key of ATMO_EXT_KEYS) {
+    defs[key] = { enumerable: true, get: () => ensureAtmosphereAndExteriorSuite()[key] };
+  }
+  for (const key of INT_ARCH_KEYS) {
+    defs[key] = { enumerable: true, get: () => ensureInteriorArchitectureSuite()[key] };
+  }
+  for (const key of TABLEWARE_KEYS) {
+    defs[key] = { enumerable: true, get: () => ensureTablewareSuite()[key] };
+  }
 
+  Object.defineProperties(lazy, defs);
+  cachedTextures = lazy;
   return cachedTextures;
 }

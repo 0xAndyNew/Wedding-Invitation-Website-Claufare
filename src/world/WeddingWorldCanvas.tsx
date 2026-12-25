@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { detectInitialDpr, useWeddingStore } from "@/state/useWeddingStore";
+import { detectInitialDpr, liveTourState, useWeddingStore } from "@/state/useWeddingStore";
 import { CameraRig } from "@/world/CameraRig";
 import { QualityScaler } from "@/world/QualityScaler";
 import { SceneErrorBoundary } from "@/world/SceneErrorBoundary";
@@ -43,6 +43,74 @@ function FirstFrameNotifier() {
   return null;
 }
 
+/**
+ * Proximity-based on-demand zone streamer:
+ * Instead of downloading & mounting all 5 zones (35 MB of GLBs) during the first 1.7 seconds,
+ * preloads each upcoming zone ~10-15s ahead of the camera and mounts it right before arrival.
+ * Once mounted, zones stay cached in memory & Service Worker Cache Storage for instant revisits.
+ */
+function ZoneStreamController({
+  hasEntered,
+  mountedTier,
+  onEnsureTier,
+}: {
+  hasEntered: boolean;
+  mountedTier: number;
+  onEnsureTier: (tier: 1 | 2 | 3 | 4) => void;
+}) {
+  const mountedTierRef = useRef(mountedTier);
+  mountedTierRef.current = mountedTier;
+  const lastCheckMsRef = useRef(0);
+
+  useFrame((state) => {
+    if (!hasEntered || mountedTierRef.current >= 4) return;
+    const now = performance.now();
+    if (now - lastCheckMsRef.current < 120) return;
+    lastCheckMsRef.current = now;
+
+    const p = Math.max(liveTourState.progress, liveTourState.targetProgress);
+    const camZ = state.camera.position.z;
+    const cur = mountedTierRef.current;
+
+    // Tier 1: Entrance / Dragon-Phoenix Gate (z = 36)
+    if (cur < 1) {
+      if (p >= 0.03 || camZ <= 59.5) preloadTierModels(1);
+      if (p >= 0.05 || camZ <= 57.5) {
+        onEnsureTier(1);
+        return;
+      }
+    }
+
+    // Tier 2: Banquet Hall (36 tables, z = 25..-25)
+    if (cur < 2) {
+      if (p >= 0.13 || camZ <= 49) preloadTierModels(2);
+      if (p >= 0.18 || camZ <= 44) {
+        onEnsureTier(2);
+        return;
+      }
+    }
+
+    // Tier 3: Mirror Aisle & Love Story (z = 12..-24)
+    if (cur < 3) {
+      if (p >= 0.34 || camZ <= 30) preloadTierModels(3);
+      if (p >= 0.40 || camZ <= 24) {
+        onEnsureTier(3);
+        return;
+      }
+    }
+
+    // Tier 4: Ceremony Stage, Wisteria & Wishing Tree (z = -41.5)
+    if (cur < 4) {
+      if (p >= 0.54 || camZ <= 12) preloadTierModels(4);
+      if (p >= 0.62 || camZ <= 4) {
+        onEnsureTier(4);
+      }
+    }
+  });
+
+  return null;
+}
+
 export function WeddingWorldCanvas() {
   const hasEntered = useWeddingStore((s) => s.hasEntered);
   const wireframeMode = useWeddingStore((s) => s.wireframeMode);
@@ -52,11 +120,18 @@ export function WeddingWorldCanvas() {
   const activeModal = useWeddingStore((s) => s.activeModal);
 
   const [isMounted, setIsMounted] = useState(false);
-  // Progressive staged zone mounting:
+  // On-demand progressive zone mounting:
   // Tier 0 (immediate): Courtyard garden, fountain, palace exterior, waterfront ocean & sky
-  // Tier 1..4 (staggered smoothly after user enters): Entrance -> Banquet -> Aisle -> Stage
+  // Tier 1..4 (streamed on approach or station jump): Entrance -> Banquet -> Aisle -> Stage
   const [mountedTier, setMountedTier] = useState(0);
   const initialDpr = useMemo(() => detectInitialDpr(), []);
+
+  const ensureTier = useCallback((tier: 1 | 2 | 3 | 4) => {
+    for (let t = 1; t <= tier; t++) {
+      preloadTierModels(t as 1 | 2 | 3 | 4);
+    }
+    setMountedTier((prev) => (prev >= tier ? prev : tier));
+  }, []);
 
   useEffect(() => {
     setIsMounted(true);
@@ -65,46 +140,38 @@ export function WeddingWorldCanvas() {
     };
   }, []);
 
-  // Quietly pre-fetch Tier 1..4 GLB binaries over the network once Tier 0 has rendered
-  useEffect(() => {
-    if (!worldLoadRequested || !canvasReady) return;
-    const preloadTimers = [
-      window.setTimeout(() => preloadTierModels(1), 120),
-      window.setTimeout(() => preloadTierModels(2), 480),
-      window.setTimeout(() => preloadTierModels(3), 840),
-      window.setTimeout(() => preloadTierModels(4), 1200),
-    ];
-    return () => {
-      preloadTimers.forEach((id) => window.clearTimeout(id));
-    };
-  }, [worldLoadRequested, canvasReady]);
-
-  // Immediately mount all interior zones if the user jumps straight to an indoor station or modal
-  useEffect(() => {
-    if (!worldLoadRequested) return;
-    if (activeModal !== null || (activeStation !== "garden" && activeStation !== "courtyard")) {
-      preloadTierModels(1);
-      preloadTierModels(2);
-      preloadTierModels(3);
-      preloadTierModels(4);
-      setMountedTier(4);
-    }
-  }, [worldLoadRequested, activeStation, activeModal]);
-
-  // Gently stagger mounting the 4 interior zones AFTER the user has entered the 3D world
-  // so the envelope opening transition runs with zero contention
+  // After entering the 3D world, gently pre-warm ONLY Tier 1 (the visible front Dragon-Phoenix Gate)
+  // after a short pause so the opening courtyard view never stalls loading indoor banquet/stage models.
   useEffect(() => {
     if (!worldLoadRequested || !canvasReady || !hasEntered) return;
-    const timers = [
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 1)), 280),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 2)), 750),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 3)), 1250),
-      window.setTimeout(() => setMountedTier((t) => Math.max(t, 4)), 1750),
-    ];
+    const preloadGateTimer = window.setTimeout(() => preloadTierModels(1), 800);
+    const mountGateTimer = window.setTimeout(() => ensureTier(1), 1600);
     return () => {
-      timers.forEach((id) => window.clearTimeout(id));
+      window.clearTimeout(preloadGateTimer);
+      window.clearTimeout(mountGateTimer);
     };
-  }, [worldLoadRequested, canvasReady, hasEntered]);
+  }, [worldLoadRequested, canvasReady, hasEntered, ensureTier]);
+
+  // Immediately stream up to the requested tier when the user jumps to a station or opens a modal
+  useEffect(() => {
+    if (!worldLoadRequested) return;
+    if (activeModal !== null) {
+      ensureTier(4);
+      return;
+    }
+    if (activeStation === "entrance") {
+      ensureTier(1);
+      preloadTierModels(2);
+    } else if (activeStation === "banquet") {
+      ensureTier(2);
+      preloadTierModels(3);
+    } else if (activeStation === "aisle") {
+      ensureTier(3);
+      preloadTierModels(4);
+    } else if (activeStation === "stage") {
+      ensureTier(4);
+    }
+  }, [worldLoadRequested, activeStation, activeModal, ensureTier]);
 
   // Notify Service Worker to quietly cache any remaining models only after all 4 interior tiers are mounted
   useEffect(() => {
@@ -113,7 +180,7 @@ export function WeddingWorldCanvas() {
     }
     const timer = window.setTimeout(() => {
       navigator.serviceWorker.controller?.postMessage({ type: "WARM_REMAINING_MODELS" });
-    }, 2000);
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [mountedTier]);
 
@@ -149,6 +216,11 @@ export function WeddingWorldCanvas() {
 
           <QualityScaler />
           <FirstFrameNotifier />
+          <ZoneStreamController
+            hasEntered={hasEntered}
+            mountedTier={mountedTier}
+            onEnsureTier={ensureTier}
+          />
           <CameraRig />
 
           {/* Tier 0: Immediate opening vista (sky, lighting, palace architecture, ocean & front garden) */}
@@ -164,7 +236,7 @@ export function WeddingWorldCanvas() {
             </Suspense>
           </SceneErrorBoundary>
 
-          {/* Tiers 1-4: Staggered interior zones mounted smoothly behind the scenes after opening */}
+          {/* Tiers 1-4: On-demand interior zones streamed smoothly as the camera approaches */}
           {mountedTier >= 1 && (
             <SceneErrorBoundary>
               <Suspense fallback={null}>
